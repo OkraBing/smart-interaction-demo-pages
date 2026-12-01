@@ -1,1 +1,1 @@
-async function n(){location.replace("#/products/assistant")}export{n as probing};
+import{redirectTo as o}from"../core.js";async function t(){o("#/products/assistant")}export{t as probing};
