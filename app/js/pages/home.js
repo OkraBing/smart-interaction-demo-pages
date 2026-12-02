@@ -1,4 +1,4 @@
-import{el as i,clear as g,I as b,go as u,logo as y}from"../core.js";const v=`
+import{el as i,clear as f,I as g,go as u,logo as y}from"../core.js";const b=`
 .hm-page{display:flex;flex-direction:column;justify-content:center;min-height:100%;padding-top:var(--s6);padding-bottom:var(--s6)} /* \u9996\u9875\u5185\u5BB9\u5728\u53EF\u89C6\u533A\u91CC\u5782\u76F4\u5C45\u4E2D */
 .hm{width:100%;max-width:1240px;margin:0 auto}
 /* \u6D45\u8272\u4E3B\u89C6\u89C9\uFF1A\u6D45\u5E95 + \u4E00\u5C42\u88C5\u9970\u56FE\uFF08\u70B9\u9635\u3001\u5149\u6655\u3001\u5361\u7247\u8F6E\u5ED3\uFF09\uFF0C\u5DE6\u6587\u5B57\u53F3\u52A8\u753B */
@@ -19,7 +19,7 @@ import{el as i,clear as g,I as b,go as u,logo as y}from"../core.js";const v=`
 .hm-right{align-self:stretch;min-height:420px;border-radius:18px;background:rgba(255,255,255,.75);border:1px solid #E3E8F8;box-shadow:0 16px 36px -24px rgba(62,99,221,.45);min-height:380px;overflow:hidden;backdrop-filter:blur(4px)}
 .hm-right::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(62,99,221,.12) 1px,transparent 1px);background-size:18px 18px;mask-image:linear-gradient(180deg,#000,transparent 85%)}
 .hm-right .hm-stagehd{position:relative;display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #EEF1F7;font-size:var(--fs-12);color:var(--t3)}.hm-stagehd i{width:8px;height:8px;border-radius:50%;background:#E3E7F0}.hm-stagehd i:first-child{background:#FDA4A4}.hm-stagehd i:nth-child(2){background:#FCD34D}.hm-stagehd i:nth-child(3){background:#86EFAC}.hm-stagehd span{margin-left:6px}
-.hm-stage{position:absolute;inset:41px 0 0 0}
+.hm-stage{position:absolute;inset:0}
 @media (max-width:1180px){.hm-hero{grid-template-columns:1fr;min-height:0}.hm-right{min-height:400px}.hm-sub{max-width:none}}
 @media (min-width:1600px){.hm-brand b{font-size:var(--fs-24)}.hm-sub{font-size:var(--fs-15)}.hm-pt{padding:14px 16px}}
 @media (max-width:640px){.v1-wrap,.v3-wrap{grid-template-columns:1fr}.v4-rows .r{grid-template-columns:minmax(0,1fr) 110px}.v4-rows .ar,.v4-rows .c{display:none}}
@@ -179,54 +179,57 @@ import{el as i,clear as g,I as b,go as u,logo as y}from"../core.js";const v=`
 .v4-res>div{padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #E3E7F0;box-shadow:0 10px 24px -18px rgba(16,24,40,.4)}
 .v4-res b{display:block;font-size:26px;line-height:1.1;color:#167A45;letter-spacing:-.01em}.v4-res>div+div b{color:#2948B8}.v4-res span{font-size:11.5px;color:#5A6474}
 @keyframes v4res{0%,56%{opacity:0;transform:translateY(10px)}64%,100%{opacity:1;transform:none}}
-`,k=`<svg class="hm-bg" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+
+/* \u2014\u2014 \u9996\u9875\u52A8\u753B\u7B2C\u4E09\u7248\uFF1A\u5C11\u5B57\u3001\u6BCF\u6BB5\u4E00\u4E2A\u52A8\u4F5C\uFF0C\u5C45\u4E2D\u6446\u653E \u2014\u2014 */
+.hm-sc.w1,.hm-sc.w2,.hm-sc.w3,.hm-sc.w4{justify-content:center;align-items:center;padding:28px 40px}
+.w1 .v1-card{width:100%;max-width:360px}
+.w1-dots{display:flex;gap:8px;justify-content:center}.w1-dots i{width:8px;height:8px;border-radius:50%;background:#D6DCE8}
+.w1-dots .d1{animation:w1d1 7s infinite both}.w1-dots .d2{animation:w1d2 7s infinite both}.w1-dots .d3{animation:w1d3 7s infinite both}
+@keyframes w1d1{0%,31%{background:#3E63DD;width:22px;border-radius:4px}35%,100%{background:#D6DCE8;width:8px}}
+@keyframes w1d2{0%,32%{background:#D6DCE8;width:8px}35%,64%{background:#0F9F8F;width:22px;border-radius:4px}68%,100%{background:#D6DCE8;width:8px}}
+@keyframes w1d3{0%,65%{background:#D6DCE8;width:8px}68%,97%{background:#E0642B;width:22px;border-radius:4px}100%{background:#D6DCE8;width:8px}}
+.w2 .v2-card{width:100%;max-width:380px}.w2 .hm-b{align-self:center}
+.w2 .v2-card{animation:w2c 7s infinite both}
+@keyframes w2c{0%,18%{opacity:0;transform:scale(.94) translateY(10px)}28%,100%{opacity:1;transform:none}}
+.w2 .v2-card .o i{animation:w2w 7s infinite both}@keyframes w2w{0%,32%{width:0}52%,100%{width:var(--w)}}
+.w2 .v2-card .o em{animation:w2e 7s infinite both}@keyframes w2e{0%,44%{opacity:0}52%,100%{opacity:1}}
+.w2 .v2-card .o1{animation:none;border-color:#3E63DD}
+.w2 .v2-card .badge{animation:w2b 7s infinite both}@keyframes w2b{0%,58%{opacity:0;transform:scale(.6)}64%{opacity:1;transform:scale(1.1)}68%,100%{opacity:1;transform:none}}
+.w3 .v3-radar{width:240px;height:228px}
+.w3 .v3-radar .pa{animation:w3a 7s infinite both}.w3 .v3-radar .pb{animation:w3b 7s infinite both}
+@keyframes w3a{0%,6%{transform:scale(0);opacity:0}24%,100%{transform:scale(1);opacity:1}}
+@keyframes w3b{0%,30%{transform:scale(0);opacity:0}48%,100%{transform:scale(1);opacity:1}}
+.w3-lg{display:flex;gap:16px;font-size:12.5px;color:#5A6474}.w3-lg span{display:inline-flex;align-items:center;gap:6px}.w3-lg i{width:10px;height:10px;border-radius:3px}.w3-lg .a i{background:#3E63DD}.w3-lg .b i{background:#7C5CFA}
+.w4 .v4-rows{width:100%;max-width:440px}.w4 .v4-rows .r{grid-template-columns:minmax(0,1fr) 40px 130px}
+.w4-res{display:flex;align-items:baseline;gap:8px;animation:v4res 7s infinite both}.w4-res b{font-size:30px;color:#167A45;letter-spacing:-.01em}.w4-res span{font-size:13px;color:#5A6474}
+`,w=`<svg class="hm-bg" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <defs><pattern id="hmd" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.1" fill="rgba(62,99,221,.10)"/></pattern>
 <radialGradient id="hmg1"><stop offset="0" stop-color="#C7D2FE" stop-opacity=".7"/><stop offset="1" stop-color="#C7D2FE" stop-opacity="0"/></radialGradient>
 <radialGradient id="hmg2"><stop offset="0" stop-color="#DDD6FE" stop-opacity=".8"/><stop offset="1" stop-color="#DDD6FE" stop-opacity="0"/></radialGradient></defs>
 <rect width="1200" height="520" fill="url(#hmd)"/>
 <circle cx="120" cy="40" r="260" fill="url(#hmg1)"/><circle cx="1120" cy="500" r="300" fill="url(#hmg2)"/>
 <g fill="none" stroke="rgba(62,99,221,.18)" stroke-width="1.2"><rect x="380" y="400" width="150" height="70" rx="14"/><path d="M40 430c60-10 120 20 180-6"/><circle cx="520" cy="60" r="10"/><circle cx="560" cy="88" r="5"/></g>
-</svg>`,F='<svg class="hm-cursor" viewBox="0 0 24 24"><path d="M4 3l7.5 18 2.3-7.2L21 11.5z" fill="#111827" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>',D='<svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',w={product:()=>i("div.hm-sc.v1",{html:`
-    <div class="hm-kpi"><b>\u4E00\u5957\u7EC4\u4EF6</b><span>\u6BCF\u4E2A\u4EA7\u54C1\u7528\u81EA\u5DF1\u7684\u98CE\u683C\u4E3B\u9898</span></div>
-    <div class="v1-wrap">
-      <div class="v1-prods">
-        <div class="v1-p p1"><span class="lg">\u5B98</span><div><b>\u5B98\u7F51\u667A\u80FD\u5BA2\u670D</b><small>\u9ED8\u8BA4\u84DD\u7D2B</small></div></div>
-        <div class="v1-p p2"><span class="lg">\u7535</span><div><b>\u7535\u5546\u5BFC\u8D2D\u52A9\u624B</b><small>Harbor \u84DD</small></div></div>
-        <div class="v1-p p3"><span class="lg">\u552E</span><div><b>\u552E\u540E\u670D\u52A1\u53F0</b><small>\u6D3B\u529B\u6A59</small></div></div>
-      </div>
-      <div class="v1-card"><b>\u5148\u4E86\u89E3\u4E24\u70B9\uFF0C\u597D\u7ED9\u4F60\u63A8\u8350</b><small>\u56E2\u961F\u89C4\u6A21</small>
-        <div class="v1-opts"><span>10 \u4EBA\u4EE5\u5185</span><span class="sel">10\u201350 \u4EBA</span><span>50 \u4EBA\u4EE5\u4E0A</span></div>
-        <div class="v1-btns"><span class="acc">\u786E\u8BA4</span><span class="sk">\u8DF3\u8FC7</span></div></div>
-    </div>
-    <div class="v1-key"><span>\u63A5\u5165\u540E\u62FF\u5230</span><code>\u5D4C\u5165\u4EE3\u7801</code><code>\u540E\u7AEF\u4EE3\u7801</code><code>\u8DEF\u7531 Key</code></div>`}),gen:()=>i("div.hm-sc.v2",{html:`
-    <div class="hm-kpi"><b>\u7F3A\u7EC4\u4EF6\u65F6\u81EA\u52A8\u751F\u6210</b><span>\u5BA1\u6838\u540E\u4E0A\u7EBF</span></div>
+</svg>`,F='<svg class="hm-cursor" viewBox="0 0 24 24"><path d="M4 3l7.5 18 2.3-7.2L21 11.5z" fill="#111827" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>',D='<svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',k={product:()=>i("div.hm-sc.w1",{html:`
+    <div class="v1-card"><b>\u5148\u4E86\u89E3\u4E24\u70B9\uFF0C\u597D\u7ED9\u4F60\u63A8\u8350</b><small>\u56E2\u961F\u89C4\u6A21</small>
+      <div class="v1-opts"><span>10 \u4EBA\u4EE5\u5185</span><span class="sel">10\u201350 \u4EBA</span><span>50 \u4EBA\u4EE5\u4E0A</span></div>
+      <div class="v1-btns"><span class="acc">\u786E\u8BA4</span><span class="sk">\u8DF3\u8FC7</span></div></div>
+    <div class="w1-dots"><i class="d1"></i><i class="d2"></i><i class="d3"></i></div>`}),gen:()=>i("div.hm-sc.w2",{html:`
     <div class="hm-b">\u8BA9\u5927\u5BB6\u6295\u7968\u9009\u56E2\u5EFA\u5730\u70B9</div>
-    <div class="v2-miss"><span class="dot"></span>\u7EC4\u4EF6\u5E93\u91CC\u6CA1\u6709\u300C\u6295\u7968\u300D\u7C7B\u7EC4\u4EF6</div>
-    <div class="v2-gen"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5z" fill="currentColor"/></svg>Qwen3.7 Max \u6B63\u5728\u751F\u6210\u2026</div>
     <div class="v2-card"><div class="t">\u56E2\u5EFA\u5730\u70B9\u6295\u4E00\u7968</div>
       <div class="o o1"><span>\u90CA\u5916\u9732\u8425</span><i style="--w:62%"></i><em>62%</em></div>
       <div class="o o2"><span>\u57CE\u5E02\u5BC6\u5BA4</span><i style="--w:25%"></i><em>25%</em></div>
       <div class="o o3"><span>\u6E29\u6CC9\u5C71\u5E84</span><i style="--w:13%"></i><em>13%</em></div>
-      <span class="badge">\u65B0\u7EC4\u4EF6 \xB7 \u5F85\u5BA1\u6838</span></div>`}),profile:()=>i("div.hm-sc.v3",{html:`
-    <div class="hm-kpi"><b>\u6309\u4EFB\u52A1\u770B\u5F3A\u5F31</b><span>\u4EF7\u683C\u3001\u4E0A\u4E0B\u6587\u4E00\u8D77\u6BD4</span></div>
-    <div class="v3-wrap">
-      <svg class="v3-radar" viewBox="-110 -105 220 210">
-        <g class="grid">${[1,.66,.33].map(a=>`<polygon points="${[0,1,2,3,4].map(o=>{const e=-Math.PI/2+o*2*Math.PI/5;return`${(Math.cos(e)*80*a).toFixed(1)},${(Math.sin(e)*80*a).toFixed(1)}`}).join(" ")}"/>`).join("")}
-          ${[0,1,2,3,4].map(a=>{const o=-Math.PI/2+a*2*Math.PI/5;return`<line x1="0" y1="0" x2="${(Math.cos(o)*80).toFixed(1)}" y2="${(Math.sin(o)*80).toFixed(1)}"/>`}).join("")}</g>
-        ${["\u5199\u4F5C","\u4EE3\u7801","\u6570\u636E","\u89C4\u5212","\u7EC4\u4EF6"].map((a,o)=>{const e=-Math.PI/2+o*2*Math.PI/5;return`<text x="${(Math.cos(e)*98).toFixed(1)}" y="${(Math.sin(e)*98+4).toFixed(1)}">${a}</text>`}).join("")}
-        <polygon class="pa" points="${[.78,.72,.95,.8,.91].map((a,o)=>{const e=-Math.PI/2+o*2*Math.PI/5;return`${(Math.cos(e)*80*a).toFixed(1)},${(Math.sin(e)*80*a).toFixed(1)}`}).join(" ")}"/>
-        <polygon class="pb" points="${[.92,.55,.5,.6,.8].map((a,o)=>{const e=-Math.PI/2+o*2*Math.PI/5;return`${(Math.cos(e)*80*a).toFixed(1)},${(Math.sin(e)*80*a).toFixed(1)}`}).join(" ")}"/>
-      </svg>
-      <div class="v3-legend">
-        <div class="m ma"><i></i><div><b>Qwen3.7 Max</b><small>\u6570\u636E\u5F88\u5F3A \xB7 \xA510.62 / \u767E\u4E07 token</small></div></div>
-        <div class="m mb"><i></i><div><b>Claude Haiku 5.5</b><small>\u5199\u4F5C\u5F88\u5F3A \xB7 \xA50.72 / \u767E\u4E07 token</small></div></div>
-        <div class="v3-note">\u5199\u62A5\u544A\u9009 Haiku \u66F4\u7701\uFF0C\u505A\u6570\u636E\u5206\u6790\u9009 Qwen3.7 Max</div>
-      </div>
-    </div>`}),route:()=>i("div.hm-sc.v4",{html:`
-    <div class="hm-kpi"><b>\u6BCF\u4E2A\u95EE\u9898\u9009\u5BF9\u6A21\u578B</b><span>\u5747\u8861\u6A21\u5F0F \xB7 \u6210\u672C\u2014\u6548\u679C 0.5</span></div>
+      <span class="badge">\u65B0\u7EC4\u4EF6</span></div>`}),profile:()=>i("div.hm-sc.w3",{html:`
+    <svg class="v3-radar" viewBox="-110 -105 220 210">
+      <g class="grid">${[1,.66,.33].map(o=>`<polygon points="${[0,1,2,3,4].map(t=>{const a=-Math.PI/2+t*2*Math.PI/5;return`${(Math.cos(a)*80*o).toFixed(1)},${(Math.sin(a)*80*o).toFixed(1)}`}).join(" ")}"/>`).join("")}</g>
+      ${["\u5199\u4F5C","\u4EE3\u7801","\u6570\u636E","\u89C4\u5212","\u7EC4\u4EF6"].map((o,t)=>{const a=-Math.PI/2+t*2*Math.PI/5;return`<text x="${(Math.cos(a)*98).toFixed(1)}" y="${(Math.sin(a)*98+4).toFixed(1)}">${o}</text>`}).join("")}
+      <polygon class="pa" points="${[.78,.72,.95,.8,.91].map((o,t)=>{const a=-Math.PI/2+t*2*Math.PI/5;return`${(Math.cos(a)*80*o).toFixed(1)},${(Math.sin(a)*80*o).toFixed(1)}`}).join(" ")}"/>
+      <polygon class="pb" points="${[.92,.55,.5,.6,.8].map((o,t)=>{const a=-Math.PI/2+t*2*Math.PI/5;return`${(Math.cos(a)*80*o).toFixed(1)},${(Math.sin(a)*80*o).toFixed(1)}`}).join(" ")}"/>
+    </svg>
+    <div class="w3-lg"><span class="a"><i></i>Qwen3.7 Max</span><span class="b"><i></i>Claude Haiku 5.5</span></div>`}),route:()=>i("div.hm-sc.w4",{html:`
     <div class="v4-rows">
-      <div class="r r1"><span class="q">\u4F60\u597D\uFF0C\u5728\u5417\uFF1F</span><span class="ar"></span><span class="m">Llama 3.1 8B</span><span class="c">\xA50.0004</span></div>
-      <div class="r r2"><span class="q">\u628A\u8FD9\u6BB5 Python \u6539\u6210\u5F02\u6B65</span><span class="ar"></span><span class="m">Kimi K2.7 Code</span><span class="c">\xA50.02</span></div>
-      <div class="r r3"><span class="q">\u5206\u6790\u4E0A\u5B63\u5EA6\u5404\u6E20\u9053\u7684\u8F6C\u5316</span><span class="ar"></span><span class="m">Qwen3.7 Max</span><span class="c">\xA50.08</span></div>
+      <div class="r r1"><span class="q">\u4F60\u597D\uFF0C\u5728\u5417\uFF1F</span><span class="ar"></span><span class="m">Llama 3.1 8B</span></div>
+      <div class="r r2"><span class="q">\u628A\u8FD9\u6BB5\u4EE3\u7801\u6539\u6210\u5F02\u6B65</span><span class="ar"></span><span class="m">Kimi K2.7 Code</span></div>
+      <div class="r r3"><span class="q">\u5206\u6790\u4E0A\u5B63\u5EA6\u7684\u8F6C\u5316</span><span class="ar"></span><span class="m">Qwen3.7 Max</span></div>
     </div>
-    <div class="v4-res"><div><b>\u221262%</b><span>\u6210\u672C\uFF08\u5BF9\u6BD4\u5168\u7528\u6700\u5F3A\u6A21\u578B\uFF09</span></div><div><b>0.86</b><span>\u5E73\u5747\u6548\u679C\u5206\uFF0C\u57FA\u672C\u4E0D\u964D</span></div></div>`})},x=[{key:"product",icon:"box",title:"\u4E00\u4E2A\u4EA7\u54C1\u4E00\u5957\u914D\u7F6E",desc:"\u4E3A\u6BCF\u4E2A\u4EA7\u54C1\u7ED1\u5B9A\u98CE\u683C\u4E3B\u9898\u548C\u9ED8\u8BA4\u8DEF\u7531\u7B56\u7565\uFF0C\u62FF\u5230\u5D4C\u5165\u4EE3\u7801\u548C\u8DEF\u7531 Key \u5C31\u80FD\u63A5\u5165",go:["\u63A5\u5165\u4EA7\u54C1","products"]},{key:"gen",icon:"spark",title:"AI \u81EA\u52A8\u751F\u6210\u7EC4\u4EF6",desc:"\u5BF9\u8BDD\u91CC\u7F3A\u5408\u9002\u7684\u4EA4\u4E92\u5361\u7247\u65F6\uFF0C\u6A21\u578B\u6309\u7528\u6237\u9700\u6C42\u751F\u6210\u7EC4\u4EF6\uFF0C\u5BA1\u6838\u540E\u4E0A\u7EBF",go:["\u8FDB\u5165\u7EC4\u4EF6\u5E93","library"]},{key:"profile",icon:"sliders",title:"\u6309\u4EFB\u52A1\u7ED9\u6A21\u578B\u753B\u50CF",desc:"\u6309\u5199\u4F5C\u3001\u4EE3\u7801\u3001\u6570\u636E\u7B49\u4EFB\u52A1\u6807\u51FA\u6BCF\u4E2A\u6A21\u578B\u7684\u80FD\u529B\uFF0C\u4EE5\u53CA\u4EF7\u683C\u548C\u4E0A\u4E0B\u6587\u957F\u5EA6",go:["\u8FDB\u5165\u6A21\u578B\u753B\u50CF","profiles"]},{key:"route",icon:"route",title:"\u667A\u80FD\u8DEF\u7531\u7B56\u7565",desc:"\u8BBE\u5B9A\u6210\u672C\u548C\u6548\u679C\u7684\u504F\u597D\uFF0C\u6BCF\u4E2A\u95EE\u9898\u81EA\u52A8\u4EA4\u7ED9\u6700\u5408\u9002\u7684\u6A21\u578B",go:["\u8FDB\u5165\u8DEF\u7531\u7B56\u7565","policies"]}];async function z(a){document.querySelector('style[data-page="home"]')?document.querySelector('style[data-page="home"]').textContent=v:document.head.append(i("style",{"data-page":"home"},v));const o=i("div.page.hm-page");a.append(o);const e=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;let p=0,m=null;const h=i("div.hm-stage"),f=i("span"),r=x.map((s,t)=>i("div.hm-pt",{role:"tab",tabindex:0,"aria-selected":"false",onclick:n=>{n.target.closest(".go")||(d(t),l())},onkeydown:n=>{n.key==="Enter"||n.key===" "?(n.preventDefault(),d(t),l()):n.key==="ArrowDown"?(n.preventDefault(),r[(t+1)%r.length].focus(),d(t+1),l()):n.key==="ArrowUp"&&(n.preventDefault(),r[(t+r.length-1)%r.length].focus(),d(t-1),l())}},[i("span.ic",{},b(s.icon)),i("span",{},[i("b",{},s.title),i("span.d",{},s.desc)]),i("button.btn.s.go",{type:"button",onclick:()=>u(s.go[1])},[s.go[0],b("right")])]));function d(s){p=(s+x.length)%x.length,r.forEach((t,n)=>{t.classList.toggle("on",n===p),t.setAttribute("aria-selected",String(n===p))}),f.textContent=x[p].title,g(h,w[x[p].key]())}const l=()=>{clearInterval(m),!e()&&(m=setInterval(()=>{o.isConnected?c.classList.contains("paused")||d(p+1):clearInterval(m)},7e3))},c=i("section.hm-hero",{html:k,onmouseenter:()=>c.classList.add("paused"),onmouseleave:()=>c.classList.remove("paused")});return c.append(i("div.hm-left",{},[i("div.hm-brand",{},[y(),i("b",{},"\u667A\u80FD\u4EA4\u4E92\u52A9\u624B")]),i("p.hm-sub",{},"\u914D\u7F6E\u4EA7\u54C1\u3001\u7EC4\u4EF6\u548C\u8DEF\u7531\u7B56\u7565\uFF0C\u8BA9\u6BCF\u6B21\u56DE\u7B54\u90FD\u7528\u5BF9\u7684\u6A21\u578B\u3001\u7ED9\u5BF9\u7684\u754C\u9762\uFF1A\u7528\u6237\u5728\u5BF9\u8BDD\u91CC\u76F4\u63A5\u70B9\u9009\u3001\u586B\u5199\u3001\u786E\u8BA4\u3002"),i("div.hm-pts",{role:"tablist","aria-label":"\u4EA7\u54C1\u4EAE\u70B9"},r)]),i("div.hm-right",{},[i("div.hm-stagehd",{},[i("i"),i("i"),i("i"),f]),h])),g(o,i("div.hm",{},c)),d(0),l(),()=>clearInterval(m)}export{z as home};
+    <div class="w4-res"><b>\u221262%</b><span>\u6210\u672C</span></div>`})},x=[{key:"product",icon:"box",title:"\u4E00\u4E2A\u4EA7\u54C1\u4E00\u5957\u914D\u7F6E",desc:"\u7ED1\u5B9A\u4E3B\u9898\u548C\u8DEF\u7531\u7B56\u7565\uFF0C\u62FF\u5230\u4EE3\u7801\u5C31\u80FD\u63A5\u5165",go:["\u63A5\u5165\u4EA7\u54C1","products"]},{key:"gen",icon:"spark",title:"AI \u81EA\u52A8\u751F\u6210\u7EC4\u4EF6",desc:"\u7F3A\u4EC0\u4E48\u5361\u7247\uFF0C\u6A21\u578B\u6309\u9700\u6C42\u8865\u4E0A",go:["\u8FDB\u5165\u7EC4\u4EF6\u5E93","library"]},{key:"profile",icon:"sliders",title:"\u6309\u4EFB\u52A1\u7ED9\u6A21\u578B\u753B\u50CF",desc:"\u5199\u4F5C\u3001\u4EE3\u7801\u3001\u6570\u636E\uFF0C\u5F3A\u5F31\u4E00\u76EE\u4E86\u7136",go:["\u8FDB\u5165\u6A21\u578B\u753B\u50CF","profiles"]},{key:"route",icon:"route",title:"\u667A\u80FD\u8DEF\u7531\u7B56\u7565",desc:"\u6BCF\u4E2A\u95EE\u9898\u4EA4\u7ED9\u6700\u5408\u9002\u7684\u6A21\u578B",go:["\u8FDB\u5165\u8DEF\u7531\u7B56\u7565","policies"]}];async function z(o){document.querySelector('style[data-page="home"]')?document.querySelector('style[data-page="home"]').textContent=b:document.head.append(i("style",{"data-page":"home"},b));const t=i("div.page.hm-page");o.append(t);const a=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;let p=0,m=null;const h=i("div.hm-stage"),v=i("span"),n=x.map((s,r)=>i("div.hm-pt",{role:"tab",tabindex:0,"aria-selected":"false",onclick:e=>{e.target.closest(".go")||(d(r),l())},onkeydown:e=>{e.key==="Enter"||e.key===" "?(e.preventDefault(),d(r),l()):e.key==="ArrowDown"?(e.preventDefault(),n[(r+1)%n.length].focus(),d(r+1),l()):e.key==="ArrowUp"&&(e.preventDefault(),n[(r+n.length-1)%n.length].focus(),d(r-1),l())}},[i("span.ic",{},g(s.icon)),i("span",{},[i("b",{},s.title),i("span.d",{},s.desc)]),i("button.btn.s.go",{type:"button",onclick:()=>u(s.go[1])},[s.go[0],g("right")])]));function d(s){p=(s+x.length)%x.length,n.forEach((r,e)=>{r.classList.toggle("on",e===p),r.setAttribute("aria-selected",String(e===p))}),v.textContent=x[p].title,f(h,k[x[p].key]())}const l=()=>{clearInterval(m),!a()&&(m=setInterval(()=>{t.isConnected?c.classList.contains("paused")||d(p+1):clearInterval(m)},8e3))},c=i("section.hm-hero",{html:w,onmouseenter:()=>c.classList.add("paused"),onmouseleave:()=>c.classList.remove("paused")});return c.append(i("div.hm-left",{},[i("div.hm-brand",{},[y(),i("b",{},"\u667A\u80FD\u4EA4\u4E92\u52A9\u624B")]),i("p.hm-sub",{},"\u8BA9\u6BCF\u6B21\u56DE\u7B54\u90FD\u7528\u5BF9\u7684\u6A21\u578B\u3001\u7ED9\u5BF9\u7684\u754C\u9762\u3002"),i("div.hm-pts",{role:"tablist","aria-label":"\u4EA7\u54C1\u4EAE\u70B9"},n)]),i("div.hm-right",{},[h])),f(t,i("div.hm",{},c)),d(0),l(),()=>clearInterval(m)}export{z as home};
