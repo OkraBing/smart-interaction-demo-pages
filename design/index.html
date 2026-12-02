@@ -97,7 +97,7 @@ body{background:var(--bg);margin:0}
     <section class="ds-sec" id="card"><h2>卡片</h2><p class="d">组件卡片：上方是嵌在卡片里的圆角预览区，下方依次是名称 + 版本标签 + 状态、组件 ID + 更新时间、类型和分组标签；底栏按钮顺序固定为「编辑、上线 / 下线（或发布）、更多」。多选关闭时不显示勾选框。</p>
       <div class="ds-grid ds-g3"><div class="ds-card"><div class="ds-lbl">结构</div><ul class="ds-rules"><li>预览区 152 高、底部渐隐</li><li>正文 12 / 16 内边距</li><li>底栏细分隔线</li></ul></div><div class="ds-card"><div class="ds-lbl">状态</div><ul class="ds-rules"><li>悬停：描边加深 + 阴影</li><li>选中（多选）：蓝描边 + 3px 外圈</li><li>审核中：编辑置灰并说明原因</li></ul></div><div class="ds-card"><div class="ds-lbl">信息块</div><ul class="ds-rules"><li>需求说明：可展开，三段流程</li><li>生成栏：吸顶，生成后改到的模块着紫色底</li></ul></div></div></section>
 
-    <section class="ds-sec" id="drawer"><h2>抽屉与弹窗</h2><p class="d">所有抽屉统一：宽 720，从右侧滑出；标题 16/600 固定在顶；元信息和页签贴在标题下、不随正文滚动；正文里的子标题 15/600；底栏「取消 / 提交」右对齐。弹窗只用于确认和短表单：标题是问句，正文说后果，按钮写具体动作。</p>
+    <section class="ds-sec" id="drawer"><h2>抽屉与弹窗</h2><p class="d">所有抽屉统一：宽 600，从右侧滑出；标题 16/600 固定在顶；元信息和页签贴在标题下、不随正文滚动；正文里的子标题 15/600；底栏「取消 / 提交」右对齐。弹窗只用于确认和短表单：标题是问句，正文说后果，按钮写具体动作。</p>
       <div class="ds-grid ds-g2"><div class="ds-demo-drawer"><div class="p"><div class="h">接入「官网智能客服」</div><div class="s" id="drawer-tabs"></div><div class="b"><b style="color:var(--t1)">智能交互接入</b><br>嵌入代码 / SDK、后端代码……</div><div class="f"><button class="btn">取消</button><button class="btn p">完成</button></div></div></div>
       <div class="ds-card"><ul class="ds-rules"><li>抽屉里的下拉、菜单按 Esc 只关浮层，不关抽屉。</li><li>有未保存修改时关闭先确认。</li><li>提交中按钮显示加载并防重复点击。</li><li>新建完成后回到列表并高亮新的一行，不自动打开下一个抽屉。</li></ul></div></div></section>
 
