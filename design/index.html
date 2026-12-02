@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设计规范与页面稿 · 智能交互助手</title>
+<link rel="stylesheet" href="../app/css/app.css">
+<link rel="stylesheet" href="../app/css/cards.css">
+<style>
+/* 设计规范页自己的版式：左侧目录 + 右侧内容；组件示例全部用产品的真实样式渲染 */
+body{background:var(--bg);margin:0}
+.ds{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.ds-nav{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 16px;border-right:1px solid var(--line);background:var(--panel)}
+.ds-nav b{display:block;font-size:var(--fs-15);margin:0 8px 2px}.ds-nav small{display:block;margin:0 8px 18px;color:var(--t3);font-size:var(--fs-12)}
+.ds-nav a{display:block;padding:6px 10px;border-radius:8px;color:var(--t2);font-size:var(--fs-13);text-decoration:none}.ds-nav a:hover{background:var(--sunken);color:var(--t1)}
+.ds-nav .g{margin:14px 10px 4px;font-size:var(--fs-12);color:var(--t3)}
+.ds-main{padding:40px 48px 120px;max-width:1240px}
+.ds-main h1{margin:0;font-size:var(--fs-28)}.ds-lead{margin:8px 0 0;color:var(--t2);font-size:var(--fs-14);line-height:1.7;max-width:760px}
+.ds-sec{margin-top:48px;scroll-margin-top:24px}
+.ds-sec>h2{margin:0 0 6px;font-size:var(--fs-20)}.ds-sec>p.d{margin:0 0 18px;color:var(--t2);font-size:var(--fs-13);line-height:1.7;max-width:820px}
+.ds-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.ds-grid{display:grid;gap:14px}.ds-g2{grid-template-columns:repeat(2,minmax(0,1fr))}.ds-g3{grid-template-columns:repeat(3,minmax(0,1fr))}.ds-g4{grid-template-columns:repeat(4,minmax(0,1fr))}.ds-g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.ds-sw{display:flex;flex-direction:column;gap:6px}.ds-sw i{height:56px;border-radius:10px;border:1px solid rgba(16,24,40,.06)}.ds-sw b{font-size:var(--fs-13);font-weight:500}.ds-sw code{font-size:var(--fs-12);color:var(--t3)}
+.ds-type div{display:flex;align-items:baseline;gap:16px;padding:10px 0;border-bottom:1px dashed var(--line)}.ds-type div:last-child{border:0}.ds-type code{width:150px;flex:none;font-size:var(--fs-12);color:var(--t3)}
+.ds-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ds-lbl{font-size:var(--fs-12);color:var(--t3);margin:16px 0 8px}.ds-lbl:first-child{margin-top:0}
+.ds-ic{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:10px;font-size:11px;color:var(--t3)}.ds-ic:hover{background:var(--sunken)}.ds-ic .i{width:22px;height:22px;color:var(--t1)}
+.ds-rules{margin:0;padding-left:18px;font-size:var(--fs-13);line-height:1.9;color:var(--t1)}.ds-rules b{font-weight:600}
+.ds-t{width:100%;border-collapse:collapse;font-size:var(--fs-13)}.ds-t th{text-align:left;font-weight:500;color:var(--t3);font-size:var(--fs-12);padding:8px 10px;background:var(--sunken)}.ds-t td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:top;line-height:1.6}
+.ds-shot{margin-top:22px}.ds-shot h3{margin:0 0 4px;font-size:var(--fs-16)}.ds-shot .meta{font-size:var(--fs-12);color:var(--t3);margin-bottom:10px}
+.ds-shot .wrap{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
+.ds-shot img{width:100%;border-radius:12px;border:1px solid var(--line);box-shadow:0 8px 24px -16px rgba(16,24,40,.35);background:#fff}
+.ds-shot ul{margin:0;padding:14px 16px 14px 32px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:var(--fs-13);line-height:1.8}
+.ds-demo-drawer{display:grid;grid-template-columns:1fr 300px;height:260px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(21,25,34,.32)}
+.ds-demo-drawer .p{background:var(--panel);display:flex;flex-direction:column;grid-column:2}
+.ds-demo-drawer .h{height:48px;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:var(--fs-15)}
+.ds-demo-drawer .s{padding:8px 16px 0;border-bottom:1px solid var(--line)}.ds-demo-drawer .s .tabs{margin:0;border:0}
+.ds-demo-drawer .b{flex:1;padding:14px 16px;font-size:var(--fs-13);color:var(--t2)}.ds-demo-drawer .f{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid var(--line)}
+@media (max-width:1100px){.ds{grid-template-columns:1fr}.ds-nav{display:none}.ds-shot .wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="ds">
+  <nav class="ds-nav" aria-label="目录">
+    <b>智能交互助手</b><small>设计规范与页面稿 · 2026-12-02</small>
+    <div class="g">规范</div>
+    <a href="#principles">设计原则</a><a href="#color">色彩</a><a href="#type">字体与字号</a><a href="#space">间距、圆角、阴影</a><a href="#icons">图标</a>
+    <div class="g">组件</div>
+    <a href="#buttons">按钮</a><a href="#inputs">输入与下拉</a><a href="#select">选择类控件</a><a href="#status">标签与状态</a><a href="#table">表格</a><a href="#card">卡片</a><a href="#drawer">抽屉与弹窗</a><a href="#feedback">反馈与空态</a>
+    <div class="g">交互</div>
+    <a href="#layout">页面结构与滚动</a><a href="#rules">交互规范</a><a href="#info">信息类型的呈现</a><a href="#copy">文案</a>
+    <div class="g">页面稿</div>
+    <a href="#pages-console">配置端（19 页）</a><a href="#pages-user">用户端（3 页）</a>
+  </nav>
+  <main class="ds-main">
+    <h1>设计规范与页面稿</h1>
+    <p class="ds-lead">智能交互助手的配置端（<code>/console</code>）和用户端（<code>/</code>）共用一套设计变量和控件。这一页的组件示例都用产品自己的样式实时渲染；页面稿是当前版本的截图，旁边写明结构和交互要点。改界面时先对照这里。</p>
+
+    <section class="ds-sec" id="principles"><h2>设计原则</h2>
+      <div class="ds-grid ds-g2">
+        <div class="ds-card"><ul class="ds-rules"><li><b>配置端是工具</b>：一页一件事；标题 + 一行说明 + 内容，说明类横幅不放。</li><li><b>能用控件说的不用句子说</b>：动作写成按钮，状态写成标签，规则放进信息图标的 tooltip。</li><li><b>一物一名</b>：上线 / 下线、发布、复制、删除、回滚，全站同一叫法。</li></ul></div>
+        <div class="ds-card"><ul class="ds-rules"><li><b>用户端要安静</b>：输入框和回答之外不挂说明，像同类产品一样用。</li><li><b>布局稳定</b>：切换筛选、下拉、页签时，控件宽度和画面位置不跳。</li><li><b>可回退</b>：会影响线上的操作先确认、写进操作日志，能回滚的给回滚入口。</li></ul></div>
+      </div>
+    </section>
+
+    <section class="ds-sec" id="color"><h2>色彩</h2><p class="d">颜色变量定义在 <code>app/css/app.css</code> 的 <code>:root</code>。主色 #3E63DD 只用在主按钮、选中态和链接；状态色只用来表达状态。组件卡片的颜色由「风格主题」另外控制。</p>
+      <div class="ds-card"><div class="ds-grid ds-g6" id="swatches"></div></div></section>
+
+    <section class="ds-sec" id="type"><h2>字体与字号</h2><p class="d">字体沿用系统中文字体栈；配置端正文 13px。字号只用下面这几档变量，不在页面里写死像素值。</p>
+      <div class="ds-card ds-type" id="typescale"></div></section>
+
+    <section class="ds-sec" id="space"><h2>间距、圆角、阴影</h2>
+      <div class="ds-grid ds-g3">
+        <div class="ds-card"><div class="ds-lbl">间距（4 的倍数）</div><ul class="ds-rules"><li>控件内 8 / 12</li><li>卡片内边距 20–22</li><li>卡片之间 16</li><li>页面左右边距 <code>--page-px</code></li></ul></div>
+        <div class="ds-card"><div class="ds-lbl">圆角</div><ul class="ds-rules"><li>控件 8–10（<code>--rc</code>）</li><li>卡片 14</li><li>标签、筛选标签 999（胶囊）</li><li>抽屉 0（贴右边）</li></ul></div>
+        <div class="ds-card"><div class="ds-lbl">阴影</div><ul class="ds-rules"><li>卡片：1px 描边 + 极轻阴影</li><li>浮层（下拉、菜单）：10 / 28 的柔和阴影</li><li>悬停的卡片加深一级，不位移</li></ul></div>
+      </div></section>
+
+    <section class="ds-sec" id="icons"><h2>图标</h2><p class="d">24 网格、1.75 描边、圆角端点；容器类图标带一层 14% 的同色淡底。图标按钮必须有 <code>aria-label</code> 和 tooltip。</p>
+      <div class="ds-card"><div class="ds-grid" id="icons-grid" style="grid-template-columns:repeat(auto-fill,minmax(84px,1fr))"></div></div></section>
+
+    <section class="ds-sec" id="buttons"><h2>按钮</h2><p class="d">一个区域只有一个主按钮。按钮写「动词 + 对象」，危险操作用红色描边按钮并二次确认。表格和卡片里的操作按钮常驻，不靠悬停出现。</p>
+      <div class="ds-card" id="btns"></div></section>
+
+    <section class="ds-sec" id="inputs"><h2>输入与下拉</h2><p class="d">标签常驻在输入框上方，错误写在输入框正下方，不改变卡片高度。下拉一律用产品样式（不用系统下拉）：触发器按最长选项定宽，切换选项时宽度不变；浮层里当前项打勾，支持键盘上下键、回车、Esc。</p>
+      <div class="ds-card" id="ins"></div></section>
+
+    <section class="ds-sec" id="select"><h2>选择类控件</h2><p class="d">两三个互斥选项用分段控件；筛选用胶囊标签并带数量；页签用于同一对象的不同视图；开关只用于立即生效的二选一。</p>
+      <div class="ds-card" id="sels"></div></section>
+
+    <section class="ds-sec" id="status"><h2>标签与状态</h2><p class="d">状态用「圆点 + 文字」；类型、分组用浅底标签；版本号用蓝色等宽小标签。</p>
+      <div class="ds-card" id="stats"></div></section>
+
+    <section class="ds-sec" id="table"><h2>表格</h2><p class="d">表头 12px 灰字；数字右对齐、等宽；ID 用等宽字体；长文本截断并可悬停看全文；操作列放最右，按钮常驻；没有值显示「—」。列宽：名称列自适应，ID 列 170，操作列按按钮个数定宽。</p>
+      <div class="ds-card" id="tbl" style="padding:0;overflow:hidden"></div></section>
+
+    <section class="ds-sec" id="card"><h2>卡片</h2><p class="d">组件卡片：上方是嵌在卡片里的圆角预览区，下方依次是名称 + 版本标签 + 状态、组件 ID + 更新时间、类型和分组标签；底栏按钮顺序固定为「编辑、上线 / 下线（或发布）、更多」。多选关闭时不显示勾选框。</p>
+      <div class="ds-grid ds-g3"><div class="ds-card"><div class="ds-lbl">结构</div><ul class="ds-rules"><li>预览区 152 高、底部渐隐</li><li>正文 12 / 16 内边距</li><li>底栏细分隔线</li></ul></div><div class="ds-card"><div class="ds-lbl">状态</div><ul class="ds-rules"><li>悬停：描边加深 + 阴影</li><li>选中（多选）：蓝描边 + 3px 外圈</li><li>审核中：编辑置灰并说明原因</li></ul></div><div class="ds-card"><div class="ds-lbl">信息块</div><ul class="ds-rules"><li>需求说明：可展开，三段流程</li><li>生成栏：吸顶，生成后改到的模块着紫色底</li></ul></div></div></section>
+
+    <section class="ds-sec" id="drawer"><h2>抽屉与弹窗</h2><p class="d">所有抽屉统一：宽 720，从右侧滑出；标题 16/600 固定在顶；元信息和页签贴在标题下、不随正文滚动；正文里的子标题 15/600；底栏「取消 / 提交」右对齐。弹窗只用于确认和短表单：标题是问句，正文说后果，按钮写具体动作。</p>
+      <div class="ds-grid ds-g2"><div class="ds-demo-drawer"><div class="p"><div class="h">接入「官网智能客服」</div><div class="s" id="drawer-tabs"></div><div class="b"><b style="color:var(--t1)">智能交互接入</b><br>嵌入代码 / SDK、后端代码……</div><div class="f"><button class="btn">取消</button><button class="btn p">完成</button></div></div></div>
+      <div class="ds-card"><ul class="ds-rules"><li>抽屉里的下拉、菜单按 Esc 只关浮层，不关抽屉。</li><li>有未保存修改时关闭先确认。</li><li>提交中按钮显示加载并防重复点击。</li><li>新建完成后回到列表并高亮新的一行，不自动打开下一个抽屉。</li></ul></div></div></section>
+
+    <section class="ds-sec" id="feedback"><h2>反馈与空态</h2><p class="d">操作结果用一句话的 toast（不带句号）；看得见结果的操作不弹。空态一句原因 + 一个动作；出错写清哪里不对和能做的一步。</p>
+      <div class="ds-card" id="fb"></div></section>
+
+    <section class="ds-sec" id="layout"><h2>页面结构与滚动</h2>
+      <div class="ds-grid ds-g2">
+        <div class="ds-card"><div class="ds-lbl">列表页（组件库、产品接入、模型、策略、分析、日志）</div><ul class="ds-rules"><li>页头（返回、标题、一行说明、操作）固定在顶部，只滚内容；滚动后页头下沿出现分隔线。</li><li>页签吸顶，紧贴页头。</li><li>筛选切换时列表区保持原高度，画面不跳。</li></ul></div>
+        <div class="ds-card"><div class="ds-lbl">分栏工作页（组件详情、组件编辑、新增组件、风格主题）</div><ul class="ds-rules"><li>页头不动，左右（或三栏）各自滚动。</li><li>预览器单独一栏，和编辑区同步。</li><li>宽度不够（&lt;1100）时改成上下排列、整页滚动。</li></ul></div>
+      </div></section>
+
+    <section class="ds-sec" id="rules"><h2>交互规范</h2>
+      <div class="ds-card"><table class="ds-t"><thead><tr><th style="width:160px">场景</th><th>规则</th></tr></thead><tbody>
+        <tr><td>已上线组件的修改</td><td>点「编辑」生成一份编辑草稿（同一组件只留一份），改好「发布」替换线上版本，组件 ID 不变；旧版本留在版本记录里可回滚。发布前比对线上版本，期间线上换过版本就先提示。</td></tr>
+        <tr><td>AI 修改</td><td>生成栏吸顶；每次生成存一个版本，可撤销；改到的模块着色并标「已更新」。要求没改出新内容时提示，不生成空版本。示例参数不符合待填字段时不能发布。</td></tr>
+        <tr><td>恢复默认 / 回滚</td><td>恢复默认回到组件最初生成（或线上）的内容；版本菜单在预览器的组件名右边；回滚只是把内容填进编辑器，保存后才生效。</td></tr>
+        <tr><td>多选与批量</td><td>点「多选」才出现勾选框和批量栏；按页签给出适用的批量动作。切到某个产品时，上线 / 下线只作用于这个产品（单张和批量一致）。</td></tr>
+        <tr><td>上线 / 下线 / 删除</td><td>下线：对话里不再出现，已发出的卡片只读，可重新上线。删除：组件库里不再显示。都要确认，都写操作日志。</td></tr>
+        <tr><td>复制</td><td>组件复制成「XX_副本」草稿；产品复制会重新生成 token、密钥、路由 Key，组件包从 v1 开始。</td></tr>
+        <tr><td>Key 与密钥</td><td>脱敏显示，复制得到完整值；重新生成和删除要确认并说明影响；删除策略时，产品在这条策略上的 Key 一起作废并写进日志。</td></tr>
+        <tr><td>离开保护</td><td>有未保存修改时，切页面、后退、关闭都先确认。</td></tr>
+        <tr><td>导出</td><td>CSV 带 BOM；= + - @ 开头的单元格加前缀，防止表格软件当公式执行。</td></tr>
+      </tbody></table></div></section>
+
+    <section class="ds-sec" id="info"><h2>信息类型的呈现</h2><p class="d">同一类信息在全站用同一种容器和控件。</p>
+      <div class="ds-card"><table class="ds-t"><thead><tr><th style="width:130px">信息</th><th>默认态</th><th>编辑态</th><th>关联展示</th></tr></thead><tbody>
+        <tr><td>组件</td><td>卡片（预览 + 名称 + 版本 + ID + 标签）</td><td>编辑页：左边模块卡片，右边预览器</td><td>需求说明、版本、所在产品</td></tr>
+        <tr><td>调用规则</td><td>两列键值</td><td>输入框 / 多行文本；关键词为标签</td><td>示例问法标出是否命中关键词</td></tr>
+        <tr><td>字段（Schema）</td><td>表格：字段名、类型、必填、显示名、长度</td><td>可编辑表格 ⇄ JSON</td><td>增删改字段同步示例参数</td></tr>
+        <tr><td>代码</td><td>深色代码块 + 复制</td><td>等宽编辑器，Tab 缩进</td><td>检查结果、桥接接口说明（折叠）</td></tr>
+        <tr><td>Query</td><td>需求说明里的表格：原文、用户 ID、时间</td><td>—</td><td>导出 CSV；整合需求、触发场景</td></tr>
+        <tr><td>版本</td><td>蓝色等宽标签 v3</td><td>版本菜单：本次生成 / 线上各版本</td><td>改动说明、作者、时间</td></tr>
+        <tr><td>Key / token</td><td>脱敏等宽文本 + 复制</td><td>重新生成、删除（确认）</td><td>对应策略、生成时间</td></tr>
+        <tr><td>主题色值</td><td>色块 + HEX + 深色色块</td><td>取色器 + HEX 输入</td><td>右侧预览器实时生效</td></tr>
+        <tr><td>指标</td><td>指标卡：名称、数值、较上期</td><td>—</td><td>口径放在「统计口径」按钮里</td></tr>
+      </tbody></table></div></section>
+
+    <section class="ds-sec" id="copy"><h2>文案</h2><p class="d">详见 <code>docs/文案策略卡.md</code>。不出现：开发和审查用语、「点击这里」「下方」「直接……即可」、演示腔、实现术语。按钮是动作，标签是名词，数字和单位之间加空格。</p></section>
+
+    <section class="ds-sec" id="pages-console"><h2>页面稿 · 配置端</h2><div id="pages-c"></div></section>
+    <section class="ds-sec" id="pages-user"><h2>页面稿 · 用户端</h2><div id="pages-u"></div></section>
+  </main>
+</div>
+<script type="module">
+import { el, I, ICON_NAMES, seg, tabs, toggle, st, tag, empty, emptyS, table } from '/app/js/core.js';
+const $ = id => document.getElementById(id);
+// 色彩：读真实的 CSS 变量
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COLORS = [['--blue', '主色'], ['--blue-a', '主色文字'], ['--blue-w', '主色浅底'], ['--violet', '辅助紫'], ['--t1', '主文字'], ['--t2', '次要文字'], ['--t3', '弱化文字'], ['--line', '分隔线'], ['--line2', '控件描边'], ['--bg', '页面底色'], ['--panel', '卡片底色'], ['--sunken', '凹陷底色'], ['--green', '成功'], ['--amber', '警告'], ['--red', '危险'], ['--hover', '悬停']];
+$('swatches').append(...COLORS.filter(([v]) => css(v)).map(([v, n]) => el('div.ds-sw', {}, [el('i', { style: `background:var(${v})` }), el('b', {}, n), el('code', {}, `${v} ${css(v)}`)])));
+$('typescale').append(...[['--fs-28', '28', '新对话问候语、首页 slogan'], ['--fs-24', '24', '指标数值'], ['--fs-20', '20', '页面标题'], ['--fs-16', '16', '区块标题、抽屉标题'], ['--fs-15', '15', '卡片标题、对话正文'], ['--fs-14', '14', '正文、控件'], ['--fs-13', '13', '次要文字、表格紧凑档'], ['--fs-12', '12', '标签、表头、说明（底线）']].map(([v, n, u]) => el('div', {}, [el('code', {}, v), el('span', { style: `font-size:var(${v});font-weight:${+n >= 16 ? 600 : 400}` }, `智能交互助手 ${n}`), el('span', { style: 'margin-left:auto;font-size:12px;color:var(--t3)' }, u)])));
+$('icons-grid').append(...ICON_NAMES().map(n => el('div.ds-ic', { title: n }, [I(n), n])));
+const lbl = t => el('div.ds-lbl', {}, t);
+$('btns').append(lbl('层级'), el('div.ds-row', {}, [el('button.btn.p', {}, [I('plus'), '新增组件']), el('button.btn', {}, [I('edit'), '编辑']), el('button.btn.g', {}, '取消'), el('button.btn.d', {}, [I('trash'), '删除']), el('button.btn', { disabled: true }, '保存')]),
+  lbl('尺寸'), el('div.ds-row', {}, [el('button.btn.p.s', {}, '发布'), el('button.btn.s', {}, [I('edit'), '编辑']), el('button.btn.s', {}, [I('archive'), '下线']), el('button.ib.s', { 'aria-label': '更多' }, I('more')), el('button.btn.p.l', {}, '提交')]),
+  lbl('图标按钮'), el('div.ds-row', {}, [el('button.ib', { 'aria-label': '复制' }, I('copy')), el('button.ib', { 'aria-label': '刷新' }, I('refresh')), el('button.ib.th-dk', { 'aria-label': '切到深色', style: 'border:1px solid var(--line)' }, I('moon'))]));
+const sel = (opts, cls = '') => { const s = el('select.in' + cls, { 'aria-label': '示例下拉' }, opts.map(o => el('option', {}, o))); return s; };
+$('ins').append(lbl('输入框'), el('div.ds-grid.ds-g3', {}, [el('div.field', {}, [el('label.req', {}, '产品名称'), el('input.in', { placeholder: '例如：官网智能客服' })]), el('div.field', {}, [el('label', {}, '关键词'), el('input.in', { value: '登记、表单' })]), el('div.field', {}, [el('label.req', {}, '主题名称'), el('input.in', { 'aria-invalid': 'true', value: '' }), el('div.help.err', {}, '请填写主题名称')])]),
+  lbl('下拉（产品样式）'), el('div.ds-row', {}, [sel(['全部类型', '展示', '选择', '填写', '确认']), sel(['衡岳 Atlas-72B', '沉思 Sage-R1', '港航 Harbor-13B'], '.s'), sel(['形式不变', '改成选择', '改成填写', '改成展示'], '.s')]));
+const segBox = el('span'), drawSeg = v => segBox.replaceChildren(seg([['7', '7 天'], ['30', '30 天'], ['90', '90 天']], v, drawSeg)); drawSeg('30');
+const tabBox = el('div'), drawTabs = v => tabBox.replaceChildren(tabs([['a', '已上线', 31], ['b', '已下线', 1], ['c', '草稿箱', 1], ['d', '待审核', 4]], v, drawTabs)); drawTabs('a');
+$('sels').append(lbl('页签'), tabBox, lbl('分段控件'), segBox, lbl('筛选标签'), el('div.ds-row', {}, ['全部 34', '展示 13', '选择 11', '填写 5', '确认 2'].map((t, i) => { const [a, b] = t.split(' '); return el('button.lib-fchip' + (i ? '' : '.on'), { type: 'button' }, [a, el('span', {}, b)]); })), lbl('开关'), el('div.ds-row', {}, [toggle(true, async () => {}, { label: '启用' }), toggle(false, async () => {}, { label: '停用' })]));
+document.getElementById('drawer-tabs').append(tabs([['a', '智能交互接入'], ['b', '路由接入', 2]], 'a', () => {}));
+$('stats').append(lbl('状态'), el('div.ds-row', {}, [st('ok', '已上线'), st('', '已下线'), st('rev', '待审核'), st('err', '连接失败')]), lbl('标签'), el('div.ds-row', {}, [tag('b', '选择'), tag(null, '通用'), tag('ai', 'AI 生成'), tag('line', '官网智能客服'), el('span.lib-vtag', {}, 'v3')]));
+$('tbl').append(table([{ key: 'id', label: '产品 ID', w: '170px', render: r => el('span.mono.t2', {}, r.id) }, { key: 'name', label: '产品名称' }, { key: 'n', label: '组件库', align: 'right', render: r => `${r.n} / 31 已启用` }, { key: 'op', label: '操作', w: '200px', render: () => el('div.pp-acts', {}, [el('button.btn.s.g', {}, '编辑'), el('button.btn.s.g', {}, '接入'), el('button.btn.s.g', {}, '复制')]) }],
+  [{ id: 'prod-7c3d6d54', name: '官网智能客服', n: 28 }, { id: 'prod-3fa2c91e', name: '电商导购助手', n: 28 }], { flush: true }));
+$('fb').append(el('div.ds-grid.ds-g2', {}, [el('div', {}, [lbl('空态'), el('div.card', {}, empty('草稿箱是空的', '', el('button.btn', {}, [I('plus'), '新增组件']), 'inbox'))]), el('div', {}, [lbl('行内提示'), emptyS('没有需要关注的组件', 'check'), lbl('Toast'), el('div.toast', { style: 'position:static;display:inline-flex' }, '已发布新版本')])]));
+// 页面稿
+const C = [['c00-首页', '首页', ['slogan + 三步卡片：接入产品 → 智能交互 → 模型路由', '每张卡片带当前数量和入口；打开配置端、点 Logo 都到这里']],
+  ['c01-组件库-已上线', '组件库 · 已上线', ['顶部产品卡片切换通用组件库 / 各产品；切换器定宽', '页签吸顶；类型筛选标签带数量；多选开关', '卡片按钮：编辑、下线、更多']],
+  ['c02-组件库-草稿箱', '组件库 · 草稿箱', ['自己新增、复制、编辑的组件', '卡片：编辑、发布、更多；「全部发布」']],
+  ['c03-组件库-待审核', '组件库 · 待审核', ['模型生成的组件和已上线组件的改动', '卡片下方是可点的需求说明摘要']],
+  ['c04-组件详情', '组件详情', ['两个页签：组件内容 / 组件样式', '左：预览 + 全平台数据；右：组件翻译器（版本、调用规则、字段、行为）', '已上线组件点「编辑」进入编辑草稿']],
+  ['c05-组件编辑', '组件编辑', ['顶部 AI 修改栏吸顶；需求说明可展开', '模块卡片逐项编辑；改到的模块着色', '右侧预览器：名称、版本与回滚、深浅色；页头「恢复默认」']],
+  ['c06-新增组件', '新增组件', ['名称 + 自然语言 Query + 交互形式（选填）', '没接模型时「生成组件」置灰；生成后右侧出预览、组件描述、样式代码、组件翻译器']],
+  ['c07-风格主题', '风格主题', ['三栏：风格列表 | 主题设置 | 预览器', '列表项更多菜单：复制主题、删除主题；改名在编辑态', '预览器：搜索通用组件库、类型筛选、深浅色']],
+  ['c08-产品接入', '产品接入', ['表格：产品 ID、名称、风格主题、组件库、操作', '智能交互助手一行突出显示，带「打开用户端」', '右上角：接入文档、新增产品接入']],
+  ['c09-产品抽屉', '新增 / 编辑产品（抽屉）', ['基本信息：名称、Logo', '风格与路由：风格主题、默认路由策略（信息图标看说明）']],
+  ['c10-接入抽屉', '接入（抽屉）', ['页签：智能交互接入 / 路由接入', '每条策略一把路由 Key：复制、重新生成、删除（默认策略的不能删）']],
+  ['c11-模型接入', '模型接入', ['表格：模型、接入、品牌 · 系列、计费、Base URL、连接、启用、策略引用', '操作常驻：测试连接、更多']],
+  ['c12-模型画像', '模型画像', ['页签：功能 / 成本 / 任务 / 专业领域', '与默认画像不同的格子着色']],
+  ['c13-路由策略', '路由策略', ['按策略组折叠；每条策略显示策略 ID 和关键参数', '操作：参数配置、更多']],
+  ['c14-策略抽屉', '策略参数（抽屉）', ['分区：基本信息、模型范围、路由行为', '统一抽屉样式']],
+  ['c15-智能组件分析', '智能组件分析 · 组件交互效果', ['指标：曝光、交互率、提交率、跳过率、有效率；调用质量：触发准确率、填参失败率、降级率', '需要关注、组件缺口、每日趋势、组件排行 + 使用漏斗、按产品']],
+  ['c15b-数据回流', '智能组件分析 · 数据回流', ['组件 × 产品矩阵，每格是提交条数', '按行、按列、全选勾选；导出 CSV / JSON']],
+  ['c16-智能路由分析', '智能路由分析', ['每次回答用了哪个模型、为什么、花了多少', '筛选：来源、产品、策略组、策略']],
+  ['c17-操作日志', '操作日志', ['配置端的改动记录，带对象 ID 和改了什么']],
+  ['c18-接入文档', '接入文档', ['嵌入代码、SDK、后端代码、路由 Key 的用法']]];
+const U = [['u1-新对话', '新对话', ['问候 + 输入框 + 四个示例问题', '侧栏「最近对话」行右侧是「全部对话」入口']], ['u2-对话', '对话', ['回答流式输出；卡片可提交、跳过、修改', '更多：路由策略、回答模型、路由参数']], ['u3-全部对话', '全部对话', ['筛选：全部 / 置顶；搜索；多选批量删除']]];
+const shot = ([f, t, notes]) => el('div.ds-shot', {}, [el('h3', {}, t), el('div.wrap', {}, [el('img', { src: `shots/${f}.png`, alt: t, loading: 'lazy' }), el('ul', {}, notes.map(n => el('li', {}, n)))])]);
+$('pages-c').append(...C.map(shot)); $('pages-u').append(...U.map(shot));
+</script>
+</body>
+</html>
