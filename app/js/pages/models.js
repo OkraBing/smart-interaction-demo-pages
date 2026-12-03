@@ -49,6 +49,7 @@ button.in.s.mdl-lv{width:100px;display:inline-flex;align-items:center;justify-co
 .mdl-prof .in.mdl-nd:hover:not(:focus):not(.dirty){border-color:color-mix(in srgb,var(--blue-b) 55%,var(--blue))}
 .mdl-p .in.err,.mdl-p .in.err:focus{border-color:var(--red-s)}
 .mdl-cell{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.mdl-prof .mdl-cell>button.in.s.mdl-lv{width:auto;min-width:56px} /* \u7EC4\u4EF6\u80FD\u529B\u5217\uFF1A\u6309\u94AE\u6309\u5185\u5BB9\u5BBD\uFF0C\u300C\u5B9E\u6D4B\u300D\u7D27\u8DDF\u5206\u503C */
 .mdl-unit{font-weight:400;color:var(--t3)}
 .mdl-legend{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--t2)}
 .mdl-legend i{width:20px;height:12px;border-radius:3px;background:var(--blue-w);border:1px solid var(--blue-b)}
