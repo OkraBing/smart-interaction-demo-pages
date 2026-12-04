@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>设计规范与页面稿 · 智能交互助手</title>
-<link rel="stylesheet" href="../app/css/app.css?v=mx8a9zb1">
-<link rel="stylesheet" href="../app/css/cards.css?v=mx8a9zb1">
+<link rel="stylesheet" href="../app/css/app.css?v=mx8f7zzl">
+<link rel="stylesheet" href="../app/css/cards.css?v=mx8f7zzl">
 <style>
 /* 设计规范页自己的版式：左侧目录 + 右侧内容；组件示例全部用产品的真实样式渲染 */
 body{background:var(--bg);margin:0}
@@ -58,7 +58,7 @@ body{background:var(--bg);margin:0}
 
     <section class="ds-sec" id="principles"><h2>设计原则</h2>
       <div class="ds-grid ds-g2">
-        <div class="ds-card"><ul class="ds-rules"><li><b>配置端是工具</b>：一页一件事；标题 + 一行说明 + 内容，说明类横幅不放。</li><li><b>能用控件说的不用句子说</b>：动作写成按钮，状态写成标签，规则放进信息图标的 tooltip。</li><li><b>一物一名</b>：上线 / 下线、发布、复制、删除、回滚，全站同一叫法。</li></ul></div>
+        <div class="ds-card"><ul class="ds-rules"><li><b>配置端是工具</b>：一页一件事；标题 + 一行说明 + 内容，说明类横幅不放。</li><li><b>能用控件说的不用句子说</b>：动作写成按钮，状态写成标签，规则放进信息图标的 tooltip。</li><li><b>一物一名</b>：上线 / 下线、复制、删除、回滚，全站同一叫法。</li></ul></div>
         <div class="ds-card"><ul class="ds-rules"><li><b>用户端要安静</b>：输入框和回答之外不挂说明，像同类产品一样用。</li><li><b>布局稳定</b>：切换筛选、下拉、页签时，控件宽度和画面位置不跳。</li><li><b>可回退</b>：会影响线上的操作先确认、写进操作日志，能回滚的给回滚入口。</li></ul></div>
       </div>
     </section>
@@ -94,7 +94,7 @@ body{background:var(--bg);margin:0}
     <section class="ds-sec" id="table"><h2>表格</h2><p class="d">表头 12px 灰字；数字右对齐、等宽；ID 用等宽字体；长文本截断并可悬停看全文；操作列放最右，按钮常驻；没有值显示「—」。列宽：名称列自适应，ID 列 170，操作列按按钮个数定宽。</p>
       <div class="ds-card" id="tbl" style="padding:0;overflow:hidden"></div></section>
 
-    <section class="ds-sec" id="card"><h2>卡片</h2><p class="d">组件卡片：上方是嵌在卡片里的圆角预览区，下方依次是名称 + 版本标签 + 状态、组件 ID + 更新时间、类型和分组标签；底栏按钮顺序固定为「编辑、上线 / 下线（或发布）、更多」。多选关闭时不显示勾选框。</p>
+    <section class="ds-sec" id="card"><h2>卡片</h2><p class="d">组件卡片：上方是嵌在卡片里的圆角预览区，下方依次是名称 + 版本标签 + 状态、组件 ID + 更新时间、类型和分组标签；底栏按钮顺序固定为「编辑、上线 / 下线、更多」。多选关闭时不显示勾选框。</p>
       <div class="ds-grid ds-g3"><div class="ds-card"><div class="ds-lbl">结构</div><ul class="ds-rules"><li>预览区 152 高、底部渐隐</li><li>正文 12 / 16 内边距</li><li>底栏细分隔线</li></ul></div><div class="ds-card"><div class="ds-lbl">状态</div><ul class="ds-rules"><li>悬停：描边加深 + 阴影</li><li>选中（多选）：蓝描边 + 3px 外圈</li><li>审核中：编辑置灰并说明原因</li></ul></div><div class="ds-card"><div class="ds-lbl">信息块</div><ul class="ds-rules"><li>需求说明：可展开，三段流程</li><li>生成栏：吸顶，生成后改到的模块着紫色底</li></ul></div></div></section>
 
     <section class="ds-sec" id="drawer"><h2>抽屉与弹窗</h2><p class="d">所有抽屉统一：宽 600，从右侧滑出；标题 16/600 固定在顶；元信息和页签贴在标题下、不随正文滚动；正文里的子标题 15/600；底栏「取消 / 提交」右对齐。弹窗只用于确认和短表单：标题是问句，正文说后果，按钮写具体动作。</p>
@@ -112,8 +112,8 @@ body{background:var(--bg);margin:0}
 
     <section class="ds-sec" id="rules"><h2>交互规范</h2>
       <div class="ds-card"><table class="ds-t"><thead><tr><th style="width:160px">场景</th><th>规则</th></tr></thead><tbody>
-        <tr><td>已上线组件的修改</td><td>点「编辑」生成一份编辑草稿（同一组件只留一份），改好「发布」替换线上版本，组件 ID 不变；旧版本留在版本记录里可回滚。发布前比对线上版本，期间线上换过版本就先提示。</td></tr>
-        <tr><td>AI 修改</td><td>生成栏吸顶；每次生成存一个版本，可撤销；改到的模块着色并标「已更新」。要求没改出新内容时提示，不生成空版本。示例参数不符合待填字段时不能发布。</td></tr>
+        <tr><td>已上线组件的修改</td><td>点「编辑」生成一份编辑草稿（同一组件只留一份），改好「上线」替换线上版本，组件 ID 不变；旧版本留在版本记录里可回滚。上线前比对线上版本，期间线上换过版本就先提示。</td></tr>
+        <tr><td>AI 修改</td><td>生成栏吸顶；每次生成存一个版本，可撤销；改到的模块着色并标「已更新」。要求没改出新内容时提示，不生成空版本。示例参数不符合待填字段时不能上线。</td></tr>
         <tr><td>恢复默认 / 回滚</td><td>恢复默认回到组件最初生成（或线上）的内容；版本菜单在预览器的组件名右边；回滚只是把内容填进编辑器，保存后才生效。</td></tr>
         <tr><td>多选与批量</td><td>点「多选」才出现勾选框和批量栏；按页签给出适用的批量动作。切到某个产品时，上线 / 下线只作用于这个产品（单张和批量一致）。</td></tr>
         <tr><td>上线 / 下线 / 删除</td><td>下线：对话里不再出现，已发出的卡片只读，可重新上线。删除：组件库里不再显示。都要确认，都写操作日志。</td></tr>
@@ -153,7 +153,7 @@ $('typescale').append(...[['--fs-28', '28', '新对话问候语、首页 slogan'
 $('icons-grid').append(...ICON_NAMES().map(n => el('div.ds-ic', { title: n }, [I(n), n])));
 const lbl = t => el('div.ds-lbl', {}, t);
 $('btns').append(lbl('层级'), el('div.ds-row', {}, [el('button.btn.p', {}, [I('plus'), '新增组件']), el('button.btn', {}, [I('edit'), '编辑']), el('button.btn.g', {}, '取消'), el('button.btn.d', {}, [I('trash'), '删除']), el('button.btn', { disabled: true }, '保存')]),
-  lbl('尺寸'), el('div.ds-row', {}, [el('button.btn.p.s', {}, '发布'), el('button.btn.s', {}, [I('edit'), '编辑']), el('button.btn.s', {}, [I('archive'), '下线']), el('button.ib.s', { 'aria-label': '更多' }, I('more')), el('button.btn.p.l', {}, '提交')]),
+  lbl('尺寸'), el('div.ds-row', {}, [el('button.btn.p.s', {}, '上线'), el('button.btn.s', {}, [I('edit'), '编辑']), el('button.btn.s', {}, [I('archive'), '下线']), el('button.ib.s', { 'aria-label': '更多' }, I('more')), el('button.btn.p.l', {}, '提交')]),
   lbl('图标按钮'), el('div.ds-row', {}, [el('button.ib', { 'aria-label': '复制' }, I('copy')), el('button.ib', { 'aria-label': '刷新' }, I('refresh')), el('button.ib.th-dk', { 'aria-label': '切到深色', style: 'border:1px solid var(--line)' }, I('moon'))]));
 const sel = (opts, cls = '') => { const s = el('select.in' + cls, { 'aria-label': '示例下拉' }, opts.map(o => el('option', {}, o))); return s; };
 $('ins').append(lbl('输入框'), el('div.ds-grid.ds-g3', {}, [el('div.field', {}, [el('label.req', {}, '产品名称'), el('input.in', { placeholder: '例如：官网智能客服' })]), el('div.field', {}, [el('label', {}, '关键词'), el('input.in', { value: '登记、表单' })]), el('div.field', {}, [el('label.req', {}, '主题名称'), el('input.in', { 'aria-invalid': 'true', value: '' }), el('div.help.err', {}, '请填写主题名称')])]),
@@ -165,11 +165,11 @@ document.getElementById('drawer-tabs').append(tabs([['a', '智能交互接入'],
 $('stats').append(lbl('状态'), el('div.ds-row', {}, [st('ok', '已上线'), st('', '已下线'), st('rev', '待审核'), st('err', '连接失败')]), lbl('标签'), el('div.ds-row', {}, [tag('b', '选择'), tag(null, '通用'), tag('ai', 'AI 生成'), tag('line', '官网智能客服'), el('span.lib-vtag', {}, 'v3')]));
 $('tbl').append(table([{ key: 'id', label: '产品 ID', w: '170px', render: r => el('span.mono.t2', {}, r.id) }, { key: 'name', label: '产品名称' }, { key: 'n', label: '组件库', align: 'right', render: r => `${r.n} / 31 已启用` }, { key: 'op', label: '操作', w: '200px', render: () => el('div.pp-acts', {}, [el('button.btn.s.g', {}, '编辑'), el('button.btn.s.g', {}, '接入'), el('button.btn.s.g', {}, '复制')]) }],
   [{ id: 'prod-7c3d6d54', name: '官网智能客服', n: 28 }, { id: 'prod-3fa2c91e', name: '电商导购助手', n: 28 }], { flush: true }));
-$('fb').append(el('div.ds-grid.ds-g2', {}, [el('div', {}, [lbl('空态'), el('div.card', {}, empty('草稿箱是空的', '', el('button.btn', {}, [I('plus'), '新增组件']), 'inbox'))]), el('div', {}, [lbl('行内提示'), emptyS('没有需要关注的组件', 'check'), lbl('Toast'), el('div.toast', { style: 'position:static;display:inline-flex' }, '已发布新版本')])]));
+$('fb').append(el('div.ds-grid.ds-g2', {}, [el('div', {}, [lbl('空态'), el('div.card', {}, empty('草稿箱是空的', '', el('button.btn', {}, [I('plus'), '新增组件']), 'inbox'))]), el('div', {}, [lbl('行内提示'), emptyS('没有需要关注的组件', 'check'), lbl('Toast'), el('div.toast', { style: 'position:static;display:inline-flex' }, '已上线新版本')])]));
 // 页面稿
 const C = [['c00-首页', '首页', ['slogan + 三步卡片：接入产品 → 智能交互 → 模型路由', '每张卡片带当前数量和入口；打开配置端、点 Logo 都到这里']],
   ['c01-组件库-已上线', '组件库 · 已上线', ['顶部产品卡片切换通用组件库 / 各产品；切换器定宽', '页签吸顶；类型筛选标签带数量；多选开关', '卡片按钮：编辑、下线、更多']],
-  ['c02-组件库-草稿箱', '组件库 · 草稿箱', ['自己新增、复制、编辑的组件', '卡片：编辑、发布、更多；「全部发布」']],
+  ['c02-组件库-草稿箱', '组件库 · 草稿箱', ['自己新增、复制、编辑的组件', '卡片：编辑、上线、更多；「全部上线」']],
   ['c03-组件库-待审核', '组件库 · 待审核', ['模型生成的组件和已上线组件的改动', '卡片下方是可点的需求说明摘要']],
   ['c04-组件详情', '组件详情', ['两个页签：组件内容 / 组件样式', '左：预览 + 全平台数据；右：组件翻译器（版本、调用规则、字段、行为）', '已上线组件点「编辑」进入编辑草稿']],
   ['c05-组件编辑', '组件编辑', ['顶部 AI 修改栏吸顶；需求说明可展开', '模块卡片逐项编辑；改到的模块着色', '右侧预览器：名称、版本与回滚、深浅色；页头「恢复默认」']],
