@@ -1,4 +1,4 @@
-import{productBar as Se,curProductName as qe,api as D,el as e,clear as P,I as Y,toast as O,dialog as pe,confirm as le,prompt as lt,menu as ue,busy as me,copyText as ne,head as Z,empty as ge,emptyS as nt,loadingTable as Ce,failed as Te,tabs as rt,seg as it,table as re,go as Pe,replaceRoute as dt,guardLeave as st,pct as ct,n0 as pt,alert as Re,st as ee,tag as ie,state as Ae,toggle as ut}from"../core.js?v=mx8fuuwq";const mt=`
+import{productBar as Se,curProductName as qe,api as D,el as e,clear as P,I as Y,toast as O,dialog as pe,confirm as le,prompt as lt,menu as ue,busy as me,copyText as ne,head as Z,empty as ge,emptyS as nt,loadingTable as Ce,failed as Te,tabs as rt,seg as it,table as re,go as Pe,replaceRoute as dt,guardLeave as st,pct as ct,n0 as pt,alert as Re,st as ee,tag as ie,state as Ae,toggle as ut}from"../core.js?v=mx8g04zt";const mt=`
 /* \u4E09\u9875\u5171\u7528 */
 .mdl-p .card.flush{overflow:hidden}
 .mdl-p .card.flush>.cfoot{margin:0;padding:12px var(--s5);line-height:1.6}
