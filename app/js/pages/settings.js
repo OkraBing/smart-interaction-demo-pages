@@ -1,4 +1,4 @@
-import{api as _,el as e,clear as c,I as z,head as U,seg as D,table as R,empty as L,loading as K,loadingTable as M,failed as O,toast as v,dialog as B,busy as N,fullTime as C,state as $,tzParts as j,tzDay as I,redirectTo as F}from"../core.js?v=mx8rdqrp";document.querySelector('style[data-page="settings"]')||document.head.append(e("style",{"data-page":"settings",html:`
+import{api as _,el as e,clear as c,I as z,head as U,seg as D,table as R,empty as L,loading as K,loadingTable as M,failed as O,toast as v,dialog as B,busy as N,fullTime as C,state as $,tzParts as j,tzDay as I,redirectTo as F}from"../core.js?v=mxcx3l4z";document.querySelector('style[data-page="settings"]')||document.head.append(e("style",{"data-page":"settings",html:`
 
 .st-mem{display:flex;align-items:center;gap:10px}
 .st-mem .tag{margin-left:6px;vertical-align:1px}
