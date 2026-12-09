@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>内置组件详情（优化设计稿）· 智能交互助手 配置端</title>
+<link rel="icon" href="../../app/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../app/css/app.css?v=mx8rdqrp-12">
+<link rel="stylesheet" href="../builtin-components/catalog.css">
+<style>
+/* 内置组件详情 · 优化设计稿：严格沿用 app.css 变量 */
+.bd-shell{display:flex;height:100vh;min-width:1024px}
+.bd-dir{width:236px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;padding:14px 10px 0}
+.bd-dir .directory-head{padding:0 8px 10px}
+.bd-filter{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.bd-filter button{height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--line2);background:var(--panel);font-size:12px;color:var(--t2);cursor:pointer}
+.bd-filter button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.component-row .mode-dot{width:6px;height:6px;border-radius:50%;flex:none}
+.bd-main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.bd-badge{display:flex;align-items:center;gap:8px;padding:6px var(--page-px);background:var(--violet-w);color:var(--violet-t);font-size:12px;border-bottom:1px solid var(--violet-b)}
+.bd-badge b{font-weight:600}
+.bd-badge a{margin-left:auto;color:var(--violet-t)}
+/* 页头：固定，不随内容滚动 */
+.bd-head{flex:none;padding:16px var(--page-px) 0;background:var(--bg)}
+.bd-crumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t3);margin-bottom:6px}
+.bd-crumb .i{width:12px;height:12px}
+.bd-titlerow{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.bd-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.bd-ic{width:40px;height:40px;border-radius:10px;background:var(--blue-w);color:var(--blue-a);display:grid;place-items:center;flex:none}
+.bd-ic .i{width:20px;height:20px}
+.bd-title h1{margin:0;font-size:var(--fs-20);font-weight:600;line-height:1.3}
+.bd-title h1 small{font-size:var(--fs-14);color:var(--t3);font-weight:400;margin-left:6px;font-family:var(--mono)}
+.bd-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:12px;color:var(--t3)}
+.bd-meta .sep{width:1px;height:11px;background:var(--line2)}
+.bd-idbtn{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border:0;border-radius:5px;background:var(--sunken);font:12px var(--mono);color:var(--t2);cursor:pointer}
+.bd-idbtn:hover{color:var(--blue-a)}.bd-idbtn .i{width:12px;height:12px}
+.bd-acts{display:flex;gap:8px;flex:none;padding-top:2px}
+.mode-tag{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:500}
+.mode-tag i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.mode-gen{background:var(--green-w);color:var(--green)}
+.mode-host{background:var(--blue-w);color:var(--blue-a)}
+.mode-runtime{background:var(--amber-w);color:var(--amber)}
+.mode-hidden{background:var(--sunken);color:var(--t3)}
+.bd-head .tabs{margin:14px 0 0;gap:22px}
+/* 工作区：左定义 + 右预览，各自滚动 */
+.bd-ws{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,400px);gap:16px;padding:16px var(--page-px) 0}
+.bd-col{min-height:0;overflow-y:auto;padding-bottom:32px;scrollbar-gutter:stable}
+.bd-col>.card+.card{margin-top:14px}
+.bd-card{padding:18px 20px}
+.bd-ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.bd-ch h2{margin:0;font-size:var(--fs-15);font-weight:600;display:flex;align-items:baseline;gap:8px}
+.bd-ch h2 small{font-size:12px;color:var(--t3);font-weight:400}
+.bd-lead{margin:-4px 0 14px;color:var(--t3);font-size:13px;line-height:1.6}
+/* 概览 */
+.ov-purpose{font-size:var(--fs-15);line-height:1.7;color:var(--t1);margin:0 0 14px}
+.ov-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.ov-kpi{padding:12px 14px;border-left:1px solid var(--line);cursor:pointer;background:var(--panel);text-align:left;border-top:0;border-right:0;border-bottom:0;font:inherit;color:inherit}
+.ov-kpi:first-child{border-left:0}.ov-kpi:hover{background:var(--soft)}
+.ov-kpi small{display:block;font-size:12px;color:var(--t3)}
+.ov-kpi b{display:block;font-size:var(--fs-20);font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.ov-kpi span{font-size:12px;color:var(--t3)}
+.dd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dd-box{padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--soft)}
+.dd-box h3{margin:0 0 6px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.dd-box.do h3{color:var(--green)}.dd-box.dont h3{color:var(--red)}
+.dd-box h3 .i{width:14px;height:14px}
+.dd-box ul{margin:0;padding-left:18px;font-size:13px;line-height:1.75;color:var(--t2)}
+.pill-list{display:flex;flex-wrap:wrap;gap:6px}
+.cjump{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid var(--line2);border-radius:7px;background:var(--panel);font-size:12px;color:var(--t1);cursor:pointer}
+.cjump code{font-size:11px;color:var(--t3)}
+.cjump:hover{border-color:var(--blue);background:var(--blue-w);color:var(--blue-a)}
+.kv2{display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 16px;margin:0;font-size:13px}
+.kv2 dt{color:var(--t3)}.kv2 dd{margin:0;min-width:0}
+/* 属性表 */
+.pt-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pt-tools .search{flex:1;min-width:180px}.pt-tools .search .in{width:100%;height:30px}
+.fchip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--line2);background:var(--panel);font-size:12px;color:var(--t2);cursor:pointer}
+.fchip span{color:var(--t3);font-variant-numeric:tabular-nums}
+.fchip.on{background:var(--blue-w);border-color:var(--blue-b);color:var(--blue-a);font-weight:500}
+.fchip.on span{color:var(--blue-a)}
+.ptab{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.ptab th{text-align:left;font-weight:500;font-size:12px;color:var(--t3);background:var(--soft);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ptab td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.ptab tr:last-child td{border-bottom:0}
+.ptab tr.grp td{background:var(--soft);font-size:12px;color:var(--t3);font-weight:500;padding:6px 10px}
+.ptab tr.prow{cursor:pointer}.ptab tr.prow:hover td{background:var(--sel)}
+.ptab tr.prow.open td{background:var(--sel)}
+.ptab tr.prow.hit td:first-child{box-shadow:inset 2px 0 0 var(--blue)}
+.pname b{display:block;font-weight:500;color:var(--t1)}
+.pname code{font-size:11.5px;color:var(--t3)}
+.ptype{font:12px var(--mono);color:var(--violet-t);white-space:nowrap}
+.pdef code{font-size:12px;color:var(--t2);background:var(--sunken);padding:1px 5px;border-radius:4px}
+.pdef .muted{font-size:12px}
+.req{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red-s);margin-left:4px;vertical-align:2px}
+.pdetail td{background:var(--soft)!important;padding:12px 14px 14px!important}
+.pdetail .kv2{grid-template-columns:84px minmax(0,1fr)}
+.pdetail pre{margin-top:4px}
+.style-fold{margin-top:12px;border:1px dashed var(--line2);border-radius:var(--r-md);background:var(--soft)}
+.style-fold>summary{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:13px;font-weight:500;cursor:pointer;list-style:none}
+.style-fold>summary::-webkit-details-marker{display:none}
+.style-fold>summary .i{width:14px;height:14px;color:var(--t3);transition:transform var(--d1)}
+.style-fold[open]>summary .i{transform:rotate(90deg)}
+.style-fold>summary small{margin-left:auto;font-weight:400;color:var(--t3);font-size:12px}
+.style-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px}
+.style-chips code{font-size:11.5px;padding:2px 7px;border-radius:5px;background:var(--panel);border:1px solid var(--line);color:var(--t2)}
+/* AI 使用 */
+.ai-legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.ai-lg{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md)}
+.ai-lg b{font-size:var(--fs-20);font-weight:600;font-variant-numeric:tabular-nums}
+.ai-lg small{display:block;font-size:12px;color:var(--t3)}
+.code-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#1E273D;border-radius:var(--r-md) var(--r-md) 0 0;color:#C9D6FF;font-size:12px}
+.code-head .seg{background:#27324D}.code-head .seg button{color:#9FB0D3}.code-head .seg button.on{background:#3A486B;color:#fff;box-shadow:none}
+.code-head .btn{background:#27324D;border-color:#3A486B;color:#E5ECFF}
+.code-body{margin:0;border-radius:0 0 var(--r-md) var(--r-md);background:#161D2F;color:#E5ECFF;padding:14px 16px;font:12px/1.7 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto}
+.tok{font-size:12px;color:#9FB0D3}
+/* 事件与组合 */
+.ev-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.ev-row:first-of-type{border-top:0;padding-top:0}
+.ev-name{font:600 13px var(--mono);color:var(--blue-a)}
+.ev-row p{margin:0 0 6px;font-size:13px;color:var(--t2)}
+.ev-row pre{font-size:11.5px}
+.slot-map{display:grid;gap:8px}
+.slot{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md)}
+.slot.is-req{border-color:var(--blue-b);background:var(--sel)}
+.slot b{display:block;font-size:13px}.slot code{font-size:11.5px;color:var(--t3)}
+.slot p{margin:0 0 6px;font-size:13px;color:var(--t2)}
+.atomic{padding:14px 16px;border-radius:var(--r-md);background:var(--soft);border:1px solid var(--line);font-size:13px;color:var(--t2);line-height:1.7}
+.atomic b{display:block;color:var(--t1);font-size:14px;margin-bottom:2px}
+/* 运行时 */
+.rt-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.rt-k{padding:11px 13px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--soft)}
+.rt-k small{display:block;font-size:12px;color:var(--t3);margin-bottom:3px}.rt-k b{font-size:13px}
+.st-flow{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.st-node{height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);background:var(--panel);font-size:12px;display:inline-flex;align-items:center;cursor:pointer}
+.st-node.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.st-flow .i{width:12px;height:12px;color:var(--t4)}
+/* 右侧预览 */
+.pv{padding:0;overflow:hidden}
+.pv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pv-h b{font-size:var(--fs-14)}
+.pv-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+.pv-stage{padding:22px 18px;min-height:200px;background:var(--sunken);background-image:radial-gradient(#DCE1EA 1px,transparent 1px);background-size:16px 16px;display:grid;align-content:center}
+.pv-stage.dark{background-color:#1B2130;background-image:radial-gradient(#2E374D 1px,transparent 1px);color:#F2F4F8}
+.pv-stage.dark .sample,.pv-stage.dark .demo-item,.pv-stage.dark .demo-alert{background:#242C3F;border-color:#36415B;color:#F2F4F8}
+.pv-stage.dark .demo-caption{color:#9BA6BC}
+.pv-stage.is-disabled>*{opacity:.5;pointer-events:none}
+.pv-ph{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px;color:var(--t3);font-size:13px;text-align:center}
+.pv-ph .i{width:22px;height:22px}
+.pv-sec{padding:12px 14px;border-top:1px solid var(--line)}
+.pv-sec h3{margin:0 0 8px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.pv-sec h3 small{font-weight:400;color:var(--t3);font-size:12px}
+.tune{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:6px 10px;align-items:center;font-size:12.5px}
+.tune label{color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tune label code{font-size:11px;color:var(--t3);margin-left:4px}
+.tune .in{height:28px;font-size:12.5px;width:100%}
+.evlog{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow:auto}
+.evlog .ev{display:flex;gap:8px;align-items:baseline;font:12px var(--mono)}
+.evlog .ev b{color:var(--blue-a);font-weight:600}.evlog .ev span{color:var(--t3);flex:none}
+.evlog .ev code{color:var(--t2);overflow-wrap:anywhere}
+.evlog .empty-s{padding:10px}
+.hl{animation:hl 1.2s ease-out}
+@keyframes hl{0%{background:#FFF3C4}100%{background:transparent}}
+@media (max-width:1240px){.bd-ws{grid-template-columns:minmax(0,1fr) 330px}.ov-kpis,.ai-legend{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-kpi:nth-child(3){border-left:0}.ov-kpi:nth-child(n+3){border-top:1px solid var(--line)}}
+</style>
+</head>
+<body class="catalog">
+<div class="bd-shell">
+  <nav class="bd-dir" aria-label="组件目录">
+    <div class="directory-head">
+      <a class="pback-btn" href="../#/library" id="back">返回组件库</a>
+      <div class="directory-title"><strong>内置组件库</strong><small id="count"></small></div>
+      <div class="search"><input class="in" id="search" type="search" placeholder="搜索名称或 ID" aria-label="搜索组件"></div>
+      <div class="bd-filter" id="mode-filter" role="group" aria-label="按 AI 使用方式筛选"></div>
+    </div>
+    <div id="groups" aria-label="组件分类"></div>
+  </nav>
+
+  <main class="bd-main">
+    <div class="bd-badge"><b>优化设计稿</b>· 组件详情页：固定页头 + 5 个页签（概览 / 属性 / AI 使用 / 事件与组合 / 运行时）· 定义只读、右侧试用
+      <a href="../#/builtin">对比当前线上版本 →</a></div>
+    <p id="catalog-status" role="status" style="padding:24px var(--page-px)">正在加载组件目录…</p>
+    <header class="bd-head" id="head" hidden></header>
+    <div class="bd-ws" id="ws" hidden>
+      <div class="bd-col" id="definition" role="tabpanel" tabindex="0"></div>
+      <div class="bd-col"><aside class="card pv" id="preview" aria-label="组件试用"></aside></div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import {el, I, copyText, toast, tabs, seg} from '../../app/js/core.js?v=mx8rdqrp-12';
+import {demoConfiguration} from '../builtin-components/configuration.mjs';
+import {applyFreeStyles, renderDemo} from '../builtin-components/component-demo.mjs';
+import {buttonIsDisabled, renderButtonAppearance, validButtonHref} from '../builtin-components/button.mjs';
+import {createPreview as legacyPreview} from '../builtin-components/preview.mjs';
+
+const $ = id => document.getElementById(id);
+const code = v => el('code', {}, String(v));
+const muted = t => el('span.muted', {}, t);
+
+// ---------- 常量 ----------
+const TABS = [['overview', '概览'], ['props', '属性'], ['ai', 'AI 使用'], ['events', '事件与组合'], ['runtime', '运行时']];
+const GROUP_LABEL = {basic: '基础', data: '数据', interaction: '交互', appearance: '外观', layout: '布局', advanced: '高级'};
+const ACCESS = {
+  Allow: ['AI 生成', 'tag-allow', '模型可按上下文自由填写'],
+  Restricted: ['AI 受限', 'tag-restricted', '模型只能在白名单 / 枚举 / 范围内取值'],
+  'Runtime Only': ['运行时注入', 'tag-runtime', '由运行时根据真实状态控制，模型不可写'],
+  Deny: ['平台固定', 'tag-deny', '配置时写死，不进入模型上下文']
+};
+const MODE = {
+  gen: ['AI 生成', 'mode-gen', '模型主动选用并填写参数'],
+  host: ['请求宿主', 'mode-host', '模型发出请求，由宿主执行'],
+  runtime: ['运行时驱动', 'mode-runtime', '由加载 / 任务状态驱动，模型不填参'],
+  hidden: ['不暴露', 'mode-hidden', '仅供开发者或产品外壳使用']
+};
+const HOST = new Set(['Modal', 'Drawer', 'Message', 'Notification', 'Tour', 'Upload', 'Affix', 'Watermark', 'FloatButton']);
+const RUNTIME = new Set(['Skeleton', 'Spin', 'Progress', 'BorderBeam']);
+const HIDDEN = new Set(['Layout', 'Splitter', 'Masonry']);
+const usageMode = c => {
+  const n = c.metadata.name;
+  return HIDDEN.has(n) ? 'hidden' : RUNTIME.has(n) ? 'runtime' : HOST.has(n) ? 'host' : 'gen';
+};
+const GROUP_ICON = {'通用': 'box', '布局': 'layers', '导航': 'route', '数据录入': 'edit', '数据展示': 'chart', '反馈': 'info', '装饰与辅助': 'spark', '复合业务组件': 'multi'};
+const SURFACE = c => {
+  const n = c.metadata.name;
+  if (['Modal', 'Drawer', 'Message', 'Notification', 'Tour'].includes(n)) return '宿主浮层';
+  if (['Popover', 'Tooltip', 'Popconfirm', 'Dropdown', 'DatePicker', 'TimePicker', 'Select', 'Cascader', 'TreeSelect'].includes(n)) return '行内 + 依附浮层';
+  if (c.composition_schema?.mode !== 'none') return '容器（承载子组件）';
+  return '对话流行内';
+};
+
+// ---------- 数据工具 ----------
+const allProps = c => Object.entries(c.props_schema).flatMap(([g, ps]) => Object.values(ps).map(p => ({...p, group: g})));
+const coreProps = c => allProps(c).filter(p => p.tier === 'core');
+const styleProps = c => allProps(c).filter(p => p.tier !== 'core');
+const fmtDefault = p => {
+  if (!Object.hasOwn(p, 'default')) return muted(p.required ? '需提供' : '未设置');
+  const v = p.default;
+  return code(typeof v === 'string' && v !== '' ? v : JSON.stringify(v));
+};
+const nestedType = (t, types) => {
+  const base = String(t || '').replace(/\[\]$/, '');
+  return types[base] ? [base, types[base]] : null;
+};
+const inline = (text) => String(text ?? '').split(/`([^`]+)`/).map((s, i) => i % 2 ? code(s) : s);
+
+function stateList(c) {
+  const n = c.metadata.name, sub = c.metadata.sub_category;
+  const props = allProps(c).map(p => p.name);
+  const s = ['默认'];
+  if (props.includes('loading') || ['Table', 'ProTable', 'Listy', 'ProList', 'Upload', 'Select'].includes(n)) s.push('加载中');
+  if (props.includes('emptyText') || ['Table', 'Listy', 'ProList', 'ProTable', 'Calendar', 'Timeline'].includes(n)) s.push('空数据');
+  if (sub === '数据录入') s.push('校验错误');
+  if (props.includes('disabled')) s.push('禁用');
+  s.push('渲染失败');
+  return s;
+}
+
+function fallbacks(c) {
+  const ps = allProps(c), sub = c.metadata.sub_category, n = c.metadata.name;
+  const req = ps.filter(p => p.required).map(p => p.name);
+  const r = [];
+  if (req.length) r.push(['必填字段缺失', req.join(' / '), sub === '数据录入' ? '保留空输入态，阻止无效提交' : '组件不渲染，回退为 Markdown 文本']);
+  if (ps.some(p => p.enum)) r.push(['枚举越界', '受限字段', '忽略非法值，回落到默认值']);
+  if (ps.some(p => /action|href/i.test(p.name))) r.push(['动作未授权 / 链接非法', 'actionId / href', '置灰禁用，拦截触发']);
+  if (['Image', 'Avatar', 'Icon'].includes(n) || ps.some(p => p.name === 'icon')) r.push(['资源加载失败', 'src / icon', n === 'Avatar' ? '回退为名称首字' : '隐藏图标或显示替代文字']);
+  if (ps.some(p => p.name === 'emptyText')) r.push(['数据为空', 'rows / items', '显示 emptyText，不塌陷版面']);
+  r.push(['渲染异常', '—', '原位回退为纯文本，不影响父容器']);
+  return r;
+}
+
+function buildSchema(c) {
+  const writable = coreProps(c).filter(p => ['Allow', 'Restricted'].includes(p.ai_access?.access));
+  const properties = {}, required = [];
+  for (const p of writable) {
+    const item = {type: p.type, description: p.description};
+    if (p.enum?.length) item.enum = p.enum;
+    if (Object.hasOwn(p, 'default') && p.default !== null) item.default = p.default;
+    properties[p.name] = item;
+    if (p.required) required.push(p.name);
+  }
+  return {name: c.metadata.component_id, description: c.ai_metadata?.selection_rules?.description || c.metadata.description,
+    parameters: {type: 'object', required, properties}};
+}
+function buildPrompt(c) {
+  if (Array.isArray(c.ai_metadata?.model_prompt) && c.ai_metadata.model_prompt.length) return c.ai_metadata.model_prompt.join('\n');
+  const m = c.metadata, ai = c.ai_metadata || {};
+  return [`${m.name}（${m.component_id}）使用说明`, '', '什么时候用', ai.selection_rules?.description || m.description, '',
+    '什么时候省略', ...(ai.not_use_cases?.length ? ai.not_use_cases : ['纯概念问答或没有结构化数据时，直接返回文本。']), '',
+    '输出格式', `componentId 固定为 ${m.component_id}，仅填写 Tool Schema 中列出的字段。`].join('\n');
+}
+const estTokens = s => Math.round(s.length / 2.6);
+
+// ---------- 主程序 ----------
+async function start() {
+  const res = await fetch('../builtin-components/catalog.json');
+  if (!res.ok) throw new Error('目录加载失败（HTTP ' + res.status + '）');
+  const {groups, types = {}} = await res.json();
+  const categories = Object.keys(groups);
+  const entries = Object.values(groups).flat();
+  const byName = new Map(entries.map(e => [e.metadata.name, e]));
+  const byId = new Map(entries.flatMap(e => [[e.metadata.component_id, e], [e.metadata.name, e]]));
+
+  const q = new URLSearchParams(location.search);
+  let current = byId.get(q.get('component')) || byName.get('Button');
+  let tab = TABS.some(([k]) => k === q.get('tab')) ? q.get('tab') : 'overview';
+  let modeFilter = '';
+  const expanded = new Set([current.metadata.sub_category]);
+  let preview = null;
+  let propFilter = 'all', propQuery = '', openProp = null;
+
+  // 反查：哪些容器可放入当前组件
+  const parentsOf = name => entries.filter(e => {
+    const cs = e.composition_schema;
+    if (cs?.mode === 'free') return (cs.children?.allowed_components || []).includes(name);
+    if (cs?.mode === 'slots') return (cs.slots || []).some(s => (s.allowed_components || []).includes(name));
+    return false;
+  });
+  const jumpPills = (names, cap = 10) => {
+    const list = [...new Set(names)];
+    const box = el('div.pill-list');
+    const draw = all => box.replaceChildren(...(all ? list : list.slice(0, cap)).map(n => {
+      const t = byName.get(n);
+      return el('button.cjump', {type: 'button', disabled: !t, onclick: () => t && select(t)}, [t ? t.metadata.display_name : n, code(n)]);
+    }), ...(!all && list.length > cap ? [el('button.lnk', {type: 'button', style: 'font-size:12px', onclick: () => draw(true)}, `+${list.length - cap} 个`)] : []));
+    draw(false);
+    return box;
+  };
+  const modeTag = c => { const [t, cls, tip] = MODE[usageMode(c)]; return el('span.mode-tag.' + cls, {title: tip}, [el('i'), t]); };
+
+  // ---- 目录 ----
+  function renderFilter() {
+    $('mode-filter').replaceChildren(...[['', '全部'], ...Object.entries(MODE).map(([k, v]) => [k, v[0]])].map(([k, t]) =>
+      el('button' + (k === modeFilter ? '.on' : ''), {type: 'button', onclick: () => { modeFilter = k; renderFilter(); renderDir(); }}, t)));
+  }
+  function renderDir() {
+    const term = $('search').value.trim().toLowerCase();
+    const list = entries.filter(e => (!modeFilter || usageMode(e) === modeFilter) &&
+      [e.metadata.name, e.metadata.display_name, e.metadata.component_id].some(v => v.toLowerCase().includes(term)));
+    $('count').textContent = list.length + ' 个';
+    const nodes = categories.flatMap((g, i) => {
+      const items = list.filter(e => e.metadata.sub_category === g);
+      if (!items.length) return [];
+      const open = term || modeFilter ? true : expanded.has(g);
+      return [el('div', {}, [
+        el('button.group-name', {type: 'button', 'aria-expanded': String(open), onclick: () => {
+          expanded.has(g) ? expanded.delete(g) : expanded.add(g); renderDir();
+        }}, [I(open ? 'down' : 'right'), g, el('small', {}, String(items.length))]),
+        open ? el('div.items', {}, items.map(e => el('a.component-row', {
+          href: '?component=' + e.metadata.name, 'aria-current': e === current ? 'page' : null,
+          onclick: ev => { ev.preventDefault(); select(e); }
+        }, [el('span', {}, e.metadata.display_name), el('code', {}, e.metadata.name)]))) : null
+      ])];
+    });
+    $('groups').replaceChildren(...nodes, ...(list.length ? [] : [el('div.directory-empty', {}, [
+      el('span', {}, '没有匹配的组件 '),
+      el('button.btn.s', {type: 'button', onclick: () => { $('search').value = ''; modeFilter = ''; renderFilter(); renderDir(); }}, '清除筛选')])]));
+  }
+
+  // ---- 页头 ----
+  function renderHead() {
+    const m = current.metadata, cs = current.composition_schema || {mode: 'none'};
+    const comp = cs.mode === 'slots' ? `插槽容器 · ${cs.slots.length} 个槽位` : cs.mode === 'free' ? '自由容器' : '原子组件';
+    $('head').replaceChildren(
+      el('div.bd-crumb', {}, ['内置组件库', I('right'), m.sub_category, I('right'), m.display_name]),
+      el('div.bd-titlerow', {}, [
+        el('div.bd-title', {}, [
+          el('span.bd-ic', {}, I(GROUP_ICON[m.sub_category] || 'box')),
+          el('div', {}, [
+            el('div.bd-title', {}, [el('h1', {}, [m.display_name, el('small', {}, m.name)]), modeTag(current),
+              el('span.st.ok', {}, m.status || '已发布')]),
+            el('div.bd-meta', {}, [
+              el('button.bd-idbtn', {type: 'button', title: '复制组件 ID', onclick: () => { copyText(m.component_id); }}, [m.component_id, I('copy')]),
+              el('span.lib-vtag.tag', {}, m.version || 'v1.0.0'), el('span.sep'),
+              el('span', {}, `${m.category} · ${m.sub_category}`), el('span.sep'), el('span', {}, comp), el('span.sep'),
+              el('span', {}, '来源：' + (m.source || '内置') + '（只读，随平台升级）')
+            ])
+          ])
+        ]),
+        el('div.bd-acts', {}, [
+          el('a.btn', {href: '../#/try'}, [I('play'), '在对话中试用']),
+          el('a.btn.p', {href: '../new-component-design/?base=' + m.name}, [I('plus'), '基于此新建'])
+        ])
+      ]),
+      (() => {
+        const counts = {props: coreProps(current).length, events: (current.event_schema?.events || []).length};
+        const bar = tabs(TABS.map(([k, t]) => [k, t, k === 'props' ? counts.props : k === 'events' ? counts.events || null : null]), tab, k => { tab = k; syncUrl(); renderHead(); renderTab(); });
+        bar.setAttribute('aria-label', '组件详情');
+        return bar;
+      })()
+    );
+  }
+
+  // ---- 页签：概览 ----
+  function tabOverview() {
+    const c = current, ai = c.ai_metadata || {}, cs = c.composition_schema || {mode: 'none'};
+    const cp = coreProps(c), evs = c.event_schema?.events || [];
+    const aiWritable = cp.filter(p => ['Allow', 'Restricted'].includes(p.ai_access?.access)).length;
+    const dos = [...(ai.use_cases || []), ai.selection_rules?.description].filter(Boolean);
+    const donts = ai.not_use_cases?.length ? ai.not_use_cases : ['纯概念解释、闲聊等没有结构化数据的回答，直接返回文本', '缺少真实数据来源或授权动作时，不让模型编造参数'];
+    const parents = parentsOf(c.metadata.name).map(e => e.metadata.name);
+    const kids = cs.mode === 'free' ? cs.children?.allowed_components || [] : (cs.slots || []).flatMap(s => s.allowed_components || []);
+    const kpi = (label, val, sub, target) => el('button.ov-kpi', {type: 'button', onclick: () => { tab = target; syncUrl(); renderHead(); renderTab(); }}, [el('small', {}, label), el('b', {}, String(val)), el('span', {}, sub)]);
+    return [
+      el('section.card.bd-card', {}, [
+        el('p.ov-purpose', {}, c.metadata.description),
+        el('div.ov-kpis', {}, [
+          kpi('业务属性', cp.length, `其中 ${cp.filter(p => p.required).length} 个必填`, 'props'),
+          kpi('AI 可填写', aiWritable, '进入 Tool Schema', 'ai'),
+          kpi('交互事件', evs.length, evs.length ? evs.map(e => e.name).slice(0, 2).join('、') : '无独立事件', 'events'),
+          kpi('组合方式', cs.mode === 'slots' ? cs.slots.length : cs.mode === 'free' ? '∞' : 0, cs.mode === 'slots' ? '个具名插槽' : cs.mode === 'free' ? '自由子组件' : '原子组件', 'events')
+        ])
+      ]),
+      el('section.card.bd-card', {}, [
+        el('div.bd-ch', {}, el('h2', {}, ['什么时候用', el('small', {}, '模型按这里判断是否选用该组件')])),
+        el('div.dd-grid', {}, [
+          el('div.dd-box.do', {}, [el('h3', {}, [I('check'), '适用']), el('ul', {}, dos.map(t => el('li', {}, inline(t))))]),
+          el('div.dd-box.dont', {}, [el('h3', {}, [I('x'), '不适用']), el('ul', {}, donts.map(t => el('li', {}, inline(t))))])
+        ]),
+        c.assessment?.existing ? el('p.bd-lead', {style: 'margin:12px 0 0'}, ['已在这些组件中复用：', c.assessment.existing]) : null
+      ]),
+      el('section.card.bd-card', {}, [
+        el('div.bd-ch', {}, el('h2', {}, ['常见搭配', el('small', {}, '点击跳转到对应组件')])),
+        el('dl.kv2', {}, [
+          el('dt', {}, '典型用法'), el('dd', {}, inline(cs.usage || c.runtime_schema?.render_rules?.description || '—')),
+          el('dt', {}, '可放入'), el('dd', {}, parents.length ? jumpPills(parents) : muted('可独立出现在回答中')),
+          el('dt', {}, '可包含'), el('dd', {}, kids.length ? jumpPills(kids) : muted('不包含子组件'))
+        ])
+      ])
+    ];
+  }
+
+  // ---- 页签：属性（只读定义表） ----
+  function tabProps() {
+    const cp = coreProps(current), sp = styleProps(current);
+    const counts = {all: cp.length, required: cp.filter(p => p.required).length};
+    for (const k of Object.keys(ACCESS)) counts[k] = cp.filter(p => p.ai_access?.access === k).length;
+    const match = p => (propFilter === 'all' || (propFilter === 'required' ? p.required : p.ai_access?.access === propFilter)) &&
+      (!propQuery || [p.name, p.label, p.description].some(v => String(v || '').toLowerCase().includes(propQuery)));
+    const shown = cp.filter(match);
+    const body = el('tbody');
+    for (const g of Object.keys(GROUP_LABEL)) {
+      const ps = shown.filter(p => p.group === g);
+      if (!ps.length) continue;
+      body.append(el('tr.grp', {}, el('td', {colspan: 6}, `${GROUP_LABEL[g]}属性 · ${ps.length}`)));
+      for (const p of ps) {
+        const acc = ACCESS[p.ai_access?.access];
+        const isOpen = openProp === p.name;
+        body.append(el('tr.prow' + (isOpen ? '.open' : ''), {'data-prop': p.name, tabindex: 0,
+          onclick: () => { openProp = isOpen ? null : p.name; renderTab(); },
+          onkeydown: e => { if (e.key === 'Enter') { openProp = isOpen ? null : p.name; renderTab(); } }}, [
+          el('td.pname', {}, [el('b', {}, [p.label, p.required ? el('span.req', {title: '必填'}) : null]), code(p.name)]),
+          el('td', {}, el('span.ptype', {}, p.enum?.length ? 'enum' : p.type)),
+          el('td.pdef', {}, fmtDefault(p)),
+          el('td', {}, acc ? el('span.tag.setting-tag.' + acc[1], {title: acc[2]}, acc[0]) : muted('—')),
+          el('td', {style: 'color:var(--t2)'}, inline(p.description)),
+          el('td', {style: 'width:20px;color:var(--t3)'}, I(isOpen ? 'up' : 'down'))
+        ]));
+        if (isOpen) {
+          const nt = nestedType(p.type, types);
+          body.append(el('tr.pdetail', {}, el('td', {colspan: 6}, el('dl.kv2', {}, [
+            p.enum?.length ? [el('dt', {}, '可选值'), el('dd', {}, el('div.pill-list', {}, p.enum.map(v => code(v))))] : [],
+            nt ? [el('dt', {}, '类型结构'), el('dd', {}, [code(nt[0]), ' ', ...inline(nt[1])])] : [],
+            [el('dt', {}, 'AI 控制'), el('dd', {}, p.ai_access?.constraints || '—')],
+            p.visible_when ? [el('dt', {}, '生效条件'), el('dd', {}, p.visible_when)] : [],
+            [el('dt', {}, '数据绑定'), el('dd', {}, p.bindable ? '支持绑定运行时数据（如 {{order.id}}）' : '不支持')],
+            [el('dt', {}, '派生时'), el('dd', {}, p.required ? '必填，可改默认值、收窄取值，不能改为选填' : '可改默认值、收窄取值或隐藏')]
+          ].flat()))));
+        }
+      }
+    }
+    const chips = [['all', '全部'], ['required', '必填'], ...Object.entries(ACCESS).map(([k, v]) => [k, v[0]])];
+    const search = el('input.in', {type: 'search', placeholder: '搜索字段名或说明', value: propQuery, 'aria-label': '搜索属性',
+      oninput: e => { propQuery = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; renderTab(); const n = $('definition').querySelector('input[type=search]'); n.focus(); n.setSelectionRange(pos, pos); }});
+    return [el('section.card.bd-card', {}, [
+      el('div.bd-ch', {}, [el('h2', {}, ['属性定义', el('small', {}, '只读 · 点击行查看取值与约束')]),
+        el('button.btn.s', {type: 'button', onclick: () => { copyText(JSON.stringify(current.props_schema, null, 2)); }}, [I('copy'), '复制 JSON'])]),
+      el('div.pt-tools', {}, [el('div.search', {}, [I('search'), search]),
+        ...chips.filter(([k]) => counts[k]).map(([k, t]) => el('button.fchip' + (propFilter === k ? '.on' : ''), {type: 'button', onclick: () => { propFilter = k; renderTab(); }}, [t, el('span', {}, String(counts[k]))]))]),
+      shown.length ? el('table.ptab', {}, [
+        el('thead', {}, el('tr', {}, ['字段', '类型', '默认值', 'AI 控制权', '说明', ''].map(t => el('th', {}, t)))), body])
+        : el('div.empty-s', {}, [I('search'), '没有匹配的属性 ', el('button.lnk', {type: 'button', onclick: () => { propFilter = 'all'; propQuery = ''; renderTab(); }}, '清除筛选')]),
+      sp.length ? el('details.style-fold', {}, [
+        el('summary', {}, [I('right'), `通用样式与扩展属性 · ${sp.length} 项`, el('small', {}, '默认跟随产品主题 · AI 不可写 · 不进入模型上下文')]),
+        el('div.style-chips', {}, sp.map(p => el('code', {title: p.label + '：' + (p.description || '')}, p.name)))
+      ]) : null
+    ])];
+  }
+
+  // ---- 页签：AI 使用 ----
+  let codeView = 'schema';
+  function tabAi() {
+    const cp = coreProps(current);
+    const ai = current.ai_metadata || {};
+    const counts = Object.keys(ACCESS).map(k => [k, cp.filter(p => p.ai_access?.access === k)]);
+    const schemaText = JSON.stringify(buildSchema(current), null, 2);
+    const promptText = buildPrompt(current);
+    const text = codeView === 'schema' ? schemaText : promptText;
+    const mode = MODE[usageMode(current)];
+    return [
+      el('section.card.bd-card', {}, [
+        el('div.bd-ch', {}, [el('h2', {}, ['AI 使用方式']), modeTag(current)]),
+        el('p.bd-lead', {}, [mode[2], usageMode(current) === 'gen' ? '。以下字段会编译进模型的工具列表。' : '。该组件不进入模型可选组件列表，下方内容供开发者参考。']),
+        el('div.ai-legend', {}, counts.map(([k, ps]) => el('div.ai-lg', {title: ACCESS[k][2]}, [
+          el('span.tag.setting-tag.' + ACCESS[k][1], {}, ACCESS[k][0]), el('b', {style: 'display:block;margin-top:4px'}, String(ps.length)),
+          el('small', {}, ps.length ? ps.slice(0, 4).map(p => p.name).join('、') + (ps.length > 4 ? ' …' : '') : '—')
+        ])))
+      ]),
+      el('section.card.bd-card', {}, [
+        el('div.bd-ch', {}, el('h2', {}, ['模型实际看到的内容', el('small', {}, '编译结果，随属性定义自动更新')])),
+        el('div.code-head', {}, [
+          seg([['schema', 'Tool Schema'], ['prompt', 'Prompt 片段']], codeView, v => { codeView = v; renderTab(); }, {small: true}),
+          el('span.tok', {}, `约 ${estTokens(text)} tokens`),
+          el('button.btn.s', {type: 'button', onclick: () => { copyText(text); }}, [I('copy'), '复制'])
+        ]),
+        el('pre.code-body', {tabindex: 0}, text)
+      ]),
+      el('section.card.bd-card', {}, [
+        el('div.bd-ch', {}, el('h2', {}, ['示例', el('small', {}, '正例告诉模型怎么填，反例告诉模型何时不用')])),
+        el('div.dd-grid', {}, [
+          el('div.dd-box.do', {}, [el('h3', {}, [I('check'), '正例']),
+            el('pre', {style: 'background:var(--panel)'}, JSON.stringify({componentId: current.metadata.component_id, props: Object.fromEntries(
+              cp.filter(p => ['Allow', 'Restricted'].includes(p.ai_access?.access)).slice(0, 5)
+                .map(p => [p.name, demoConfiguration(current)[p.name] ?? p.default ?? '…']).filter(([, v]) => v !== '' && v != null))}, null, 2))]),
+          el('div.dd-box.dont', {}, [el('h3', {}, [I('x'), '反例']), el('ul', {}, (ai.not_use_cases?.length ? ai.not_use_cases : [
+            '用户问「什么是' + current.metadata.display_name + '」：属于概念解释，返回纯文本',
+            '填写未授权的 actionId、编造链接或金额等事实数据'
+          ]).map(t => el('li', {}, inline(t))))])
+        ])
+      ])
+    ];
+  }
+
+  // ---- 页签：事件与组合 ----
+  function tabEvents() {
+    const es = current.event_schema || {}, evs = es.events || [], cs = current.composition_schema || {mode: 'none'};
+    return [
+      el('section.card.bd-card', {}, [
+        el('div.bd-ch', {}, el('h2', {}, ['交互事件', el('small', {}, evs.length ? `${evs.length} 个 · 在右侧预览中操作可看到实时载荷` : '')])),
+        evs.length ? el('div', {}, evs.map(e => el('div.ev-row', {}, [
+          el('div', {}, [el('div.ev-name', {}, e.name), el('small.muted', {}, e.event_type || '用户交互')]),
+          el('div', {}, [el('p', {}, e.trigger || '用户完成对应交互时触发。'), el('pre', {}, JSON.stringify(e.payload_schema, null, 2))])
+        ])))
+          : el('div.atomic', {}, [el('b', {}, '无独立业务事件'), inline(es.description || '子组件的事件沿原路径冒泡，由父容器或业务组件处理。')]),
+        el('p.bd-lead', {style: 'margin:14px 0 0'}, '事件绑定到哪个业务动作（回写对话、调用接口、打开抽屉、跳转）在「基于此新建」的业务组件里配置，内置组件只定义载荷结构。')
+      ]),
+      el('section.card.bd-card', {}, [
+        el('div.bd-ch', {}, [el('h2', {}, ['组合与插槽']), el('span.tag', {}, cs.mode === 'slots' ? '具名插槽' : cs.mode === 'free' ? '自由容器' : '原子组件')]),
+        cs.mode === 'none' ? el('div.atomic', {}, [el('b', {}, '不包含子组件'), inline(cs.usage || '可独立使用，或放入容器组件的插槽。')])
+          : cs.mode === 'free' ? el('div.slot', {}, [el('div', {}, [el('b', {}, '子组件'), code('children')]),
+            el('div', {}, [el('p', {}, `数量 ${cs.children?.min_children ?? 0} – ${cs.children?.max_children ?? '不限'}，按顺序排列`), jumpPills(cs.children?.allowed_components || [])])])
+          : el('div.slot-map', {}, cs.slots.map(s => el('div.slot' + (s.required ? '.is-req' : ''), {}, [
+            el('div', {}, [el('b', {}, s.name), code(s.slot_id), el('div', {style: 'margin-top:4px'}, el('span.tag.setting-tag.' + (s.required ? 'tag-req' : 'tag-deny'), {}, s.required ? '必填' : '可选'))]),
+            el('div', {}, [el('p', {}, [s.description, ' · ', s.cardinality === 'multiple' ? '可放多个' : '放 1 个']), jumpPills(s.allowed_components || [])])
+          ]))),
+        Object.keys(cs.default_composition || {}).length ? el('details.style-fold', {}, [
+          el('summary', {}, [I('right'), '默认组合结构', el('small', {}, 'JSON')]),
+          el('pre', {style: 'margin:0 14px 12px'}, JSON.stringify(cs.default_composition, null, 2))]) : null
+      ])
+    ];
+  }
+
+  // ---- 页签：运行时 ----
+  function tabRuntime() {
+    const states = stateList(current);
+    const rr = current.runtime_schema?.render_rules?.description;
+    return [
+      el('section.card.bd-card', {}, [
+        el('div.bd-ch', {}, [el('h2', {}, ['渲染与状态']), el('span.tag.setting-tag.tag-runtime', {}, '平台内置 · 无需配置')]),
+        el('div.rt-strip', {}, [
+          el('div.rt-k', {}, [el('small', {}, '渲染位置'), el('b', {}, SURFACE(current))]),
+          el('div.rt-k', {}, [el('small', {}, '流式渲染'), el('b', {}, current.metadata.sub_category === '数据录入' ? '参数完整后渲染' : '支持，未完成时显示骨架')]),
+          el('div.rt-k', {}, [el('small', {}, '窄屏'), el('b', {}, rr && /窄屏/.test(rr) ? rr.split('。').find(s => /窄屏/.test(s)) : '自动单列 / 横向滚动')])
+        ]),
+        el('h3', {style: 'font-size:13px;margin:0 0 8px'}, ['支持的状态 ', el('small.muted', {style: 'font-weight:400'}, '点击可在右侧预览切换')]),
+        el('div.st-flow', {}, states.flatMap((s, i) => [i ? I('right') : null,
+          el('button.st-node' + (preview?.state === s ? '.on' : ''), {type: 'button', onclick: () => { preview?.setState(s); renderTab(); }}, s)]).filter(Boolean)),
+        rr ? el('p.bd-lead', {style: 'margin:12px 0 0'}, rr) : null
+      ]),
+      el('section.card.bd-card', {}, [
+        el('div.bd-ch', {}, el('h2', {}, ['异常与降级', el('small', {}, '内置组件统一原位降级；整卡降级在业务组件上配置')])),
+        el('table.ptab', {}, [el('thead', {}, el('tr', {}, ['情况', '涉及字段', '处理方式'].map(t => el('th', {}, t)))),
+          el('tbody', {}, fallbacks(current).map(([a, b, c]) => el('tr', {}, [el('td', {}, el('b', {style: 'font-weight:500'}, a)), el('td', {}, code(b)), el('td', {style: 'color:var(--t2)'}, c)])))])
+      ])
+    ];
+  }
+
+  function renderTab() {
+    const map = {overview: tabOverview, props: tabProps, ai: tabAi, events: tabEvents, runtime: tabRuntime};
+    const scroll = $('definition').scrollTop;
+    $('definition').replaceChildren(...map[tab]());
+    $('definition').scrollTop = scroll;
+  }
+
+  // ---- 右侧：试用面板 ----
+  function createPreview(c) {
+    const initial = demoConfiguration(c);
+    const config = structuredClone(initial);
+    const states = stateList(c);
+    let state = '默认', dark = false;
+    const log = [];
+    const stage = el('div.pv-stage');
+    const logBox = el('div.evlog');
+    const jsonPre = el('pre', {style: 'max-height:160px;overflow:auto'});
+    const emit = (name, payload) => {
+      log.unshift([new Date().toTimeString().slice(0, 8), name, JSON.stringify(payload)]);
+      log.length = Math.min(log.length, 8);
+      drawLog();
+      logBox.firstElementChild?.classList.add('hl');
+    };
+    function drawLog() {
+      logBox.replaceChildren(...(log.length ? log.map(([t, n, p]) => el('div.ev', {}, [el('span', {}, t), el('b', {}, n), el('code', {}, p)]))
+        : [el('div.empty-s', {}, [I('info'), '操作预览中的组件，事件和载荷会显示在这里'])]));
+    }
+    function draw() {
+      stage.classList.toggle('dark', dark);
+      stage.classList.toggle('is-disabled', state === '禁用' && c.metadata.name !== 'Button');
+      const eff = {...config};
+      if (state === '禁用') eff.disabled = true;
+      if (state === '加载中') eff.loading = true;
+      let node;
+      if (state === '空数据') node = el('div.pv-ph', {}, [I('inbox'), config.emptyText || '暂无数据']);
+      else if (state === '渲染失败') node = el('div.sample', {}, [el('strong.sample-title', {}, '降级为文本'), el('p.demo-text', {}, c.metadata.description + '（组件渲染失败时，回答以 Markdown 文本呈现）')]);
+      else if (state === '加载中' && c.metadata.name !== 'Button') node = el('div.demo-skeleton', {'aria-label': '加载中'}, [el('span'), el('span', {style: 'width:80%'}), el('span', {style: 'width:60%'})]);
+      else if (c.metadata.name === 'Button') {
+        const btn = el('button.btn.button-demo', {type: 'button', onclick: () => {
+          const at = eff.actionType || 'action';
+          emit('onClick', at === 'navigate' ? {href: validButtonHref(eff.href), target: eff.target} : at === 'action' ? {actionId: eff.actionId} : {htmlType: at});
+        }}, [el('span.button-demo-icon', {'aria-hidden': 'true', hidden: !eff.icon}, eff.icon ? I(eff.icon) : null), el('span')]);
+        renderButtonAppearance(btn, eff, state === '加载中');
+        btn.disabled = state !== '默认' || buttonIsDisabled(eff);
+        node = el('div', {style: 'display:flex;justify-content:center'}, btn);
+      } else if (['DatePicker', 'Form', 'ProForm'].includes(c.metadata.name)) {
+        const lp = legacyPreview(c);
+        Object.assign(lp.configuration, eff);
+        lp.update();
+        const out = lp.element.querySelector('pre[aria-live]');
+        new MutationObserver(() => {
+          const [n, ...rest] = out.textContent.split('\n');
+          try { emit(n, JSON.parse(rest.join('\n'))); } catch { /* 忽略初始文案 */ }
+        }).observe(out, {childList: true, subtree: true, characterData: true});
+        node = lp.element.querySelector('.stage')?.firstElementChild || el('div.pv-ph', {}, '预览不可用');
+      } else {
+        node = renderDemo(c.metadata.name, eff, emit, c.composition_schema?.default_composition || {})
+          || el('div.pv-ph', {}, [I('eye'), '该组件没有可视化输出（宿主或运行时能力）']);
+      }
+      if (state === '校验错误') node = el('div', {}, [node, el('div.help.err', {style: 'margin-top:6px;font-size:12px'}, '请填写有效内容')]);
+      stage.replaceChildren(node);
+      const diff = Object.fromEntries(Object.entries(config).filter(([k, v]) => v !== '' && v != null && JSON.stringify(v) !== JSON.stringify(allProps(c).find(p => p.name === k)?.default)));
+      jsonPre.textContent = JSON.stringify({componentId: c.metadata.component_id, props: diff}, null, 2);
+      drawTools();
+    }
+    const toolsBox = el('div.pv-tools');
+    function drawTools() {
+      toolsBox.replaceChildren(
+        seg(states.slice(0, 5).map(s => [s, s]), state, v => { api.setState(v); renderTab(); }, {small: true}),
+        el('span', {style: 'flex:1'}),
+        el('button.ib.s', {type: 'button', 'aria-label': dark ? '切到浅色' : '切到深色', title: dark ? '浅色' : '深色', onclick: () => { dark = !dark; draw(); }}, I(dark ? 'sun' : 'moon'))
+      );
+    }
+    // 可调参数：只放核心 + AI 可写的标量字段
+    const tunable = coreProps(c).filter(p => ['Allow', 'Restricted'].includes(p.ai_access?.access) &&
+      (p.enum?.length || ['string', 'boolean', 'int', 'number'].includes(p.type)) && p.control !== '图标选择器').slice(0, 6);
+    const tuneBox = el('div.tune', {}, tunable.flatMap(p => {
+      const id = 'tune-' + p.name;
+      let ctl;
+      if (p.enum?.length) ctl = el('select.in', {id, onchange: e => { config[p.name] = e.target.value; draw(); }}, p.enum.map(v => el('option', {value: v, selected: (config[p.name] ?? p.default) === v}, v)));
+      else if (p.type === 'boolean') ctl = el('label.ck', {}, [el('input', {id, type: 'checkbox', checked: !!config[p.name], onchange: e => { config[p.name] = e.target.checked; draw(); }}), '开启']);
+      else ctl = el('input.in', {id, type: ['int', 'number'].includes(p.type) ? 'number' : 'text', value: config[p.name] ?? '', placeholder: p.required ? '必填' : '未设置',
+        oninput: e => { config[p.name] = ['int', 'number'].includes(p.type) ? (e.target.value === '' ? null : +e.target.value) : e.target.value; draw(); }});
+      return [el('label', {for: id, title: p.description}, [p.label, code(p.name)]), ctl];
+    }));
+    const api = {
+      get state() { return state; },
+      setState(s) { state = states.includes(s) ? s : '默认'; draw(); },
+      element: el('div', {}, [
+        el('div.pv-h', {}, [el('b', {}, '试用'), el('button.btn.s.g', {type: 'button', onclick: () => {
+          Object.keys(config).forEach(k => delete config[k]); Object.assign(config, structuredClone(initial));
+          log.length = 0; state = '默认'; drawLog(); preview = createPreview(c); $('preview').replaceChildren(preview.element); renderTab();
+        }}, [I('refresh'), '重置'])]),
+        toolsBox, stage,
+        tunable.length ? el('div.pv-sec', {}, [el('h3', {}, ['调整示例参数', el('small', {}, '仅影响预览')]), tuneBox]) : null,
+        el('div.pv-sec', {}, [el('h3', {}, ['事件日志', el('small', {}, '最近 8 条')]), logBox]),
+        el('div.pv-sec', {}, [el('h3', {}, ['当前调用参数', el('button.btn.s.g', {type: 'button', onclick: () => { copyText(jsonPre.textContent); }}, [I('copy'), '复制'])]), jsonPre])
+      ])
+    };
+    drawLog(); draw();
+    return api;
+  }
+
+  function syncUrl() {
+    history.replaceState(null, '', `?component=${current.metadata.name}${tab !== 'overview' ? '&tab=' + tab : ''}`);
+  }
+  function select(entry) {
+    current = entry; openProp = null; propFilter = 'all'; propQuery = '';
+    expanded.add(entry.metadata.sub_category);
+    document.title = `${entry.metadata.display_name} · 内置组件详情（优化设计稿）`;
+    syncUrl();
+    preview = createPreview(entry);
+    $('preview').replaceChildren(preview.element);
+    renderDir(); renderHead(); renderTab();
+    $('definition').scrollTop = 0;
+    $('groups').querySelector('[aria-current=page]')?.scrollIntoView({block: 'nearest'});
+  }
+
+  $('back').prepend(I('left'));
+  $('search').before(I('search'));
+  $('search').addEventListener('input', renderDir);
+  renderFilter();
+  $('catalog-status').hidden = true;
+  $('head').hidden = false; $('ws').hidden = false;
+  select(current);
+}
+
+start().catch(err => {
+  console.error(err);
+  $('catalog-status').textContent = '组件目录加载失败：' + err.message;
+});
+</script>
+</body>
+</html>

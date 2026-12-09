@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>内置组件库 · 配置端</title>
+<script>
+const component = new URLSearchParams(location.search).get('component');
+const base = location.pathname.replace(/\/builtin-components(?:\/(?:index\.html)?)?$/, '/');
+location.replace(base + '#/builtin' + (component ? '/' + encodeURIComponent(component) : ''));
+</script>
+</head>
+<body style="font:13px/1.6 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:24px;color:#475164">
+正在跳转到配置端内置组件库… <a href="../#/builtin">点击前往</a>
+</body>
+</html>

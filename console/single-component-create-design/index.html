@@ -1,0 +1,2797 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新增单组件 · 配置栏 + 预览/测试栏</title>
+  <link rel="icon" href="../../app/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../../app/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="../../app/css/app.css?v=mx8rdqrp-12">
+  <link rel="stylesheet" href="../../app/css/cards.css?v=mx8rdqrp">
+  <style>
+    /* 彻底覆盖 app.css 的 .shell/.page 固定宽高，头部不固定，整页自然滚动 */
+    html, body { min-height: 100%; overflow-x: clip; }
+    .shell { min-width: 0 !important; width: 100%; height: auto !important; min-height: 100dvh; overflow: visible; }
+    .design-nav {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      width: 204px;
+      flex: none;
+      overflow-y: auto;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+    }
+    .design-nav .brand { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; padding: 0 6px; }
+    .design-nav .brand img { width: 28px; height: 28px; }
+    .design-nav .brand b { display: block; font-size: 14px; color: var(--t1); line-height: 1.25; }
+    .design-nav .brand small { font-size: 11px; color: var(--t3); }
+    .design-nav .tp { margin: 12px 8px 6px; color: var(--t3); font-size: var(--fs-12); }
+    .design-nav .nav-row {
+      display: block; padding: 8px 12px; color: var(--t2);
+      border-radius: var(--r-md); font-size: var(--fs-13); text-decoration: none;
+    }
+    .design-nav .nav-row:hover { background: var(--soft); color: var(--t1); }
+    .design-nav .nav-row[aria-current="page"] { background: var(--blue-w); color: var(--blue-a); font-weight: 600; }
+
+    /* 整体回到配置端浅灰底色 var(--bg)，下方为左右 2 张白底大卡片，卡片内部保持细线平铺不套娃 */
+    .view { flex: 1 1 0; min-width: 0; height: auto; overflow: visible; background: var(--bg); }
+    .wizard-page {
+      width: 100%;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 28px 28px;
+      background: var(--bg);
+    }
+    .wizard-head {
+      flex: none;
+      padding: 0 2px 16px;
+      background: transparent;
+    }
+    .wizard-head .pback {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .wizard-head .head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0;
+    }
+    .wizard-head .head-t {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .wizard-head h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.3;
+      color: var(--t1);
+    }
+    .wizard-head .head-d {
+      margin: 5px 0 0;
+      font-size: 13px;
+      color: var(--t3);
+    }
+
+    /* 主两栏：左右 2 张独立白底大卡片，等高平铺对齐 */
+    .wb-grid {
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(380px, 0.9fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    /* ===== 左大卡片：配置栏 ===== */
+    .wb-config {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--u-card-bd, var(--line));
+      border-radius: var(--r-lg);
+      box-shadow: var(--u-card-sh, var(--sh));
+      overflow: hidden;
+    }
+    .stepper {
+      flex: none;
+      display: flex;
+      align-items: center;
+      padding: 12px 28px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .stepper::-webkit-scrollbar { display: none; }
+    .step-node {
+      display: flex; align-items: center; gap: 9px;
+      background: transparent; border: 0; padding: 4px 6px;
+      border-radius: var(--r-md); cursor: pointer; text-align: left; flex: none;
+    }
+    .step-node:hover { background: var(--soft); }
+    .step-dot {
+      width: 24px; height: 24px; border-radius: 99px;
+      display: grid; place-items: center; font-size: 12px; font-weight: 600;
+      border: 1.5px solid var(--line2); background: var(--panel); color: var(--t3); flex: none;
+    }
+    .step-node.active .step-dot {
+      border-color: var(--blue); background: var(--blue); color: #fff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .step-node.done .step-dot { border-color: var(--blue-b, #cdd8f6); background: var(--blue-w, #eef2fd); color: var(--blue); }
+    .step-meta b { display: block; font-size: 13px; color: var(--t2); line-height: 1.25; }
+    .step-node.active .step-meta b { color: var(--blue-a); }
+    .step-node.done .step-meta b { color: var(--t1); }
+    .step-meta small { display: block; font-size: 11px; color: var(--t3); margin-top: 1px; }
+    .step-line { flex: 1 1 20px; height: 1.5px; background: var(--line); margin: 0 8px; min-width: 14px; }
+    .step-line.done { background: var(--blue-b, #cdd8f6); }
+
+    .config-scroll {
+      flex: 1 1 auto;
+      padding: 22px 28px 28px;
+      container-type: inline-size;
+      container-name: tab-body;
+    }
+    .config-scroll > div {
+      width: 100%;
+    }
+    .form-sec { padding: 20px 0; border-top: 1px solid var(--line); }
+    .form-sec:first-child { padding-top: 0; border-top: 0; }
+    .form-sec-head {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px;
+    }
+    .form-sec-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--t1); }
+
+    .config-foot {
+      flex: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 28px;
+      border-top: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .config-foot-r { display: flex; align-items: center; gap: 8px; }
+
+    /* ===== 右大卡片：预览 / 测试栏（与左卡片等高平铺） ===== */
+    .wb-stage {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--u-card-bd, var(--line));
+      border-radius: var(--r-lg);
+      box-shadow: var(--u-card-sh, var(--sh));
+      overflow: hidden;
+    }
+    .stage-top {
+      flex: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .stage-tabs {
+      display: inline-flex; padding: 3px; background: rgba(15, 23, 42, 0.05);
+      border-radius: var(--r-md); gap: 2px;
+    }
+    .stage-tabs button {
+      border: 0; background: transparent; padding: 5px 12px; border-radius: 6px;
+      font-size: 12.5px; font-weight: 500; color: var(--t2); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .stage-tabs button.on {
+      background: var(--panel); color: var(--blue-a); font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .stage-body {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      container-type: inline-size;
+      container-name: stage-body;
+    }
+    .stage-foot {
+      flex: none;
+      padding: 10px 20px;
+      border-top: 1px solid var(--line);
+      background: var(--panel);
+      font-size: 12px; color: var(--t2);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .stage-foot code { font-family: var(--mono); font-size: 11.5px; color: var(--blue-a); }
+
+    /* 表单通用：一栏 1 个设置项，纵向清晰平铺 */
+    .f-grid2, .f-grid3 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .f-grid2 > *, .f-grid3 > *, .field { min-width: 0; }
+    .span-full { grid-column: 1 / -1; }
+    textarea.in, input.in, select.in { width: 100%; max-width: 100%; box-sizing: border-box; }
+    select.in { appearance: none; -webkit-appearance: none; }
+    .card-sub { margin: -4px 0 12px; font-size: 12px; color: var(--t3); line-height: 1.55; }
+
+    .prompt-box {
+      border: 1px solid var(--line2);
+      border-radius: var(--r-md);
+      background: var(--sunken);
+      overflow: hidden;
+    }
+    .prompt-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--line);
+      background: var(--soft);
+    }
+    .prompt-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .prompt-pill {
+      padding: 2px 8px; border-radius: 5px; font-size: 11.5px;
+      border: 1px solid var(--line2); background: var(--panel); color: var(--t2);
+      cursor: pointer; font-family: var(--mono);
+    }
+    .prompt-pill:hover { border-color: var(--blue); color: var(--blue-a); background: var(--blue-w); }
+    .prompt-ta {
+      display: block; width: 100%; min-height: 320px; resize: vertical;
+      border: 0; outline: 0; padding: 14px 16px;
+      background: transparent; color: var(--t1);
+      font: 12.5px/1.72 var(--mono);
+    }
+    .prompt-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px; border-top: 1px solid var(--line);
+      font-size: 11.5px; color: var(--t3); background: var(--soft);
+    }
+
+    .source-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; margin-bottom: 12px; }
+    .source-btn {
+      padding: 10px 12px; border: 1.5px solid var(--line2); border-radius: var(--r-md);
+      background: var(--panel); text-align: left; cursor: pointer;
+    }
+    .source-btn:hover { border-color: var(--line3); background: var(--soft); }
+    .source-btn.on { border-color: var(--blue); background: var(--blue-w); }
+    .source-btn b { display: block; font-size: 13px; color: var(--t1); }
+    .source-btn.on b { color: var(--blue-a); }
+    .source-btn small { display: block; margin-top: 2px; font-size: 12px; color: var(--t3); }
+
+    .builtin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(116px, 100%), 1fr)); gap: 8px; }
+    .builtin-chip {
+      padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--r-md);
+      background: var(--soft); text-align: left; cursor: pointer;
+    }
+    .builtin-chip.on { border-color: var(--blue); background: var(--panel); box-shadow: inset 0 0 0 1px var(--blue); }
+    .builtin-chip b { display: block; font-size: 12.5px; color: var(--t1); }
+    .builtin-chip small { font-size: 11px; color: var(--t3); font-family: var(--mono); }
+
+    .seg {
+      display: inline-flex; padding: 2px; background: rgba(15, 23, 42, 0.05);
+      border-radius: var(--r-md); gap: 2px;
+    }
+    .seg button {
+      border: 0; background: transparent; padding: 4px 9px;
+      border-radius: 5px; font-size: 12px; color: var(--t2); cursor: pointer;
+    }
+    .seg button.on { background: var(--panel); color: var(--t1); font-weight: 600; box-shadow: 0 1px 2px rgba(15,23,42,.06); }
+
+    /* 样式 Tab 专属直观控件（主题摘要条 + 滑块 + 胶囊分段） */
+    .theme-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px;
+      padding: 14px 16px; border-radius: var(--r-md);
+      background: var(--soft); border: 1px solid var(--line);
+    }
+    .theme-banner-l { display: flex; align-items: center; gap: 12px; }
+    .theme-dots { display: inline-flex; gap: 4px; }
+    .theme-dots i { width: 14px; height: 14px; border-radius: 99px; display: block; border: 1px solid rgba(0,0,0,.08); }
+    .st-row {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .st-row-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .st-row-head label { margin: 0; font-size: 13px; font-weight: 500; color: var(--t1); }
+    .st-pills {
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .st-pill {
+      padding: 6px 12px; border-radius: 8px; font-size: 12.5px;
+      border: 1px solid var(--line2); background: var(--panel); color: var(--t2);
+      cursor: pointer; transition: all .12s;
+    }
+    .st-pill:hover { border-color: var(--line3); background: var(--soft); }
+    .st-pill.on { border-color: var(--blue); background: var(--blue-w); color: var(--blue-a); font-weight: 600; }
+    .st-pill.ai-allowed {
+      border-color: var(--blue);
+      background: var(--blue-w);
+      color: var(--blue-a);
+      font-weight: 600;
+    }
+    .st-pill.ai-allowed::before { content: "✓ "; font-size: 11px; }
+    .pill-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 99px;
+      margin-right: 5px; vertical-align: middle;
+    }
+    .token-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .token-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 9px; border-radius: 6px; font-size: 11.5px;
+      font-family: var(--mono); border: 1px solid var(--line2);
+      background: var(--soft); color: var(--t2); cursor: pointer;
+    }
+    .token-chip:hover { border-color: var(--blue); color: var(--blue-a); background: var(--blue-w); }
+    .token-chip i { width: 10px; height: 10px; border-radius: 99px; display: inline-block; border: 1px solid rgba(0,0,0,.1); }
+    .ai-mode-seg {
+      display: inline-flex; padding: 2px; background: var(--soft);
+      border: 1px solid var(--line); border-radius: 7px; gap: 2px;
+    }
+    .ai-mode-seg button {
+      border: 0; background: transparent; padding: 3px 8px;
+      border-radius: 5px; font-size: 11.5px; color: var(--t3); cursor: pointer;
+    }
+    .ai-mode-seg button.on { background: var(--panel); color: var(--t1); font-weight: 600; box-shadow: 0 1px 2px rgba(15,23,42,.06); }
+    .ai-mode-seg button.on[data-am="range"] { color: var(--blue-a); background: var(--blue-w); }
+    .ai-mode-seg button.on[data-am="free"] { color: #027a48; background: #ecfdf3; }
+    .ai-free-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 8px 10px; border-radius: 8px;
+      background: #f0fdf4; border: 1px solid #bbf7d0; font-size: 12px; color: #166534;
+    }
+    .ai-free-bar input { flex: 1 1 200px; min-width: 0; background: var(--panel); height: 28px; padding: 3px 8px; font-size: 12px; }
+    .swatch.ai-pick { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-w); position: relative; }
+    .swatch.ai-pick::after { content: "✓"; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; height: 100%; }
+    .st-slider {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .st-slider input[type="range"] { flex: 1 1 160px; accent-color: var(--blue); cursor: pointer; }
+    .color-pick {
+      width: 26px; height: 26px; padding: 0; border: 1px solid var(--line2);
+      border-radius: 99px; cursor: pointer; background: transparent; overflow: hidden;
+    }
+    .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 99px; border: 2px solid transparent;
+      cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12);
+    }
+    .swatch.on { border-color: var(--t1); transform: scale(1.08); }
+
+    .tbl-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
+    .spec-tbl { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 12px; }
+    .spec-tbl th { background: var(--soft); color: var(--t3); font-weight: 600; text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .spec-tbl td { padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    .spec-tbl tr:last-child td { border-bottom: 0; }
+    .spec-tbl input.in, .spec-tbl select.in { width: 100%; min-width: 70px; height: 28px; padding: 3px 7px; font-size: 12px; }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--line);
+    }
+    .toggle-row b { display: block; font-size: 13px; color: var(--t1); }
+    .toggle-row small { font-size: 12px; color: var(--t3); }
+
+    /* 预览画布：嵌入右大卡片内的浅灰对话舞台 */
+    .pv-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .pv-canvas {
+      flex: 1 1 auto; padding: 16px; min-height: 280px;
+      background: #f5f7fb; border: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 12px; border-radius: var(--r-md);
+      transition: background .15s, border-color .15s;
+    }
+    .pv-canvas.dark { background: #0f172a; border-color: #1e293b; }
+    .pv-canvas.dark .chat-bot-txt { color: #cbd5e1; }
+    .pv-canvas.dark .demo-surface { background: #1e293b; border-color: #334155; color: #f8fafc; }
+    .pv-canvas.dark .opt-item { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+
+    .chat-user {
+      align-self: flex-end; background: var(--blue); color: #fff;
+      font-size: 12.5px; padding: 8px 12px; border-radius: 12px 12px 4px 12px; max-width: 86%;
+    }
+    .chat-bot { display: flex; flex-direction: column; gap: 8px; }
+    .chat-bot-txt { font-size: 12.5px; color: var(--t2); line-height: 1.5; }
+    .demo-surface {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .demo-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font-weight: 500; cursor: pointer; border-radius: var(--pv-radius, 8px);
+      border: 1px solid transparent; transition: all .15s;
+    }
+    .demo-btn.sz-sm { padding: 5px 10px; font-size: 12px; }
+    .demo-btn.sz-md { padding: 8px 14px; font-size: 13px; }
+    .demo-btn.sz-lg { padding: 11px 18px; font-size: 14px; }
+    .demo-btn.v-primary { background: var(--pv-accent, #2563eb); color: #fff; }
+    .demo-btn.v-default { background: #fff; color: var(--t1); border-color: #cbd5e1; }
+    .demo-btn.v-dashed { background: #fff; color: var(--t1); border-style: dashed; border-color: #94a3b8; }
+    .demo-btn.v-danger { background: #dc2626; color: #fff; }
+    .demo-btn.block { width: 100%; }
+    .demo-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .opt-list { display: flex; flex-direction: column; gap: 7px; margin: 8px 0 11px; }
+    .opt-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 11px; border: 1px solid #e2e8f0; border-radius: var(--pv-radius, 8px);
+      cursor: pointer; font-size: 12.5px; background: #fff;
+    }
+    .opt-item.on { border-color: var(--pv-accent, #2563eb); background: rgba(37, 99, 235, 0.08); color: var(--pv-accent, #2563eb); font-weight: 600; }
+    .stars-row { display: flex; gap: 6px; margin: 8px 0 11px; }
+    .star-btn { all: unset; cursor: pointer; font-size: 23px; color: #cbd5e1; line-height: 1; }
+    .star-btn.on { color: var(--pv-accent, #2563eb); }
+
+    /* 测试面板（同样去卡片化，用细线分区） */
+    .test-sec { padding: 14px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+    .test-sec:first-child { padding-top: 0; border-top: 0; }
+    .test-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .test-sec-head b { font-size: 13px; color: var(--t1); }
+    .test-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .test-chip {
+      padding: 4px 9px; border-radius: 99px; font-size: 11.5px;
+      border: 1px solid var(--line2); background: var(--panel); color: var(--t2); cursor: pointer;
+    }
+    .test-chip:hover { border-color: var(--blue); color: var(--blue-a); background: var(--blue-w); }
+    .test-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .test-row input { flex: 1 1 180px; min-width: 0; background: var(--panel); }
+
+    .test-result {
+      border-radius: var(--r-md); padding: 10px 12px;
+      background: var(--panel); border: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 8px; font-size: 12px;
+    }
+    .hit-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; }
+    .hit-badge.ok { background: #ecfdf3; color: #027a48; }
+    .hit-badge.miss { background: #fef3c7; color: #b45309; }
+
+    .check-list { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .check-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line);
+    }
+    .check-ok { color: #027a48; font-weight: 600; }
+    .check-warn { color: #b45309; font-weight: 600; }
+
+    .schema-pre {
+      margin: 0; padding: 12px; background: #0f172a; color: #e2e8f0;
+      border-radius: var(--r-md); font: 11.5px/1.6 var(--mono); overflow: auto; white-space: pre-wrap;
+    }
+    /* 空白自定义时参数表可横向滚动，删除列贴右；取值范围的「最小 – 最大」；预算超出时的提示行 */
+    #tbl-fields .stick-r { position: sticky; right: 0; background: var(--panel); box-shadow: -1px 0 0 var(--line); }
+    #tbl-fields th.stick-r { background: var(--soft); }
+    .spec-tbl .rng { display: flex; align-items: center; gap: 4px; }
+    .spec-tbl .rng input.in { flex: 1 1 0; width: 0; min-width: 0; }
+    .prompt-foot.over { background: var(--amber-w, #fbf2e1); color: var(--amber, #7a5108); }
+    /* 参数表整块隐藏时（空白自定义 + 内容固化），后面一块顶上来，不留顶部分隔线 */
+    #data-dynamic-sec[hidden] + .form-sec { padding-top: 0; border-top: 0; }
+    [hidden] { display: none !important; }
+
+    /* 多断点响应式自适应 */
+    @media (max-width: 1280px) {
+      .wizard-page { padding: 16px 20px 24px; }
+      .stepper { padding: 10px 20px; }
+      .step-meta small { display: none; }
+      .config-scroll { padding: 18px 20px 24px; }
+      .config-foot { padding: 12px 20px; }
+      .wb-grid { grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr); gap: 16px; }
+    }
+    @media (max-width: 1100px) {
+      .design-nav { display: none; }
+    }
+    @media (max-width: 960px) {
+      .wb-grid { grid-template-columns: minmax(0, 1fr); }
+      .wb-stage { position: static; max-height: none; }
+      .stage-body { flex: none; overflow: visible; }
+      .config-foot { position: sticky; bottom: 0; z-index: 20; }
+    }
+    @media (max-width: 600px) {
+      .wizard-page { padding: 12px 14px 20px; }
+      .stepper, .config-scroll, .config-foot { padding-left: 14px; padding-right: 14px; }
+      .f-grid2, .f-grid3, .source-row { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <!-- 配置端左侧主导航 -->
+  <aside class="design-nav" aria-label="配置端主导航">
+    <div class="brand">
+      <img src="../../app/img/logo.svg" alt="">
+      <div><b>智能交互助手</b><small>配置端</small></div>
+    </div>
+    <div class="tp">智能对话</div>
+    <a class="nav-row" href="../#/chat">新建对话</a>
+    <a class="nav-row" href="../#/history">对话体验</a>
+    <div class="tp">智能交互</div>
+    <a class="nav-row" href="../#/library" aria-current="page">组件库</a>
+    <a class="nav-row" href="../#/themes">风格主题</a>
+    <a class="nav-row" href="../#/effect">智能组件分析</a>
+    <div class="tp">智能路由</div>
+    <a class="nav-row" href="../#/routing">路由策略</a>
+    <a class="nav-row" href="../#/routing-stats">智能路由分析</a>
+    <div class="tp">系统设置</div>
+    <a class="nav-row" href="../#/models">模型管理</a>
+    <a class="nav-row" href="../#/products">Agent 管理</a>
+    <a class="nav-row" href="../#/builtin">内置组件库</a>
+  </aside>
+
+  <!-- 主工作台 -->
+  <main class="view">
+    <div class="wizard-page">
+      <!-- 顶部简洁页头（随页滚动，不固定） -->
+      <header class="wizard-head">
+        <div class="pback">
+          <a class="pback-btn" href="../#/library" aria-label="返回组件库">←</a>
+          <span class="xs muted">组件库 / 新增单组件</span>
+        </div>
+        <div class="head">
+          <div style="min-width:0">
+            <div class="head-t">
+              <h1>新增单组件</h1>
+              <span class="tag blue">单组件</span>
+              <span class="st rev">草稿</span>
+            </div>
+            <p class="head-d">左侧分步完成配置，右侧随时切换「预览」「测试」与「协议」验证效果</p>
+          </div>
+          <div class="acts" style="padding-top:2px;">
+            <a class="btn s" href="../composite-component-create-design/">切换为新增组合组件 →</a>
+          </div>
+        </div>
+      </header>
+
+      <!-- 主两栏：左配置栏 + 右预览/测试栏 -->
+      <div class="wb-grid">
+
+        <!-- ==================== 栏 1：配置栏（分步） ==================== -->
+        <section class="wb-config" aria-label="配置栏">
+          <nav class="stepper" id="stepper" aria-label="配置步骤"></nav>
+
+          <div class="config-scroll">
+            <!-- 步骤 1：基本信息 -->
+            <div id="step-basic">
+              <section class="form-sec">
+                <div class="form-sec-head">
+                  <h3>基本信息</h3>
+                </div>
+                <div class="f-grid2">
+                  <div class="field"><label class="req" for="f-name">组件名称</label><input id="f-name" class="in" maxlength="24"></div>
+                  <div class="field"><label class="req" for="f-id">组件标识</label><input id="f-id" class="in mono" maxlength="40"></div>
+                  <div class="field">
+                    <label class="req">创建方式</label>
+                    <div class="seg" role="group" aria-label="创建方式" style="width:100%;display:grid;grid-template-columns:1fr 1fr;">
+                      <button type="button" class="on" id="src-builtin">基于内置组件</button>
+                      <button type="button" id="src-custom">空白自定义</button>
+                    </div>
+                  </div>
+                  <div class="field" id="field-cat">
+                    <label class="req" for="f-cat">类型</label>
+                    <select id="f-cat" class="in">
+                      <option value="展示">展示</option>
+                      <option value="选择">选择</option>
+                      <option value="填写">填写</option>
+                      <option value="确认" selected>确认</option>
+                    </select>
+                  </div>
+                  <div class="field" id="field-tpl">
+                    <label class="req" for="f-tpl">内置组件</label>
+                    <select id="f-tpl" class="in"></select>
+                  </div>
+                  <div class="field">
+                    <label class="req">AI 使用方式</label>
+                    <div class="source-row" role="radiogroup" aria-label="AI 使用方式" style="margin-bottom:0">
+                      <button type="button" class="source-btn on" data-aimode="ai_select" aria-checked="true">
+                        <b>AI 填写内容</b>
+                        <small>模型判断何时调用，并按上下文填写交给它的参数；适合动态追问与个性化展示。</small>
+                      </button>
+                      <button type="button" class="source-btn" data-aimode="ai_fixed" aria-checked="false">
+                        <b>内容固化</b>
+                        <small>模型只判断何时调用，不传参数，内容全部用配置好的固定值；适合确认、固定选项与合规提示。</small>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="req">适用范围</label>
+                    <div class="seg" role="group" aria-label="适用范围" style="width:100%;display:grid;grid-template-columns:1fr 1fr;">
+                      <button type="button" data-scope="global">通用</button>
+                      <button type="button" class="on" data-scope="product">仅当前产品</button>
+                    </div>
+                  </div>
+                  <div class="field span-full"><label for="f-tags">关键词</label><input id="f-tags" class="in" value="高危操作, 退款确认, 按钮" placeholder="多个关键词用逗号分隔"></div>
+                  <div class="field span-full"><label for="f-desc">组件描述</label><textarea id="f-desc" class="in" rows="2"></textarea></div>
+                </div>
+                <div class="toggle-row" style="margin-top:10px">
+                  <div><b>AI 可选用</b><small>开启后，上线即进入当前产品的候选组件</small></div>
+                  <label class="row xs" style="gap:6px;cursor:pointer;"><input type="checkbox" id="f-routing" checked> <span>启用</span></label>
+                </div>
+              </section>
+            </div>
+
+            <!-- 步骤 2：AI 使用说明（单一 Prompt 编辑器） -->
+            <div id="step-ai" hidden>
+              <section class="form-sec">
+                <div class="form-sec-head"><h3>AI 使用说明（Prompt）</h3><span class="tag blue">写入模型上下文</span></div>
+                <p class="card-sub">统一以 Prompt 结构定义选用时机、禁用边界、相似组件区分与示例问法，右侧「测试」实时按此规则验证。</p>
+                <div class="prompt-box">
+                  <div class="prompt-bar">
+                    <div class="prompt-pills">
+                      <button type="button" class="prompt-pill" data-ins="## 何时使用\n">+ 何时使用</button>
+                      <button type="button" class="prompt-pill" data-ins="## 何时不用\n">+ 何时不用</button>
+                      <button type="button" class="prompt-pill" data-ins="## 相似组件区分\n">+ 相似组件区分</button>
+                      <button type="button" class="prompt-pill" data-ins="## 示例问法\n- ">+ 示例问法</button>
+                      <button type="button" class="prompt-pill" id="pill-fill" data-ins="## 填参要求\n- ">+ 填参要求</button>
+                    </div>
+                    <span class="xs muted mono" id="prompt-count">0 字</span>
+                  </div>
+                  <textarea id="f-prompt" class="prompt-ta" spellcheck="false" aria-label="AI 使用说明 Prompt"></textarea>
+                  <div class="prompt-foot">
+                    <span id="prompt-note">支持 Markdown 段落标题，单轮约束与边界均可在正文中说明</span>
+                    <span class="mono" id="prompt-tokens">~0 tokens</span>
+                  </div>
+                  <div class="prompt-foot" id="budget-row">
+                    <span id="budget-text"></span>
+                    <span class="mono" id="budget-own"></span>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- 步骤 3：样式（按创建方式自动切换：内置组件视图 / 空白自定义视图） -->
+            <div id="step-style" hidden>
+              <!-- ========== A. 基于内置组件的样式视图 ========== -->
+              <div id="style-builtin-view">
+              <!-- 区块 1：组件外观参数，各自定档位。语义色最多限范围，布局类只能固定值 -->
+              <section class="form-sec">
+                <div class="form-sec-head">
+                  <h3>组件样式 <span class="tag blue" id="sem-comp-tag" style="margin-left:6px;font-weight:500;">BUTTON</span></h3>
+                </div>
+                <p class="card-sub" id="sem-style-hint"></p>
+                <div id="sem-style-list" style="display:flex;flex-direction:column;gap:18px;"></div>
+              </section>
+
+              <!-- 区块 2：主题视觉（跟随风格主题 / 自定义覆盖） -->
+              <section class="form-sec">
+                <div class="form-sec-head">
+                  <h3>主题视觉</h3>
+                  <div class="seg" role="group" aria-label="样式来源">
+                    <button type="button" class="on" data-stmode="theme">跟随风格主题</button>
+                    <button type="button" data-stmode="custom">自定义覆盖</button>
+                  </div>
+                </div>
+
+                <!-- 跟随主题模式 -->
+                <div id="st-theme-view">
+                  <div class="theme-banner">
+                    <div class="theme-banner-l">
+                      <span class="theme-dots">
+                        <i style="background:#2563eb"></i>
+                        <i style="background:#0f172a"></i>
+                        <i style="background:#f5f7fb"></i>
+                      </span>
+                      <div>
+                        <b style="font-size:13.5px;color:var(--t1);display:block;">默认主题 · 品牌蓝</b>
+                        <span class="xs muted">自动继承全局主色、圆角（10px）、阴影与字号，随产品主题统一更新</span>
+                      </div>
+                    </div>
+                    <button type="button" class="btn s" id="btn-to-custom">单独覆盖</button>
+                  </div>
+                </div>
+
+                <!-- 自定义覆盖模式：主强调色可固定覆盖或限定在色板里，其余都是固定值 -->
+                <div id="st-controls" hidden style="display:flex;flex-direction:column;gap:18px;margin-top:6px;">
+                  <div class="st-row">
+                    <div class="st-row-head">
+                      <label>主强调色 <code class="xs muted">accent</code> <code class="xs muted" id="st-color-hex">#2563eb</code></label>
+                      <div class="ai-mode-seg" data-tokenmode="accent">
+                        <button type="button" class="on" data-am="fixed">固定值</button>
+                        <button type="button" data-am="range">限范围</button>
+                      </div>
+                    </div>
+                    <div class="swatch-row" id="accent-swatches">
+                      <button type="button" class="swatch on" data-color="#2563eb" style="background:#2563eb" aria-label="品牌蓝"></button>
+                      <button type="button" class="swatch" data-color="#0f766e" style="background:#0f766e" aria-label="青绿"></button>
+                      <button type="button" class="swatch" data-color="#7c3aed" style="background:#7c3aed" aria-label="紫色"></button>
+                      <button type="button" class="swatch" data-color="#dc2626" style="background:#dc2626" aria-label="警示红"></button>
+                      <button type="button" class="swatch" data-color="#0f172a" style="background:#0f172a" aria-label="深黑"></button>
+                      <input type="color" id="st-color-custom" class="color-pick" value="#2563eb" title="自定义颜色">
+                    </div>
+                  </div>
+
+                  <div class="st-row">
+                    <div class="st-row-head">
+                      <label for="st-radius-range">圆角大小 <code class="xs muted">radius</code> <code class="xs muted" id="st-radius-val">10px</code></label>
+                    </div>
+                    <div class="st-slider" id="radius-fixed-box">
+                      <input type="range" id="st-radius-range" min="0" max="24" step="2" value="10">
+                      <div class="st-pills" data-stgroup="radius">
+                        <button type="button" class="st-pill" data-val="0px">直角</button>
+                        <button type="button" class="st-pill" data-val="6px">紧凑</button>
+                        <button type="button" class="st-pill on" data-val="10px">标准</button>
+                        <button type="button" class="st-pill" data-val="16px">柔和</button>
+                        <button type="button" class="st-pill" data-val="999px">胶囊</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="st-row">
+                    <div class="st-row-head"><label>表面与阴影</label></div>
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                      <div class="st-pills" data-stgroup="surface">
+                        <button type="button" class="st-pill on" data-val="white">白底</button>
+                        <button type="button" class="st-pill" data-val="soft">浅灰底</button>
+                        <button type="button" class="st-pill" data-val="transparent">无底框</button>
+                      </div>
+                      <div class="st-pills" data-stgroup="shadow">
+                        <button type="button" class="st-pill" data-val="none">无阴影</button>
+                        <button type="button" class="st-pill on" data-val="sm">轻阴影</button>
+                        <button type="button" class="st-pill" data-val="md">浮起</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="st-row">
+                    <div class="st-row-head"><label>超长文案处理</label></div>
+                    <div class="st-pills" data-stgroup="overflow">
+                      <button type="button" class="st-pill on" data-val="wrap">自动换行</button>
+                      <button type="button" class="st-pill" data-val="ellipsis">单行省略</button>
+                    </div>
+                  </div>
+
+                  <div style="padding-top:8px;border-top:1px solid var(--line);">
+                    <button type="button" class="btn g s" id="btn-reset-style">↺ 恢复跟随风格主题</button>
+                  </div>
+                </div>
+              </section>
+              </div><!-- /#style-builtin-view -->
+            </div>
+
+            <!-- 步骤 3：数据（输入参数 + 交互与回传 + 折叠高级设置） -->
+            <div id="step-data" hidden>
+              <!-- 1A. 输入参数：每个参数定档位。内容固化时档位整列锁成固定值，直接在表里填值 -->
+              <section class="form-sec" id="data-dynamic-sec">
+                <div class="form-sec-head">
+                  <h3>输入参数 <span class="tag" id="data-src-tag" style="margin-left:6px;font-weight:400;">来自内置组件</span></h3>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div class="seg" role="group" aria-label="数据配置模式">
+                      <button type="button" class="on" data-datamode="form">表单</button>
+                      <button type="button" data-datamode="json">JSON</button>
+                    </div>
+                    <button type="button" class="btn s" id="btn-add-field">+ 新增参数</button>
+                  </div>
+                </div>
+                <p class="card-sub" id="data-src-hint"></p>
+                <div id="data-form-wrap">
+                  <div class="tbl-wrap">
+                    <table class="spec-tbl" id="tbl-fields">
+                      <thead></thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div id="data-json-wrap" hidden>
+                  <textarea id="data-schema-json" class="in mono" rows="18" spellcheck="false" style="font-size:12px;line-height:1.65;min-height:360px;"></textarea>
+                </div>
+              </section>
+
+              <!-- 1B. 空白自定义 + 内容固化：固化数据 JSON（或留空直接写死在代码里） -->
+              <section class="form-sec" id="data-custom-fixed-sec" hidden>
+                <div class="form-sec-head">
+                  <h3>固化数据（JSON） <span class="tag blue" style="margin-left:6px;font-weight:500;">注入 CMP.params</span></h3>
+                  <button type="button" class="btn g s" id="btn-clear-cfx">清空（写死在代码中）</button>
+                </div>
+                <p class="card-sub">自定义组件在「内容固化」模式下，可将文案直接写死在第 4 步代码中（此处留空）；若希望日后不改代码直接改文案，可在此填写固定 JSON 注入 <code>CMP.params</code>（不交给模型）。</p>
+                <textarea id="c-fixed-json" class="in mono" rows="7" spellcheck="false" style="font-size:12px;line-height:1.6;">{
+  "title": "近 7 天活跃趋势",
+  "unit": "万",
+  "series": [120, 152, 138, 194, 212, 231, 248]
+}</textarea>
+              </section>
+
+              <!-- 2. 交互与回传（按交互类型动态展开） -->
+              <section class="form-sec">
+                <div class="form-sec-head">
+                  <h3>交互与回传</h3>
+                </div>
+                <div class="st-row" style="margin-bottom:14px;">
+                  <div class="st-row-head"><label>用户操作后做什么</label></div>
+                  <div class="st-pills" id="act-mode-pills">
+                    <button type="button" class="st-pill" data-actmode="display">纯展示（无交互）</button>
+                    <button type="button" class="st-pill" data-actmode="reply">回写对话</button>
+                    <button type="button" class="st-pill on" data-actmode="api">调用业务接口</button>
+                    <button type="button" class="st-pill" data-actmode="navigate">页面跳转</button>
+                  </div>
+                </div>
+
+                <!-- 回写对话 / 调用业务接口 / 页面跳转：动作只能从授权动作清单里选 -->
+                <div id="act-target-wrap" class="f-grid2">
+                  <div class="field">
+                    <label class="req" for="d-target">绑定动作</label>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <select id="d-target" class="in" style="flex:1 1 auto;"></select>
+                      <a class="btn s" href="../#/products" target="_blank" rel="noopener" style="flex:none;">去登记动作</a>
+                    </div>
+                    <span class="help" id="d-target-info"></span>
+                  </div>
+                  <div class="field" id="d-reply-field" hidden>
+                    <label class="req" for="d-reply-text">回写文案</label>
+                    <input id="d-reply-text" class="in" placeholder="申请订单 {orderId} 售后">
+                    <span class="help">可带参数，写成 <code>{参数名}</code></span>
+                  </div>
+                  <div class="toggle-row" style="border-top:0;padding-top:2px;">
+                    <div><b>执行前二次确认</b><small id="d-confirm-note">退款、删除等不可逆操作触发前弹窗确认</small></div>
+                    <label class="row xs" style="gap:6px;cursor:pointer;"><input type="checkbox" id="d-confirm" checked> <span>开启</span></label>
+                  </div>
+                </div>
+
+                <!-- 仅「回写对话」显示：回传字段 + 群体决策回显 -->
+                <div id="act-outputs-wrap" hidden style="margin-top:14px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                    <label style="font-size:13px;font-weight:500;color:var(--t1);">回传字段（用户提交的数据）</label>
+                    <button type="button" class="btn s" id="btn-add-out">+ 新增字段</button>
+                  </div>
+                  <div class="tbl-wrap">
+                    <table class="spec-tbl" id="tbl-outputs">
+                      <thead>
+                        <tr>
+                          <th style="width:120px">字段名</th><th style="width:98px">类型</th>
+                          <th style="width:44px">必填</th><th style="width:136px">选项来源</th>
+                          <th>说明</th><th style="width:36px"></th>
+                        </tr>
+                      </thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                  <div class="toggle-row" style="margin-top:12px;">
+                    <div>
+                      <b>群体决策回显</b>
+                      <small id="d-echo-note">聚合历史用户的提交结果，在提交后展示群体选择占比</small>
+                    </div>
+                    <label class="row xs" style="gap:6px;cursor:pointer;"><input type="checkbox" id="d-echo-on"> <span>开启</span></label>
+                  </div>
+                  <div id="d-echo-cfg" class="f-grid2" hidden style="margin-top:8px;padding:12px 14px;border-radius:var(--r-md);background:var(--soft);border:1px solid var(--line);">
+                    <div class="field"><label for="d-echo-field">统计字段</label><select id="d-echo-field" class="in mono"></select></div>
+                    <div class="field">
+                      <label for="d-echo-style">展示方式</label>
+                      <select id="d-echo-style" class="in">
+                        <option value="inline" selected>行内占比（贴在选项/星级旁）</option>
+                        <option value="footer">底部汇总条（提交后卡片底部展示）</option>
+                      </select>
+                    </div>
+                    <div class="field"><label for="d-echo-min">最低展示样本量</label><input id="d-echo-min" class="in mono" type="number" value="10" min="1" max="1000"></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 3. 高级设置（默认折叠） -->
+              <section class="form-sec">
+                <details>
+                  <summary style="cursor:pointer;font-size:13.5px;font-weight:600;color:var(--t1);display:flex;align-items:center;justify-content:space-between;list-style:none;">
+                    <span>高级设置</span>
+                    <span class="xs muted" style="font-weight:400;">缺参降级 · 提交后锁定 ▾</span>
+                  </summary>
+                  <div class="f-grid2" style="margin-top:14px;">
+                    <div class="field">
+                      <label for="d-fallback">缺参降级</label>
+                      <select id="d-fallback" class="in">
+                        <option value="text" selected>回退纯文本</option>
+                        <option value="default">自动填充默认值</option>
+                        <option value="ask">不渲染，由模型追问</option>
+                      </select>
+                    </div>
+                    <div class="toggle-row" style="border-top:0;padding-top:2px;">
+                      <div><b>提交后锁定为只读</b><small>防止在历史对话中重复触发</small></div>
+                      <label class="row xs" style="gap:6px;cursor:pointer;"><input type="checkbox" id="d-lock" checked> <span>开启</span></label>
+                    </div>
+                  </div>
+                </details>
+              </section>
+            </div>
+
+            <!-- 步骤 4：代码与样式（HTML / CSS / JS 标签切换，大视野单编辑区） -->
+            <div id="step-code" hidden>
+              <!-- 1. 平台主题变量（自动从配置端「风格主题」识别） -->
+              <section class="form-sec">
+                <div class="form-sec-head">
+                  <h3>继承平台主题变量 <span class="tag blue" id="c-theme-name" style="margin-left:6px;font-weight:500;">已识别：默认主题</span></h3>
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <a class="xs" href="../#/themes" target="_blank" rel="noopener">查看风格主题 ↗</a>
+                    <label class="row xs" style="gap:6px;cursor:pointer;"><input type="checkbox" id="c-follow-theme" checked> <span>自动适配深浅色</span></label>
+                  </div>
+                </div>
+                <p class="card-sub">自动读取配置端当前产品绑定的「风格主题」变量并注入沙箱；点击任意变量直接插入下方 CSS 光标处。</p>
+                <div class="token-chips" id="c-token-chips"></div>
+              </section>
+
+              <!-- 2. 对外样式参数（可选 · 授权 AI 控制外观） -->
+              <section class="form-sec">
+                <div class="form-sec-head">
+                  <h3>样式参数授权 <span class="xs muted" style="margin-left:6px;font-weight:400;">可选 · 授权 AI 动态切换外观</span></h3>
+                  <button type="button" class="btn s" id="btn-add-cstyle">+ 新增样式参数</button>
+                </div>
+                <p class="card-sub">声明交给 AI 控制的样式参数（通过 <code>CMP.style</code> 传入下方 JS），每个参数单独定档位：<code>固定值 / 限范围 / AI 自由</code>，并实时同步到右侧「模型协议」。颜色最多到限范围。</p>
+                <div class="tbl-wrap">
+                  <table class="spec-tbl" id="tbl-cstyles">
+                    <thead>
+                      <tr>
+                        <th style="width:110px">参数名</th>
+                        <th style="width:84px">类型</th>
+                        <th style="width:106px">档位</th>
+                        <th>值 / 取值范围（逗号分隔）</th>
+                        <th style="width:36px"></th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <!-- 3. HTML / CSS / JS 标签切换编辑区 -->
+              <section class="form-sec">
+                <div class="form-sec-head">
+                  <h3>组件代码与样式</h3>
+                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div class="seg" role="tablist" aria-label="代码文件切换" id="code-file-tabs">
+                      <button type="button" class="on" data-cfile="js" role="tab" aria-selected="true">JS 逻辑</button>
+                      <button type="button" data-cfile="css" role="tab" aria-selected="false">CSS 样式</button>
+                      <button type="button" data-cfile="html" role="tab" aria-selected="false">HTML 结构</button>
+                    </div>
+                    <span class="xs" id="code-check-status" style="color:#027a48;font-weight:500;">✓ 语法正常</span>
+                    <button type="button" class="btn p s" id="btn-run-code">▶ 运行预览</button>
+                  </div>
+                </div>
+
+                <!-- JS 面板 -->
+                <div id="cfile-js">
+                  <div class="prompt-box">
+                    <div class="prompt-bar">
+                      <div class="prompt-pills" id="cmp-api-pills">
+                        <button type="button" class="prompt-pill" data-cmp="CMP.params">CMP.params</button>
+                        <button type="button" class="prompt-pill" data-cmp="CMP.style">CMP.style</button>
+                        <button type="button" class="prompt-pill" data-cmp="CMP.theme">CMP.theme</button>
+                        <button type="button" class="prompt-pill" data-cmp="CMP.submit({ })">CMP.submit()</button>
+                        <button type="button" class="prompt-pill" data-cmp="CMP.action('name', { })">CMP.action()</button>
+                        <button type="button" class="prompt-pill" data-cmp="CMP.resize()">CMP.resize()</button>
+                      </div>
+                      <span class="xs muted mono" id="code-lines">0 行</span>
+                    </div>
+                    <textarea id="f-code" class="prompt-ta" rows="13" spellcheck="false" style="min-height:280px;" aria-label="JS 逻辑编辑器"></textarea>
+                    <div class="prompt-foot">
+                      <span>index.js · 沙箱隔离运行，点击上方胶囊插入桥接 API</span>
+                      <span class="mono">window.CMP</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- CSS 面板 -->
+                <div id="cfile-css" hidden>
+                  <div class="prompt-box">
+                    <div class="prompt-bar">
+                      <div class="prompt-pills">
+                        <button type="button" class="prompt-pill" id="btn-c-sample">填入样式示例</button>
+                        <button type="button" class="prompt-pill" id="btn-c-clear">清空 CSS</button>
+                      </div>
+                      <span class="xs muted mono">index.css</span>
+                    </div>
+                    <textarea id="c-css-editor" class="prompt-ta" rows="13" spellcheck="false" style="min-height:280px;" aria-label="CSS 样式编辑器">.demo-surface {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}</textarea>
+                    <div class="prompt-foot">
+                      <span>仅作用于当前组件容器，输入实时生效到右侧预览</span>
+                      <span class="mono">Scoped CSS</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- HTML 面板 -->
+                <div id="cfile-html" hidden>
+                  <div class="prompt-box">
+                    <div class="prompt-bar">
+                      <span class="xs muted">组件 DOM 容器骨架</span>
+                      <span class="xs muted mono" id="html-lines">1 行</span>
+                    </div>
+                    <textarea id="f-code-html" class="prompt-ta" rows="13" spellcheck="false" style="min-height:280px;" aria-label="HTML 结构编辑器"></textarea>
+                    <div class="prompt-foot">
+                      <span>index.html · 配合 JS 逻辑渲染动态内容</span>
+                      <span class="mono">HTML5</span>
+                    </div>
+                  </div>
+                </div>
+
+                <details style="margin-top:12px;font-size:12px;color:var(--t2);">
+                  <summary style="cursor:pointer;color:var(--blue-a);font-weight:500;">查看桥接接口 window.CMP 完整说明</summary>
+                  <pre class="schema-pre" style="margin-top:8px;max-height:180px;">CMP.params                // 模型或接口传入的参数（含数据与样式参数，对应第 3 步）
+CMP.theme                 // 当前平台主题对象（primary / isDark / palette）
+CMP.readonly              // true 时需禁用所有交互输入
+CMP.values                // 已提交的回显数据
+CMP.submit(values)        // 提交回传字段并回写对话
+CMP.action(name, payload) // 触发已授权业务动作
+CMP.resize()              // 内容高度变化后通知宿主自适应高度</pre>
+                </details>
+              </section>
+            </div>
+          </div>
+
+          <!-- 左栏底部步进控制 -->
+          <footer class="config-foot">
+            <span class="xs muted" id="bar-progress">第 1 / 4 步 · 基本信息</span>
+            <div class="config-foot-r">
+              <button type="button" class="btn" id="btn-prev" hidden>上一步</button>
+              <button type="button" class="btn" id="btn-save-draft">保存草稿</button>
+              <button type="button" class="btn p" id="btn-next">下一步：AI使用说明</button>
+              <button type="button" class="btn p" id="btn-publish" hidden>创建并上线</button>
+            </div>
+          </footer>
+        </section>
+
+        <!-- ==================== 栏 2：预览 / 测试栏 ==================== -->
+        <aside class="wb-stage" aria-label="预览与测试栏">
+          <div class="stage-top">
+            <div class="stage-tabs" role="tablist" aria-label="预览与测试切换">
+              <button type="button" class="on" data-stage="preview" role="tab" aria-selected="true">预览</button>
+              <button type="button" data-stage="test" role="tab" aria-selected="false">测试 <span class="tag blue" id="check-badge" style="padding:0 5px;font-size:10px;">5/5</span></button>
+              <button type="button" data-stage="schema" role="tab" aria-selected="false">模型协议</button>
+            </div>
+          </div>
+
+          <!-- 视图 1：实时预览 -->
+          <div class="stage-body" id="stage-preview">
+            <div class="pv-toolbar">
+              <div class="seg" role="group" aria-label="组件状态">
+                <button type="button" class="on" data-state="default">默认</button>
+                <button type="button" data-state="loading">加载中</button>
+                <button type="button" data-state="disabled">禁用</button>
+                <button type="button" data-state="fallback">缺参降级</button>
+              </div>
+              <div class="seg" role="group" aria-label="明暗模式">
+                <button type="button" class="on" data-theme="light">浅色</button>
+                <button type="button" data-theme="dark">深色</button>
+              </div>
+            </div>
+            <div class="pv-canvas" id="pv-canvas"></div>
+          </div>
+
+          <!-- 视图 2：测试（意图测试 + Mock 注入 + 质检） -->
+          <div class="stage-body" id="stage-test" hidden>
+            <section class="test-sec">
+              <div class="test-sec-head"><b>意图命中与出卡测试</b><span class="xs muted">验证 Prompt 触发</span></div>
+              <div class="check-row" style="font-size:12px;">
+                <span>回答模型</span>
+                <span><b class="mono" id="test-model">Atlas-72B</b> <span class="muted">· 来自当前产品的<a href="../#/routing" target="_blank" rel="noopener">路由策略</a></span></span>
+              </div>
+              <div class="test-chips" id="test-chips"></div>
+              <div class="test-row">
+                <input id="test-query" class="in" placeholder="输入模拟用户提问，按回车或点运行">
+                <button type="button" class="btn p s" id="btn-run-test">运行</button>
+              </div>
+              <div class="test-result" id="test-result">
+                <span class="xs muted">点击上方快捷问句或输入自定义问题，查看模型决策与出卡效果。</span>
+              </div>
+            </section>
+
+            <section class="test-sec">
+              <div class="test-sec-head">
+                <b>模拟参数注入（Mock Props）</b>
+                <button type="button" class="btn s" id="btn-apply-mock">应用到预览</button>
+              </div>
+              <textarea id="mock-json" class="in mono" rows="4" style="font-size:11.5px;line-height:1.5;background:var(--panel)"></textarea>
+            </section>
+
+            <section class="test-sec">
+              <div class="test-sec-head"><b>发布前质量检查</b><span class="xs muted" id="check-summary">自动校验</span></div>
+              <div class="check-list" id="check-list"></div>
+            </section>
+          </div>
+
+          <!-- 视图 3：模型协议 -->
+          <div class="stage-body" id="stage-schema" hidden>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span class="xs muted">自动编译给大模型的 Tool Schema</span>
+              <button type="button" class="btn s" id="btn-copy-schema">复制 JSON</button>
+            </div>
+            <pre class="schema-pre" id="schema-output"></pre>
+          </div>
+
+          <!-- 右栏底部常驻事件回传条 -->
+          <div class="stage-foot">
+            <span id="pv-log">事件回传：等待点击预览组件…</span>
+            <button type="button" class="btn g s" id="btn-clear-log">清空</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../shared/actions.js"></script>
+<script>
+(() => {
+  const presets = {
+    button: {
+      name: '高危确认按钮', id: 'confirm_action_button', cat: '确认',
+      desc: '用于不可逆操作的最终确认与触发，点击前强制弹出二次确认。',
+      when: '用户明确要求执行退款、删除、注销等不可逆操作，且操作对象已明确时使用。',
+      not: '用户仅咨询退款规则或流程时，直接用纯文本回答，不要展示按钮。',
+      examples: '帮我把这笔订单取消并退款\n确认删除这条测试记录',
+      userMsg: '帮我把刚下的那笔订单取消并退款吧',
+      botMsg: '已核对订单 #OD20261208，取消后不可恢复，请点击下方按钮确认：',
+      actionLabel: '确认取消并退款',
+      event: 'onClick', action: 'api', target: 'refund_order',
+      mock: { label: '确认取消并退款', actionId: 'refund_order' },
+      testQueries: [
+        { q: '帮我把订单 OD20261208 取消并退款', hit: true, reason: '包含明确不可逆操作「取消并退款」及对象 ID' },
+        { q: '确认删除这条测试记录', hit: true, reason: '命中授权动作 delete_record 的触发条件' },
+        { q: '你们的退款政策是什么？', hit: false, reason: '命中禁用边界：仅咨询政策，应返回纯文本' }
+      ],
+      fields: [
+        { name: 'label', type: 'string', req: true, perm: 'allow', def: '确认取消并退款', desc: '按钮文案（2–12 字）' },
+        { name: 'actionId', type: 'enum', req: true, perm: 'restrict', vals: 'refund_order, delete_record', def: 'refund_order', desc: '点击后触发的授权动作' },
+        { name: 'variant', type: 'enum', req: false, perm: 'fixed', def: 'primary', desc: '跟随样式配置固定' },
+        { name: 'loading', type: 'boolean', req: false, perm: 'runtime', desc: '运行时自动控制' }
+      ],
+      outputs: [
+        { name: 'confirmed', type: 'boolean', req: true, from: 'yesno', desc: '用户是否点击确认' },
+        { name: 'actionId', type: 'string', req: true, from: 'param:actionId', desc: '触发的动作标识' }
+      ]
+    },
+    select: {
+      name: '方案单选卡', id: 'plan_select_single', cat: '选择',
+      desc: '展示 2–4 个候选方案，供用户在对话中点选并直接提交。',
+      when: '回答存在多个明确候选方案，需要用户择一继续后续流程时使用。',
+      not: '只有一个唯一答案或纯概念解释时，使用纯文本。',
+      examples: '这三个套餐我该选哪个',
+      userMsg: '这三个云存储套餐我该选哪个？',
+      botMsg: '根据团队规模，请直接选择一项方案：',
+      actionLabel: '确认所选方案',
+      event: 'onSubmit', action: 'reply', target: '',
+      mock: { title: '选择云存储套餐', options: ['基础版 100GB', '标准版 1TB', '企业版 10TB'] },
+      testQueries: [
+        { q: '这三个套餐我该选哪个？', hit: true, reason: '存在多方案决策需求，命中单选卡' },
+        { q: '云存储是什么？', hit: false, reason: '纯概念解释，退回纯文本' }
+      ],
+      fields: [
+        { name: 'title', type: 'string', req: true, perm: 'allow', def: '选择云存储套餐', desc: '引导标题' },
+        { name: 'options', type: 'array', req: true, perm: 'restrict', min: '2', max: '4', def: '基础版 100GB, 标准版 1TB, 企业版 10TB', desc: '候选项' },
+        { name: 'selected', type: 'string', req: false, perm: 'runtime', desc: '用户选中项' }
+      ],
+      outputs: [
+        { name: 'selected', type: 'string', req: true, from: 'param:options', desc: '用户选中的选项' }
+      ]
+    },
+    rate: {
+      name: '服务评价打分', id: 'service_rate_single', cat: '填写',
+      desc: '在任务完成后收集 1–5 星满意度评价。',
+      when: '问题已解决或用户主动提出要评价本次服务时调用。',
+      not: '问题尚未解决或处于报错排查中时不要弹出。',
+      examples: '问题解决了，我想给这次服务打个分',
+      userMsg: '问题解决了，我想给这次服务打个分',
+      botMsg: '感谢您的反馈，请为本次服务打分：',
+      actionLabel: '提交评分',
+      event: 'onSubmit', action: 'api', target: '',
+      mock: { title: '请为本次服务打分', max: 5 },
+      testQueries: [
+        { q: '问题解决了，我想评价一下服务', hit: true, reason: '用户主动表达评价意图' },
+        { q: '系统还是报错怎么办？', hit: false, reason: '问题未解决，命中禁用边界' }
+      ],
+      fields: [
+        { name: 'title', type: 'string', req: false, perm: 'allow', def: '请为本次服务打分', desc: '评分引导语' },
+        { name: 'max', type: 'number', req: false, perm: 'fixed', def: '5', desc: '星级上限' }
+      ],
+      outputs: [
+        { name: 'rating', type: 'number', req: true, from: 'param:max', desc: '用户评分（1 到星级上限）' }
+      ]
+    },
+    input: {
+      name: '单字段收集框', id: 'single_field_input', cat: '填写',
+      desc: '向用户补充单个关键信息（如订单号、手机号）。',
+      when: '流程缺少某一个关键字段，需要用户准确填写时调用。',
+      not: '需要收集超过 3 个字段时请改用表单组件。',
+      examples: '帮我查一下退款进度',
+      userMsg: '帮我查一下我的退款进度',
+      botMsg: '请输入您的订单号，我立即为您查询：',
+      actionLabel: '提交查询',
+      event: 'onSubmit', action: 'reply', target: '',
+      mock: { placeholder: '请输入订单号，如 OD20261208' },
+      testQueries: [
+        { q: '帮我查一下退款进度', hit: true, reason: '缺少必填参数 orderId，触发单字段收集' },
+        { q: '我想填写完整的入职登记表', hit: false, reason: '超过 3 个字段，应使用多字段表单' }
+      ],
+      fields: [
+        { name: 'placeholder', type: 'string', req: false, perm: 'allow', def: '请输入订单号，如 OD20261208', desc: '输入提示' },
+        { name: 'pattern', type: 'string', req: false, perm: 'fixed', def: '^OD\\d{8}$', desc: '格式校验正则' }
+      ],
+      outputs: [
+        { name: 'value', type: 'string', req: true, from: '', desc: '用户填写的内容' }
+      ]
+    },
+    card: {
+      name: '对象摘要卡', id: 'object_summary_card', cat: '展示',
+      desc: '结构化突出展示单个业务对象的核心摘要。',
+      when: '需要高亮展示单个对象（日程、工单等）的核心信息时使用。',
+      not: '对比多条结构化数据时请使用表格。',
+      examples: '查一下明天上午的评审日程',
+      userMsg: '查一下明天上午的评审日程',
+      botMsg: '为您找到明天上午的日程：',
+      actionLabel: '查看日程详情',
+      event: 'onClick', action: 'navigate', target: '',
+      mock: { title: '智能交互组件库评审会', summary: '明日 10:00 – 11:00 · 302 会议室' },
+      testQueries: [
+        { q: '查一下明天上午的评审日程', hit: true, reason: '单一对象查询，适合卡片摘要展示' },
+        { q: '对比这三个季度的营收明细', hit: false, reason: '多条数据对比，应使用表格' }
+      ],
+      fields: [
+        { name: 'title', type: 'string', req: true, perm: 'allow', def: '智能交互组件库评审会', desc: '卡片标题' },
+        { name: 'summary', type: 'string', req: true, perm: 'allow', def: '明日 10:00 – 11:00 · 302 会议室', desc: '核心摘要' }
+      ],
+      outputs: []
+    }
+  };
+
+  const state = {
+    source: 'builtin', tpl: 'button', step: 'basic', stage: 'preview',
+    aiMode: 'ai_select', actMode: 'api', scope: 'product', dataMode: 'form',
+    pvState: 'default', pvTheme: 'light',
+    styleMode: 'theme', accent: '#2563eb', radius: '10px', variant: 'primary', color: 'brand', size: 'md', shape: 'default', icon: 'none', density: 'normal', width: 'auto',
+    surface: 'white', shadow: 'sm', overflow: 'wrap',
+    // 主强调色：固定覆盖，或限定在色板里。圆角只跟随主题或固定覆盖，不设档位
+    tokenAuth: {
+      accent: { mode: 'fixed', allowed: ['#2563eb', '#dc2626', '#0f766e'] }
+    },
+    aiStyleGrant: {
+      variant: { mode: 'fixed', allowed: ['primary', 'default', 'danger'], tip: '按操作重要程度选择按钮变体' },
+      color: { mode: 'fixed', allowed: ['brand', 'success', 'warning', 'danger'], tip: '按业务语义选择颜色' },
+      size: { mode: 'fixed', allowed: ['sm', 'md'], tip: '按对话信息密度选择尺寸' },
+      shape: { mode: 'fixed', allowed: ['default', 'round'], tip: '按场景选择按钮形状' },
+      icon: { mode: 'fixed', allowed: ['none', 'check', 'warn', 'link'], tip: '按动作含义选择前置图标' },
+      density: { mode: 'fixed', allowed: ['compact', 'normal'], tip: '按字段数量选择信息密度' },
+      width: { mode: 'fixed', allowed: ['auto', 'block'], tip: '决定是否撑满容器宽度' }
+    },
+    codeTab: 'js',
+    codeTpl: 'chart',
+    codeFiles: {
+      js: `const { title, xAxis, series } = CMP.params;\nconst { smooth = true, showArea = true, height = 180 } = CMP.style || {};\nconst root = document.getElementById('root');\n// 使用 CMP.theme.primary 与数据渲染趋势折线图\nrenderLineChart(root, { title, xAxis, series, smooth, showArea, height });\nroot.onclick = (e) => CMP.action('onDataClick', { point: e.target.dataset.pt });\nCMP.resize();`,
+      html: `<div id="root" class="line-chart-root"></div>`
+    },
+    selectedOpt: 1, stars: 4, mockLabelOverride: '',
+    fields: [],
+    customStyleProps: [
+      { name: 'smooth', type: 'enum', mode: 'range', values: 'true, false' },
+      { name: 'showArea', type: 'enum', mode: 'range', values: 'true, false' },
+      { name: 'height', type: 'number', mode: 'range', values: '180, 220, 260' }
+    ],
+    outputs: []
+  };
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const splitList = s => String(s ?? '').split(/[,，]/).map(x => x.trim()).filter(Boolean);
+  const fmtNum = n => Number(n).toLocaleString('en-US');
+  const hasNum = v => String(v ?? '').trim() !== '' && !isNaN(Number(v));
+
+  // ===== 档位 =====
+  // 内容固化：模型不传参，除「仅运行时」外的参数都按固定值处理。state 里原来的档位不动，切回「AI 填写内容」还在
+  const isFixedMode = () => state.aiMode === 'ai_fixed';
+  const effPerm = f => (isFixedMode() && f.perm !== 'runtime') ? 'fixed' : f.perm;
+  // 限范围能填什么：枚举和字符串填可选值，数值填区间，数组填项数；布尔和对象没有范围可限
+  const rangeKind = t => (t === 'enum' || t === 'string') ? 'vals' : t === 'number' ? 'num' : t === 'array' ? 'items' : '';
+  function rangeOk(f) {
+    const kind = rangeKind(f.type);
+    if (kind === 'vals') return splitList(f.vals).length > 0;
+    if (!kind) return false;
+    const lo = String(f.min ?? '').trim(), hi = String(f.max ?? '').trim();
+    if (lo === '' && hi === '') return false;
+    if ((lo !== '' && !hasNum(lo)) || (hi !== '' && !hasNum(hi))) return false;
+    return lo === '' || hi === '' || Number(lo) <= Number(hi);
+  }
+  // 表里填的都是文本，输出时按参数类型转回去
+  function castVal(type, raw) {
+    const s = String(raw ?? '').trim();
+    if (type === 'number') return hasNum(s) ? Number(s) : s;
+    if (type === 'boolean') return s === 'true';
+    if (type === 'array') return splitList(s);
+    if (type === 'object') { try { return JSON.parse(s); } catch { return s; } }
+    return s;
+  }
+  // 单个参数的定义，标准 JSON Schema 写法：枚举是 string + enum，区间是 minimum / maximum，项数是 minItems / maxItems
+  // full = true 时带上默认值和固定值，给「JSON」视图用；交给模型的参数定义不带
+  function fieldSpec(f, full) {
+    const perm = effPerm(f);
+    const spec = { type: f.type === 'enum' ? 'string' : f.type, description: f.desc || '' };
+    if (perm === 'restrict') {
+      const kind = rangeKind(f.type);
+      if (kind === 'vals') { const v = splitList(f.vals); if (v.length) spec.enum = v; }
+      if (kind === 'num') { if (hasNum(f.min)) spec.minimum = Number(f.min); if (hasNum(f.max)) spec.maximum = Number(f.max); }
+      if (kind === 'items') { if (hasNum(f.min)) spec.minItems = Number(f.min); if (hasNum(f.max)) spec.maxItems = Number(f.max); }
+    }
+    if (f.type === 'array') spec.items = { type: 'string' };
+    const d = String(f.def ?? '').trim();
+    if (full && d) {
+      if (perm === 'fixed') spec.const = castVal(f.type, d);
+      else if (perm !== 'runtime') spec.default = castVal(f.type, d);
+    }
+    return spec;
+  }
+  // 参数表里还没填全的地方：限范围缺取值范围，固定值缺值
+  function fieldIssues() {
+    const out = [];
+    state.fields.forEach(f => {
+      const n = f.name.trim() || '未命名参数';
+      const perm = effPerm(f);
+      if (perm === 'restrict' && !rangeOk(f)) out.push(`${n} 缺取值范围`);
+      if (perm === 'fixed' && !String(f.def ?? '').trim()) out.push(`${n} 缺固定值`);
+    });
+    return out;
+  }
+
+  // ===== 授权动作清单（console/shared/actions.js）=====
+  const actionsApi = window.SiaActions || null;
+  const listActions = type => (actionsApi ? actionsApi.list() : []).filter(a => a.type === type);
+  const currentAction = () => state.actMode === 'display'
+    ? null
+    : (listActions(state.actMode).find(a => a.id === $('d-target').value) || null);
+
+  // ===== 候选预算 =====
+  // 当前产品已上线候选的占用，由组件库写进 localStorage；读不到时用默认值
+  function readBudget() {
+    try {
+      const v = JSON.parse(localStorage.getItem('sia-candidate-tokens') || 'null');
+      if (v && [v.used, v.budget, v.count].every(n => typeof n === 'number' && isFinite(n))) return { used: v.used, budget: v.budget, count: v.count };
+    } catch {}
+    return { used: 4100, budget: 6000, count: 32 };
+  }
+  const estTokens = s => {
+    const cjk = (s.match(/[⺀-鿿＀-￯]/g) || []).length;
+    return Math.round(cjk * 0.7 + (s.length - cjk) / 4);
+  };
+  const stepPanes = {
+    basic: $('step-basic'),
+    ai: $('step-ai'),
+    style: $('step-style'),
+    data: $('step-data'),
+    code: $('step-code')
+  };
+
+  function getSteps() {
+    return [
+      { id: 'basic', title: '基本信息', sub: '起点 · 身份定位' },
+      { id: 'ai', title: 'AI使用说明', sub: 'Prompt 规则' },
+      { id: 'data', title: '数据', sub: '参数 · 交互' },
+      state.source === 'custom'
+        ? { id: 'code', title: '代码与样式', sub: 'HTML · CSS · JS' }
+        : { id: 'style', title: '样式', sub: '外观 · 档位' }
+    ];
+  }
+
+  function formatPrompt(p) {
+    const ex = p.examples.split('\n').filter(Boolean).map(line => `- ${line}`).join('\n');
+    return `## 何时使用\n${p.when}\n\n## 何时不用\n${p.not}\n\n## 相似组件区分\n单轮对话最多调用 1 次；如需多方案选择或表单录入，优先选用对应组件。\n\n## 示例问法\n${ex}`;
+  }
+
+  const promptTokens = () => Math.max(1, Math.round($('f-prompt').value.trim().length * 0.7));
+  function updatePromptStats() {
+    const len = $('f-prompt').value.trim().length;
+    $('prompt-count').textContent = `${len} 字`;
+    $('prompt-tokens').textContent = `~${promptTokens()} tokens`;
+    // 内容固化时模型不传参，正文里如果还留着「填参要求」段，提示一下
+    const stale = isFixedMode() && /^##\s*填参要求/m.test($('f-prompt').value);
+    $('prompt-note').textContent = stale
+      ? '内容固化时模型不传参，「填参要求」段可以删掉'
+      : '支持 Markdown 段落标题，单轮约束与边界均可在正文中说明';
+  }
+
+  // 这个组件占多少：AI 使用说明 + 给模型的参数定义。开了「AI 可选用」才计入当前产品的候选
+  function budgetInfo() {
+    const own = promptTokens() + estTokens(JSON.stringify(buildToolParams()));
+    const b = readBudget();
+    const on = $('f-routing').checked;
+    const total = b.used + (on ? own : 0);
+    return { own, total, budget: b.budget, count: b.count + (on ? 1 : 0), on, over: on && total > b.budget };
+  }
+  function renderBudget() {
+    const b = budgetInfo();
+    $('budget-row').classList.toggle('over', b.over);
+    $('budget-own').textContent = `本组件约 ${fmtNum(b.own)} tokens（说明 + 参数定义）`;
+    $('budget-text').textContent = !b.on
+      ? `未开启「AI 可选用」，不进候选。当前产品候选 ${b.count} 个，约 ${fmtNum(b.total)} / ${fmtNum(b.budget)} tokens`
+      : `上线后当前产品候选 ${b.count} 个，共约 ${fmtNum(b.total)} / ${fmtNum(b.budget)} tokens${b.over ? `，超出 ${fmtNum(b.total - b.budget)}` : ''}`;
+  }
+
+  // 类型（组件用途）4 项，每项下面能选哪些内置组件
+  const builtinByType = {
+    '展示': [
+      { id: 'card', label: 'Card 摘要卡片', preset: 'card' },
+      { id: 'descriptions', label: 'Descriptions 描述列表', preset: 'card' },
+      { id: 'table', label: 'Table 表格', preset: 'card' },
+      { id: 'tag', label: 'Tag 标签', preset: 'card' },
+      { id: 'typography', label: 'Typography 排版', preset: 'card' },
+      { id: 'steps', label: 'Steps 步骤条', preset: 'card' },
+      { id: 'progress', label: 'Progress 进度条', preset: 'card' },
+      { id: 'alert', label: 'Alert 警告提示', preset: 'card' },
+      { id: 'result', label: 'Result 结果页', preset: 'card' },
+      { id: 'badge', label: 'Badge 徽标数', preset: 'card' },
+      { id: 'empty', label: 'Empty 空状态', preset: 'card' },
+      { id: 'skeleton', label: 'Skeleton 骨架屏', preset: 'card' },
+      { id: 'icon', label: 'Icon 图标', preset: 'card' },
+      { id: 'divider', label: 'Divider 分割线', preset: 'card' },
+      { id: 'flex', label: 'Flex 弹性布局', preset: 'card' },
+      { id: 'space', label: 'Space 间距', preset: 'card' },
+      { id: 'pro-table', label: 'ProTable 高级表格', preset: 'card' },
+      { id: 'pro-descriptions', label: 'ProDescriptions 高级描述', preset: 'card' }
+    ],
+    '选择': [
+      { id: 'select', label: 'Select 方案单选', preset: 'select' },
+      { id: 'checkbox', label: 'Checkbox 多选框', preset: 'select' },
+      { id: 'tabs', label: 'Tabs 标签页', preset: 'select' },
+      { id: 'dropdown', label: 'Dropdown 下拉菜单', preset: 'select' }
+    ],
+    '填写': [
+      { id: 'input', label: 'Input 信息输入', preset: 'input' },
+      { id: 'rate', label: 'Rate 服务评分', preset: 'rate' },
+      { id: 'date-picker', label: 'DatePicker 日期选择', preset: 'input' },
+      { id: 'editable-pro-table', label: 'EditableProTable 可编辑表格', preset: 'input' }
+    ],
+    '确认': [
+      { id: 'button', label: 'Button 操作按钮', preset: 'button' },
+      { id: 'float-button', label: 'FloatButton 悬浮按钮', preset: 'button' },
+      { id: 'modal', label: 'Modal 对话框', preset: 'button' }
+    ]
+  };
+
+  function populateBuiltinOptions(cat, selectId) {
+    const list = builtinByType[cat] || builtinByType['确认'];
+    $('f-tpl').innerHTML = list.map(item => `<option value="${item.id}">${item.label}</option>`).join('');
+    const chosen = list.find(i => i.id === selectId) || list[0];
+    $('f-tpl').value = chosen.id;
+    state.builtinId = chosen.id;
+    state.tpl = chosen.preset;
+  }
+
+  // 参数和回传字段回到内置组件的定义。base 记下内置里的档位，基于内置时只能收紧
+  function resetParamsFromPreset(key) {
+    const p = presets[key] || presets.button;
+    state.fields = p.fields.map(f => ({ def: '', vals: '', min: '', max: '', ...f, base: f.perm, baseReq: !!f.req }));
+    state.outputs = (p.outputs || []).map(o => ({ ...o }));
+  }
+
+  function loadPreset(key, keepCat) {
+    const p = presets[key] || presets.button;
+    $('f-name').value = p.name; $('f-id').value = p.id;
+    if (!keepCat) {
+      $('f-cat').value = p.cat;
+      populateBuiltinOptions(p.cat, key);
+    }
+    $('f-desc').value = p.desc;
+    $('f-prompt').value = formatPrompt(p);
+    updatePromptStats();
+    state.actMode = p.action || 'api';
+    renderActMode(p.target);
+    $('mock-json').value = JSON.stringify(p.mock, null, 2);
+    state.mockLabelOverride = '';
+    resetParamsFromPreset(key);
+    renderTestChips();
+  }
+
+  function renderStepper() {
+    const steps = getSteps();
+    if (!steps.some(s => s.id === state.step)) state.step = steps[0].id;
+    const curIdx = steps.findIndex(s => s.id === state.step);
+
+    $('stepper').innerHTML = steps.map((s, i) => {
+      const cls = i < curIdx ? 'done' : i === curIdx ? 'active' : '';
+      const dot = i < curIdx ? '✓' : String(i + 1);
+      const line = i < steps.length - 1 ? `<div class="step-line ${i < curIdx ? 'done' : ''}"></div>` : '';
+      return `
+        <button type="button" class="step-node ${cls}" data-step="${s.id}">
+          <span class="step-dot">${dot}</span>
+          <span class="step-meta"><b>${s.title}</b><small>${s.sub}</small></span>
+        </button>${line}
+      `;
+    }).join('');
+    $('stepper').querySelectorAll('[data-step]').forEach(btn => {
+      btn.onclick = () => { state.step = btn.dataset.step; renderAll(); };
+    });
+
+    Object.entries(stepPanes).forEach(([k, el]) => { el.hidden = k !== state.step; });
+    $('bar-progress').textContent = `第 ${curIdx + 1} / ${steps.length} 步 · ${steps[curIdx].title}`;
+    $('btn-prev').hidden = curIdx === 0;
+    const isLast = curIdx === steps.length - 1;
+    $('btn-next').hidden = isLast;
+    $('btn-publish').hidden = !isLast;
+    if (!isLast) $('btn-next').textContent = `下一步：${steps[curIdx + 1].title}`;
+  }
+
+  function renderFieldsTable() {
+    const builtin = state.source === 'builtin';
+    const fixedAll = isFixedMode();
+    const tbl = $('tbl-fields');
+    const anyFixed = state.fields.some(f => effPerm(f) === 'fixed');
+    // 「默认值」列：档位是固定值的行填的是值，必填；内容固化时整列都是值
+    const valHead = fixedAll ? '值' : anyFixed ? '默认值 / 值' : '默认值';
+    // 基于内置：字段名、类型是只读文字，叠在一列里，整张表不用横向滚动。空白自定义列多，表可横向滚动，删除列贴右
+    tbl.style.minWidth = builtin ? '620px' : '920px';
+    tbl.querySelector('thead').innerHTML = `
+      <tr>
+        ${builtin
+          ? '<th style="width:96px">字段名 / 类型</th>'
+          : '<th style="width:116px">字段名</th><th style="width:96px">类型</th>'}
+        <th style="width:98px">档位</th>
+        <th style="width:40px">必填</th>
+        <th style="width:${builtin ? 146 : 156}px">取值范围</th>
+        <th style="width:${builtin ? 120 : 128}px"${fixedAll ? ' class="req"' : ''}>${valHead}</th>
+        <th>说明 / 约束</th>
+        ${builtin ? '' : '<th class="stick-r" style="width:36px"></th>'}
+      </tr>`;
+
+    const rank = { allow: 3, restrict: 2, fixed: 1 };
+    const permCell = (f, idx) => {
+      const eff = effPerm(f);
+      // 基于内置：内置里是固定值、仅运行时的不能放开，其余只能往下收紧
+      const lockedByBase = builtin && (f.base === 'fixed' || f.base === 'runtime');
+      const ceil = builtin ? (rank[f.base] || 0) : 3;
+      const opt = (v, text) => {
+        let off = false;
+        if (v === 'runtime') off = builtin && f.base !== 'runtime';
+        else if (rank[v] > ceil) off = true;
+        if (v === 'restrict' && !rangeKind(f.type)) off = true;
+        return `<option value="${v}" ${eff === v ? 'selected' : ''} ${off && eff !== v ? 'disabled' : ''}>${text}</option>`;
+      };
+      const why = fixedAll ? '内容固化时参数都是固定值' : lockedByBase ? '内置组件里不交给模型，不能放开' : '';
+      return `<select class="in" data-i="${idx}" data-k="perm" aria-label="档位" ${fixedAll || lockedByBase ? `disabled title="${why}"` : ''}>
+          ${opt('allow', 'AI 自由')}${opt('restrict', '限范围')}${opt('fixed', '固定值')}${opt('runtime', '仅运行时')}
+        </select>`;
+    };
+    const reqCell = (f, idx) => {
+      const eff = effPerm(f);
+      if (eff !== 'allow' && eff !== 'restrict') return '<span class="muted">—</span>';
+      const locked = builtin && f.baseReq;
+      return `<input type="checkbox" data-i="${idx}" data-k="req" aria-label="必填" ${f.req ? 'checked' : ''} ${locked ? 'disabled title="内置组件要求必填"' : ''}>`;
+    };
+    const rangeCell = (f, idx) => {
+      if (effPerm(f) !== 'restrict') return '<span class="muted">—</span>';
+      const kind = rangeKind(f.type);
+      const bad = rangeOk(f) ? '' : ' err';
+      if (kind === 'vals') {
+        return `<input class="in mono${bad}" data-i="${idx}" data-k="vals" data-rng="1" value="${esc(f.vals)}" placeholder="可选值，逗号分隔" aria-label="可选值">`;
+      }
+      const unit = kind === 'items' ? '项' : '';
+      return `<div class="rng">
+          <input class="in mono${bad}" inputmode="decimal" data-i="${idx}" data-k="min" data-rng="1" value="${esc(f.min)}" placeholder="最小" aria-label="${unit ? '最少项数' : '最小值'}">
+          <span class="muted">–</span>
+          <input class="in mono${bad}" inputmode="decimal" data-i="${idx}" data-k="max" data-rng="1" value="${esc(f.max)}" placeholder="最大" aria-label="${unit ? '最多项数' : '最大值'}">
+          ${unit ? `<span class="xs muted">${unit}</span>` : ''}
+        </div>`;
+    };
+    const valCell = (f, idx) => {
+      const eff = effPerm(f);
+      if (eff === 'runtime') return '<span class="muted">—</span>';
+      const need = eff === 'fixed';
+      const empty = !String(f.def ?? '').trim();
+      const ph = need ? (f.type === 'array' ? '必填，逗号分隔' : '必填') : '—';
+      return `<input class="in mono${need && empty ? ' err' : ''}" data-i="${idx}" data-k="def" value="${esc(f.def)}" placeholder="${ph}" aria-label="${need ? '值' : '默认值'}">`;
+    };
+
+    const tbody = tbl.querySelector('tbody');
+    tbody.innerHTML = state.fields.map((f, idx) => `
+      <tr>
+        ${builtin
+          ? `<td><code class="mono">${esc(f.name)}</code><div class="mono muted" style="margin-top:2px;font-size:11px;">${esc(f.type)}</div></td>`
+          : `<td><input class="in mono" data-i="${idx}" data-k="name" value="${esc(f.name)}" aria-label="字段名"></td>
+        <td><select class="in mono" data-i="${idx}" data-k="type" aria-label="类型">${['string','number','boolean','enum','array','object'].map(t => `<option value="${t}" ${f.type===t?'selected':''}>${t}</option>`).join('')}</select></td>`}
+        <td>${permCell(f, idx)}</td>
+        <td>${reqCell(f, idx)}</td>
+        <td>${rangeCell(f, idx)}</td>
+        <td>${valCell(f, idx)}</td>
+        <td><input class="in" data-i="${idx}" data-k="desc" value="${esc(f.desc)}" aria-label="说明"></td>
+        ${builtin ? '' : `<td class="stick-r"><button type="button" class="btn g s" data-del="${idx}" title="删除">✕</button></td>`}
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('[data-i]').forEach(el => {
+      const onEdit = e => {
+        const i = Number(el.dataset.i), k = el.dataset.k, f = state.fields[i];
+        if (!f) return;
+        f[k] = el.type === 'checkbox' ? el.checked : el.value;
+        // 布尔和对象没有范围可限，类型改过去时档位退回 AI 自由
+        if (k === 'type' && f.perm === 'restrict' && !rangeKind(f.type)) f.perm = 'allow';
+        if (k === 'perm' || k === 'type') {
+          renderFieldsTable();      // 档位、类型一变，这一行的取值范围和值都要跟着换
+          renderOutputsTable();     // 回传字段能不能做群体回显，看的是选项参数的档位
+        } else {
+          if (k === 'def') el.classList.toggle('err', effPerm(f) === 'fixed' && !el.value.trim());
+          if (el.dataset.rng) {
+            const bad = !rangeOk(f);
+            el.closest('td').querySelectorAll('[data-rng]').forEach(x => x.classList.toggle('err', bad));
+          }
+          if (k === 'name' && e.type === 'change') renderOutputsTable();
+        }
+        renderPreview();
+      };
+      if (el.tagName === 'SELECT' || el.type === 'checkbox') el.onchange = onEdit;
+      else el.oninput = el.onchange = onEdit;
+    });
+    tbody.querySelectorAll('[data-del]').forEach(btn => {
+      btn.onclick = () => { state.fields.splice(Number(btn.dataset.del), 1); renderFieldsTable(); renderOutputsTable(); renderPreview(); };
+    });
+
+    // 基于内置时字段来自内置组件，不能新增
+    $('btn-add-field').hidden = builtin || state.dataMode === 'json';
+    document.querySelectorAll('[data-datamode]').forEach(b => b.classList.toggle('on', b.dataset.datamode === state.dataMode));
+    $('data-form-wrap').hidden = state.dataMode === 'json';
+    $('data-json-wrap').hidden = state.dataMode !== 'json';
+    if (state.dataMode === 'json') {
+      const text = JSON.stringify(buildFullDataSchema(), null, 2);
+      $('data-schema-json').value = text;
+      $('data-schema-json').rows = Math.min(28, Math.max(12, text.split('\n').length + 1));
+    }
+  }
+
+  function renderOutputsTable() {
+    const tbody = $('tbl-outputs').querySelector('tbody');
+    // 选项来源：这个回传字段的可选项从哪来。群体决策回显只能统计选项是固定值的字段
+    const params = state.fields.map(f => f.name.trim()).filter(Boolean);
+    state.outputs.forEach(o => { if (o.from && o.from.startsWith('param:') && !params.includes(o.from.slice(6))) o.from = ''; });
+    tbody.innerHTML = state.outputs.map((o, idx) => `
+      <tr>
+        <td><input class="in mono" data-oi="${idx}" data-ok="name" value="${esc(o.name)}" aria-label="字段名"></td>
+        <td><select class="in mono" data-oi="${idx}" data-ok="type" aria-label="类型">${['string','number','boolean','object','array'].map(t => `<option value="${t}" ${o.type===t?'selected':''}>${t}</option>`).join('')}</select></td>
+        <td><input type="checkbox" data-oi="${idx}" data-ok="req" aria-label="必填" ${o.req ? 'checked' : ''}></td>
+        <td><select class="in" data-oi="${idx}" data-ok="from" aria-label="选项来源">
+          <option value="" ${!o.from ? 'selected' : ''}>自由填写</option>
+          <option value="yesno" ${o.from === 'yesno' ? 'selected' : ''}>是 / 否</option>
+          ${params.map(n => `<option value="param:${esc(n)}" ${o.from === 'param:' + n ? 'selected' : ''}>参数 ${esc(n)}</option>`).join('')}
+        </select></td>
+        <td><input class="in" data-oi="${idx}" data-ok="desc" value="${esc(o.desc)}" aria-label="说明"></td>
+        <td><button type="button" class="btn g s" data-odel="${idx}" title="删除">✕</button></td>
+      </tr>
+    `).join('');
+    tbody.querySelectorAll('[data-oi]').forEach(el => {
+      const onEdit = e => {
+        const o = state.outputs[Number(el.dataset.oi)];
+        if (!o) return;
+        o[el.dataset.ok] = el.type === 'checkbox' ? el.checked : el.value;
+        if (el.dataset.ok !== 'desc' && (el.tagName === 'SELECT' || e.type === 'change')) { renderEcho(); renderPreview(); }
+        else renderSchema();
+      };
+      if (el.tagName === 'SELECT' || el.type === 'checkbox') el.onchange = onEdit;
+      else el.oninput = el.onchange = onEdit;
+    });
+    tbody.querySelectorAll('[data-odel]').forEach(btn => {
+      btn.onclick = () => { state.outputs.splice(Number(btn.dataset.odel), 1); renderOutputsTable(); renderPreview(); };
+    });
+    renderEcho();
+  }
+
+  // 能做群体决策回显的回传字段：选项固定不变的才能跨用户汇总
+  function echoCandidates() {
+    return state.outputs.filter(o => {
+      if (!o.name.trim()) return false;
+      if (o.from === 'yesno') return true;
+      if (o.from && o.from.startsWith('param:')) {
+        const f = state.fields.find(x => x.name.trim() === o.from.slice(6));
+        return !!f && effPerm(f) === 'fixed';
+      }
+      return false;
+    });
+  }
+  function renderEcho() {
+    const list = echoCandidates();
+    const sel = $('d-echo-field');
+    const prev = sel.value;
+    sel.innerHTML = list.map(o => `<option value="${esc(o.name)}">${esc(o.name)}（${esc(o.desc || o.type)}）</option>`).join('');
+    if (list.some(o => o.name === prev)) sel.value = prev;
+    const on = $('d-echo-on');
+    on.disabled = !list.length;
+    on.parentElement.style.cursor = list.length ? 'pointer' : 'not-allowed';
+    if (!list.length) on.checked = false;
+    $('d-echo-cfg').hidden = !on.checked;
+    $('d-echo-note').textContent = list.length
+      ? '聚合历史用户的提交结果，在提交后展示群体选择占比'
+      : '没有选项是固定值的回传字段。模型每次给的选项不同，结果无法汇总';
+  }
+
+  const semPropDefs = {
+    variant: {
+      label: '视觉变体', desc: '视觉变体（AI 可在授权白名单内按语义选用）',
+      options: [
+        { val: 'primary', text: '主样式' }, { val: 'default', text: '默认描边' },
+        { val: 'dashed', text: '虚线描边' }, { val: 'danger', text: '危险警示' }
+      ]
+    },
+    color: {
+      label: '语义色', desc: '语义色（取自风格主题，按业务语义选用）', note: '取自风格主题',
+      options: [
+        { val: 'brand', text: '主色', dot: '#2563eb' }, { val: 'success', text: '成功', dot: '#16a34a' },
+        { val: 'warning', text: '警告', dot: '#d97706' }, { val: 'danger', text: '高危', dot: '#dc2626' },
+        { val: 'neutral', text: '中性', dot: '#334155' }
+      ]
+    },
+    size: {
+      label: '组件尺寸', desc: '组件尺寸（AI 按信息密度选用）',
+      options: [{ val: 'sm', text: '小 · sm' }, { val: 'md', text: '中 · md' }, { val: 'lg', text: '大 · lg' }]
+    },
+    shape: {
+      label: '按钮形状', desc: '按钮形状（默认 / 胶囊 / 方形）',
+      options: [{ val: 'default', text: '默认圆角' }, { val: 'round', text: '胶囊形' }, { val: 'square', text: '微方角' }]
+    },
+    icon: {
+      label: '语义图标', desc: '前置图标（AI 从授权图标白名单中选择）',
+      options: [
+        { val: 'none', text: '无图标' }, { val: 'check', text: '✓ 确认' },
+        { val: 'warn', text: '⚠ 警告' }, { val: 'download', text: '↓ 下载' }, { val: 'link', text: '↗ 跳转' }
+      ]
+    },
+    density: {
+      label: '信息密度', desc: '内部排布疏密程度',
+      options: [{ val: 'compact', text: '紧凑' }, { val: 'normal', text: '标准' }, { val: 'loose', text: '宽松' }]
+    },
+    width: {
+      label: '宽度模式', desc: '是否撑满容器宽度',
+      options: [{ val: 'auto', text: '自适应宽' }, { val: 'block', text: '撑满容器' }]
+    }
+  };
+
+  const tplSemanticKeys = {
+    button: ['variant', 'color', 'size', 'shape', 'icon', 'width'],
+    select: ['color', 'size', 'density', 'width'],
+    rate: ['color', 'size', 'width'],
+    input: ['color', 'size', 'width'],
+    card: ['color', 'density', 'variant', 'width']
+  };
+
+  function getActiveSemanticKeys() {
+    return tplSemanticKeys[state.tpl] || tplSemanticKeys.button;
+  }
+
+  // 外观参数最多能开到哪一档：语义色到限范围；布局类（宽度模式、内边距）只能固定值；其余可以到 AI 自由
+  const semCeil = { color: 'range', width: 'fixed', density: 'fixed' };
+  const semCeilOf = key => isFixedMode() ? 'fixed' : (semCeil[key] || 'free');
+  function semMode(key) {
+    const ceil = semCeilOf(key);
+    const m = state.aiStyleGrant[key].mode;
+    if (ceil === 'fixed') return 'fixed';
+    if (ceil === 'range' && m === 'free') return 'range';
+    return m;
+  }
+
+  function buildCustomChartHtml() {
+    if (state.pvState === 'fallback') {
+      return `<div style="font-size:12.5px;line-height:1.6;padding:8px 10px;border-left:3px solid #f59e0b;background:#fffbeb;border-radius:6px;color:#92400e;">
+        <b>[缺参降级]</b> 折线图缺少必填时序数据，已回退为文本摘要：周一 120 → 周日 248（+106%）。
+      </div>`;
+    }
+    if (state.pvState === 'loading') {
+      return `<div style="padding:18px 8px;display:flex;flex-direction:column;gap:10px;">
+        <div style="height:12px;width:45%;border-radius:6px;background:var(--line);"></div>
+        <div style="height:140px;width:100%;border-radius:8px;background:var(--soft);border:1px dashed var(--line2);display:grid;place-items:center;font-size:12px;color:var(--t3);">⏳ 正在流式接收时序数据…</div>
+      </div>`;
+    }
+    const smoothProp = state.customStyleProps.find(s => s.name === 'smooth');
+    const areaProp = state.customStyleProps.find(s => s.name === 'showArea');
+    const heightProp = state.customStyleProps.find(s => s.name === 'height');
+    const isSmooth = !smoothProp || !/^false/i.test(smoothProp.values.trim());
+    const showArea = !areaProp || !/^false/i.test(areaProp.values.trim());
+    const hVal = parseInt((heightProp?.values || '180').split(',')[0], 10) || 180;
+    const pts = [[20,128],[75,102],[130,114],[185,72],[240,56],[295,38],[350,24]];
+    const days = ['周一','周二','周三','周四','周五','周六','周日'];
+    const vals = [120, 152, 138, 194, 212, 231, 248];
+    const lineD = isSmooth
+      ? pts.reduce((acc, [x, y], i, arr) => {
+          if (i === 0) return `M${x},${y}`;
+          const [px, py] = arr[i - 1];
+          const cx = (px + x) / 2;
+          return `${acc} C${cx},${py} ${cx},${y} ${x},${y}`;
+        }, '')
+      : pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ');
+    const areaD = `${lineD} L350,150 L20,150 Z`;
+    const disabledOpacity = state.pvState === 'disabled' ? 'opacity:.5;pointer-events:none;' : '';
+
+    return `
+      <div style="${disabledOpacity}">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:11.5px;color:var(--t3);">
+          <span>近 7 天活跃趋势（单位：万）</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:8px;height:8px;border-radius:99px;background:var(--pv-accent);display:inline-block;"></i>本周期</span>
+        </div>
+        <svg viewBox="0 0 370 172" style="width:100%;height:${Math.min(260, Math.max(130, hVal))}px;display:block;overflow:visible;">
+          <defs>
+            <linearGradient id="lineAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--pv-accent)" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="var(--pv-accent)" stop-opacity="0.01"/>
+            </linearGradient>
+          </defs>
+          <g stroke="var(--line)" stroke-dasharray="3 3" stroke-width="1">
+            <line x1="20" y1="30" x2="350" y2="30"/><line x1="20" y1="70" x2="350" y2="70"/>
+            <line x1="20" y1="110" x2="350" y2="110"/><line x1="20" y1="150" x2="350" y2="150"/>
+          </g>
+          ${showArea ? `<path d="${areaD}" fill="url(#lineAreaGrad)"/>` : ''}
+          <path d="${lineD}" fill="none" stroke="var(--pv-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          ${pts.map(([x, y], i) => `
+            <g class="chart-pt" data-pt="${days[i]}:${vals[i]}" style="cursor:pointer;">
+              <circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="var(--pv-accent)" stroke-width="2"/>
+              <text x="${x}" y="166" text-anchor="middle" font-size="10" fill="var(--t3)">${days[i]}</text>
+            </g>
+          `).join('')}
+        </svg>
+      </div>
+    `;
+  }
+
+  function buildCustomHtmlByCss() {
+    const css = ($('c-css-editor')?.value || '');
+    const tpl = state.codeTpl;
+    if (tpl === 'steps' || /\.step-list|\.step-row|\.step-dot/.test(css)) {
+      return `
+        <div class="step-list">
+          <div class="step-row done"><span class="step-dot"></span><div><div class="step-title">提交退款申请</div><div class="step-desc">10:12 · 用户已确认订单 #OD20261208</div></div></div>
+          <div class="step-row running"><span class="step-dot"></span><div><div class="step-title">财务风控审核中</div><div class="step-desc">预计 2 分钟内自动完成校验</div></div></div>
+          <div class="step-row"><span class="step-dot"></span><div><div class="step-title">原路退回至支付账户</div><div class="step-desc">审核通过后即时到账</div></div></div>
+        </div>`;
+    }
+    if (tpl === 'kpi' || /\.kpi-grid|\.kpi-item/.test(css)) {
+      return `
+        <div class="kpi-grid">
+          <div class="kpi-item"><div class="kpi-label">今日活跃用户</div><div class="kpi-val">24.8 万</div><div class="kpi-delta up">↑ 12.4%</div></div>
+          <div class="kpi-item"><div class="kpi-label">转化率</div><div class="kpi-val">6.42%</div><div class="kpi-delta up">↑ 0.8%</div></div>
+          <div class="kpi-item"><div class="kpi-label">客单价</div><div class="kpi-val">¥ 318</div><div class="kpi-delta down">↓ 2.1%</div></div>
+        </div>`;
+    }
+    if (tpl === 'plan' || /\.plan-card/.test(css)) {
+      return `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="plan-card"><b style="font-size:13px;">基础版</b><div style="font-size:18px;font-weight:700;margin:6px 0;">¥19/月</div><div style="font-size:11.5px;color:var(--t3);">100GB 存储 · 基础支持</div></div>
+          <div class="plan-card recommended"><span class="plan-badge">推荐</span><b style="font-size:13px;">专业版</b><div style="font-size:18px;font-weight:700;margin:6px 0;">¥49/月</div><div style="font-size:11.5px;color:var(--t3);">1TB 存储 · 优先响应</div></div>
+        </div>`;
+    }
+    return buildCustomChartHtml();
+  }
+
+  // 预览里参数显示什么：固定值填什么显示什么；交给模型的参数显示默认值，没有就用示例内容
+  const pvFixed = name => { const f = state.fields.find(x => x.name.trim() === name); return !!f && effPerm(f) === 'fixed'; };
+  function pvVal(name, sample) {
+    const f = state.fields.find(x => x.name.trim() === name);
+    const d = String(f?.def ?? '').trim();
+    if (f && effPerm(f) === 'fixed') return d;
+    return d || sample;
+  }
+
+  function buildWidgetHtml(p) {
+    if (state.source === 'custom') return buildCustomHtmlByCss();
+    const variant = state.variant;
+    const size = state.size;
+    const radius = state.shape === 'round' ? '999px' : state.shape === 'square' ? '4px' : (state.styleMode === 'theme' ? '10px' : state.radius);
+    const isBlock = state.width === 'block';
+    const disabled = state.pvState === 'disabled' ? 'disabled' : '';
+    const loading = state.pvState === 'loading' ? '⏳ ' : '';
+    const iconMap = { none: '', check: '✓ ', warn: '⚠ ', download: '↓ ', link: '↗ ' };
+    const iconPrefix = state.tpl === 'button' ? (iconMap[state.icon] || '') : '';
+    const blank = t => `<span style="color:var(--t3);font-weight:400;">${t}</span>`;
+    // 「应用到预览」的模拟参数只覆盖交给模型的参数，固定值不受影响
+    const text = (name, sample) => (!pvFixed(name) && state.mockLabelOverride) || pvVal(name, sample);
+    const actionBtn = label => `<button type="button" class="demo-btn v-${variant} sz-${size} ${isBlock?'block':''}" ${state.tpl === 'button' ? `style="border-radius:${radius}"` : ''} data-fire="1" ${disabled}>${loading}${label}</button>`;
+    const heading = t => t ? `<div style="font-size:13px;font-weight:600;margin-bottom:6px;">${esc(t)}</div>` : '';
+
+    if (state.pvState === 'fallback') {
+      return `<div style="font-size:12.5px;line-height:1.6;padding:8px 10px;border-left:3px solid #f59e0b;background:#fffbeb;border-radius:6px;color:#92400e;">
+        <b>[缺参降级]</b> 必填参数未通过校验，已自动回退为纯文本展示。
+      </div>`;
+    }
+    if (state.tpl === 'button') return actionBtn(iconPrefix + (esc(text('label', p.actionLabel)) || '未填写按钮文案'));
+    if (state.tpl === 'select') {
+      const opts = pvFixed('options')
+        ? splitList(pvVal('options', ''))
+        : ['基础版 · 100GB · ¥19/月', '标准版 · 1TB · ¥49/月（推荐）', '企业版 · 10TB · ¥199/月'];
+      const cur = Math.min(state.selectedOpt, opts.length - 1);
+      return `${heading(text('title', ''))}
+        <div class="opt-list">${opts.length
+          ? opts.map((o, i) => `<div class="opt-item ${cur===i?'on':''}" data-opt="${i}"><span>${esc(o)}</span><span>${cur===i?'✓':''}</span></div>`).join('')
+          : blank('未填写选项')}</div>
+        ${actionBtn(esc(p.actionLabel))}`;
+    }
+    if (state.tpl === 'rate') {
+      const maxS = Math.min(10, Math.max(3, Number(pvVal('max', '5')) || 5));
+      const stars = Math.min(state.stars, maxS);
+      return `${heading(text('title', ''))}
+        <div class="stars-row">${Array.from({ length: maxS }, (_, i) => i + 1).map(n => `<button type="button" class="star-btn ${n<=stars?'on':''}" data-star="${n}">★</button>`).join('')}</div>
+        ${actionBtn(`${esc(p.actionLabel)}（${stars} 星）`)}`;
+    }
+    if (state.tpl === 'input') {
+      return `<input class="in" ${isFixedMode() ? '' : 'value="OD20261208"'} placeholder="${esc(pvVal('placeholder', ''))}" style="margin-bottom:10px;border-radius:${radius}" ${disabled}>
+        ${actionBtn(esc(p.actionLabel))}`;
+    }
+    return `<div style="font-weight:600;font-size:13.5px;margin-bottom:4px;">${esc(text('title', '智能交互组件库评审会')) || blank('未填写标题')}</div>
+      <div style="font-size:12px;color:var(--t3);margin-bottom:10px;">${esc(pvVal('summary', '明日 10:00 – 11:00 · 302 会议室'))}</div>
+      ${actionBtn(esc(p.actionLabel))}`;
+  }
+
+  function renderPreview() {
+    const p = presets[state.tpl];
+    const canvas = $('pv-canvas');
+    canvas.classList.toggle('dark', state.pvTheme === 'dark');
+    const semanticColorMap = {
+      brand: state.styleMode === 'theme' ? '#2563eb' : state.accent,
+      success: '#16a34a',
+      warning: '#d97706',
+      danger: '#dc2626',
+      neutral: '#334155'
+    };
+    const resolvedAccent = semanticColorMap[state.color] || semanticColorMap.brand;
+    canvas.style.setProperty('--pv-accent', resolvedAccent);
+    canvas.style.setProperty('--primary', resolvedAccent);
+    canvas.style.setProperty('--pv-radius', state.styleMode === 'theme' ? '10px' : state.radius);
+    canvas.style.setProperty('--radius', state.styleMode === 'theme' ? '10px' : state.radius);
+    const compName = $('f-name').value.trim() || p.name;
+    const surfBg = state.styleMode === 'theme' ? '' : (state.surface === 'soft' ? 'background:#f8fafc;' : state.surface === 'transparent' ? 'background:transparent;border-color:transparent;box-shadow:none;padding:4px 0;' : '');
+    const surfSh = state.styleMode === 'theme' ? '' : (state.shadow === 'none' ? 'box-shadow:none;' : state.shadow === 'md' ? 'box-shadow:0 8px 24px rgba(15,23,42,.1);' : '');
+    const textEll = state.styleMode !== 'theme' && state.overflow === 'ellipsis' ? 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' : '';
+
+    const padMap = { compact: 'padding:10px;', normal: '', loose: 'padding:20px;' };
+    const surfPad = padMap[state.density] || '';
+    // 群体决策回显只在「回写对话」下生效
+    const echoOn = state.actMode === 'reply' && !!$('d-echo-on')?.checked;
+    const echoStyle = $('d-echo-style')?.value || 'inline';
+    const echoField = esc($('d-echo-field')?.value || '');
+    const echoHtml = echoOn ? (
+      echoStyle === 'inline'
+        ? `<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--t3);">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>群体回显（${echoField}）</span><b style="color:var(--pv-accent)">68%</b></div>
+            <div style="height:6px;border-radius:99px;background:#e2e8f0;overflow:hidden;"><i style="display:block;width:68%;height:100%;background:var(--pv-accent);border-radius:99px;"></i></div>
+          </div>`
+        : `<div style="margin-top:10px;padding:7px 10px;border-radius:8px;background:var(--blue-w);color:var(--blue-a);font-size:11.5px;display:flex;justify-content:space-between;">
+            <span>已有 128 人提交 · ${echoField}</span><b>68% 选择此项</b>
+          </div>`
+    ) : '';
+
+    const srcBadge = state.source === 'custom' ? ' · 空白自定义' : '';
+    const uMsg = state.source === 'custom' ? '帮我看看近 7 天的活跃用户趋势' : p.userMsg;
+    const bMsg = state.source === 'custom' ? '已为您生成近 7 天趋势折线图（点击数据点可查看事件回传）：' : p.botMsg;
+    canvas.innerHTML = `
+      <div class="chat-user">${uMsg}</div>
+      <div class="chat-bot">
+        <div class="chat-bot-txt">${bMsg}</div>
+        <div class="demo-surface" style="${surfBg}${surfSh}${surfPad}">
+          <div style="font-size:11.5px;color:var(--t3);margin-bottom:8px;${textEll}">${esc(compName)}${srcBadge}</div>
+          ${buildWidgetHtml(p)}
+          ${echoHtml}
+        </div>
+      </div>
+    `;
+    canvas.querySelectorAll('[data-pt]').forEach(g => {
+      g.onclick = () => {
+        const [day, val] = g.dataset.pt.split(':');
+        $('pv-log').innerHTML = `事件回传：<code>onDataClick</code> → { date: "${day}", value: ${val} }`;
+      };
+    });
+    canvas.querySelectorAll('[data-opt]').forEach(el => { el.onclick = () => { state.selectedOpt = Number(el.dataset.opt); renderPreview(); }; });
+    canvas.querySelectorAll('[data-star]').forEach(el => { el.onclick = () => { state.stars = Number(el.dataset.star); renderPreview(); }; });
+    const fire = canvas.querySelector('[data-fire]');
+    if (fire) {
+      fire.onclick = () => {
+        const act = currentAction();
+        const guard = act && $('d-confirm').checked ? ' · 二次确认通过' : '';
+        const actLabel = { display: '纯展示', reply: '回写对话', api: '调用业务接口', navigate: '页面跳转' }[state.actMode] || state.actMode;
+        $('pv-log').innerHTML = `事件回传：<code>${state.actMode === 'reply' ? 'onSubmit' : 'onClick'}</code> → ${actLabel}${act ? ` (<code>${esc(act.id)}</code>)` : ''}${guard}`;
+      };
+    }
+    renderSchema();
+    renderChecks();
+  }
+
+  function renderTestChips() {
+    const p = presets[state.tpl];
+    $('test-chips').innerHTML = p.testQueries.map((item, i) => `
+      <button type="button" class="test-chip" data-tq="${i}">${item.hit ? '✓ ' : '✕ '}${item.q}</button>
+    `).join('');
+    $('test-chips').querySelectorAll('[data-tq]').forEach(btn => {
+      btn.onclick = () => {
+        const item = p.testQueries[Number(btn.dataset.tq)];
+        $('test-query').value = item.q;
+        runIntentTest(item.q, item);
+      };
+    });
+    $('test-query').value = p.testQueries[0].q;
+  }
+
+  function runIntentTest(q, presetItem) {
+    const p = presets[state.tpl];
+    const text = (q || '').trim();
+    if (!text) return;
+    const hit = presetItem ? presetItem.hit : !/政策|是什么|什么意思|介绍|对比/.test(text);
+    const reason = presetItem ? presetItem.reason : (hit ? '语义匹配「何时使用」规则，已生成对应调用参数' : '命中禁用边界，模型选择直接返回纯文本');
+
+    if (hit) {
+      let mockObj = p.mock;
+      try { mockObj = JSON.parse($('mock-json').value); } catch {}
+      $('test-result').innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="hit-badge ok">✓ 命中本组件</span>
+          <span class="xs muted">${esc($('test-model').textContent)} · 耗时 210ms</span>
+        </div>
+        <div style="color:var(--t2);">${reason}</div>
+        <pre class="schema-pre" style="max-height:110px;padding:8px 10px;">${esc(JSON.stringify({ component_id: $('f-id').value, props: isFixedMode() ? {} : mockObj }, null, 2))}</pre>
+      `;
+      $('pv-log').innerHTML = `测试通过：<code>${$('f-id').value}</code> 命中并生成参数`;
+    } else {
+      $('test-result').innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="hit-badge miss">✕ 未命中 · 退回纯文本</span>
+          <span class="xs muted">${esc($('test-model').textContent)} · 耗时 165ms</span>
+        </div>
+        <div style="color:var(--t2);">${reason}</div>
+      `;
+      $('pv-log').innerHTML = `测试完成：命中禁用边界，未触发组件`;
+    }
+  }
+
+  function getChecks() {
+    const fixed = isFixedMode();
+    const issues = [];
+    // 空白自定义 + 内容固化时不用参数表，固定值在固化数据 JSON 或代码里
+    if (!(fixed && state.source === 'custom')) issues.push(...fieldIssues());
+    if (!fixed && !state.fields.some(f => { const p = effPerm(f); return p === 'allow' || p === 'restrict'; })) issues.push('没有交给模型填的参数');
+    if (state.actMode !== 'display') {
+      if (!currentAction()) issues.push('未绑定动作');
+      else if (state.actMode === 'reply' && !$('d-reply-text').value.trim()) issues.push('缺回写文案');
+    }
+    const b = budgetInfo();
+    return [
+      { label: '步骤 1 · 基本信息（名称与标识）', ok: !!($('f-name').value.trim() && $('f-id').value.trim()) },
+      { label: '步骤 2 · AI 使用说明（Prompt）', ok: $('f-prompt').value.trim().length >= 16 },
+      { label: fixed ? '步骤 3 · 固定值与交互' : '步骤 3 · 参数档位与交互', ok: !issues.length, detail: issues.join('；') },
+      { label: state.source === 'custom' ? '步骤 4 · 代码与样式' : '步骤 4 · 样式', ok: true },
+      { label: '候选 token 预算', ok: !b.over, bad: '超出预算', detail: b.over ? `上线后约 ${fmtNum(b.total)} / ${fmtNum(b.budget)} tokens，超出 ${fmtNum(b.total - b.budget)}` : '' }
+    ];
+  }
+
+  function renderChecks() {
+    const checks = getChecks();
+    const pass = checks.filter(c => c.ok).length;
+    $('check-badge').textContent = `${pass}/${checks.length}`;
+    $('check-summary').textContent = pass === checks.length ? '全部通过' : `还差 ${checks.length - pass} 项`;
+    $('check-list').innerHTML = checks.map(c => `
+      <div class="check-row">
+        <span>${c.label}${!c.ok && c.detail ? `<small class="muted" style="display:block;margin-top:2px;">${esc(c.detail)}</small>` : ''}</span>
+        <span class="${c.ok ? 'check-ok' : 'check-warn'}" style="flex:none;margin-left:10px;">${c.ok ? '✓ 通过' : (c.bad || '待完善')}</span>
+      </div>
+    `).join('');
+  }
+
+  // 交给模型的参数定义：只有「AI 自由」「限范围」的参数进。内容固化时模型不传参，定义为空
+  function buildToolParams() {
+    const props = {}; const required = [];
+    if (isFixedMode()) return { type: 'object', properties: props, required };
+    state.fields.forEach(f => {
+      const n = f.name.trim(); const perm = effPerm(f);
+      if (!n || (perm !== 'allow' && perm !== 'restrict')) return;
+      props[n] = fieldSpec(f);
+      if (f.req) required.push(n);
+    });
+    if (state.source === 'custom') {
+      state.customStyleProps.forEach(sp => {
+        const n = sp.name.trim(); const mode = cstyleMode(sp);
+        if (!n || mode === 'fixed') return;
+        const isNum = sp.type === 'number';
+        const vals = splitList(sp.values);
+        const spec = { type: isNum ? 'number' : 'string' };
+        if (mode === 'range' && vals.length) spec.enum = isNum ? vals.map(Number).filter(v => !isNaN(v)) : vals;
+        spec.description = mode === 'range' ? '自定义样式参数（限范围）' : '自定义样式参数（AI 自由）';
+        props['style.' + n] = spec;
+      });
+    } else {
+      getActiveSemanticKeys().forEach(k => {
+        const cfg = state.aiStyleGrant[k];
+        const mode = semMode(k);
+        if (mode === 'range' && cfg.allowed.length) {
+          props[k] = { type: 'string', enum: cfg.allowed, default: state[k], description: semPropDefs[k].desc };
+        } else if (mode === 'free') {
+          props[k] = { type: 'string', enum: semPropDefs[k].options.map(o => o.val), default: state[k], description: cfg.tip || semPropDefs[k].desc };
+        }
+      });
+      const ac = state.tokenAuth.accent;
+      if (state.styleMode === 'custom' && ac.mode === 'range' && ac.allowed.length) {
+        props.accent = { type: 'string', enum: ac.allowed, default: state.accent, description: '主强调色（限定在色板内）' };
+      }
+    }
+    return { type: 'object', properties: props, required };
+  }
+
+  function renderSchema() {
+    const fixed = isFixedMode();
+    // 固定值不给模型，写进组件定义。空白自定义 + 内容固化时取固化数据 JSON
+    const fixedParams = {};
+    if (fixed && state.source === 'custom') {
+      try { Object.assign(fixedParams, JSON.parse($('c-fixed-json')?.value || '{}')); } catch {}
+    } else {
+      state.fields.forEach(f => { const n = f.name.trim(); if (n && effPerm(f) === 'fixed') fixedParams[n] = castVal(f.type, f.def); });
+    }
+    const runtimeParams = state.fields.filter(f => f.name.trim() && effPerm(f) === 'runtime').map(f => f.name.trim());
+    const act = currentAction();
+    const echoOn = state.actMode === 'reply' && !!$('d-echo-on')?.checked;
+    $('schema-output').textContent = JSON.stringify({
+      component_id: $('f-id').value.trim() || 'single_component',
+      version: 'v1',
+      mode: 'single',
+      ai_usage: state.aiMode,
+      source: state.source === 'builtin' ? `builtin:${state.builtinId || state.tpl}` : 'custom_code',
+      component_type: $('f-cat').value,
+      scope: state.scope,
+      ai_selectable: $('f-routing').checked,
+      name: $('f-name').value.trim(),
+      keywords: splitList($('f-tags').value),
+      prompt: $('f-prompt').value.trim(),
+      tool_parameters: buildToolParams(),
+      ...(fixed || Object.keys(fixedParams).length ? { fixed_params: fixedParams } : {}),
+      ...(runtimeParams.length ? { runtime_params: runtimeParams } : {}),
+      ...(state.actMode === 'reply' ? {
+        outputs: state.outputs.filter(o => o.name.trim()).map(o => ({
+          name: o.name.trim(), type: o.type, required: !!o.req,
+          ...(o.from ? { options_from: o.from === 'yesno' ? 'yes_no' : o.from.slice(6) } : {}),
+          description: o.desc || ''
+        }))
+      } : {}),
+      ...(echoOn ? {
+        echo: {
+          enabled: true,
+          field: $('d-echo-field')?.value || '',
+          display: $('d-echo-style')?.value || 'inline',
+          min_samples: Number($('d-echo-min')?.value || 10)
+        }
+      } : {}),
+      interaction: state.actMode === 'display' ? { mode: 'display' } : {
+        mode: state.actMode,
+        action: act ? act.id : '',
+        ...(state.actMode === 'reply' ? { reply_text: $('d-reply-text').value.trim() } : { target: act ? act.target : '' }),
+        require_confirm: $('d-confirm').checked,
+        lock_after_submit: $('d-lock').checked
+      },
+      runtime: { fallback: $('d-fallback').value }
+    }, null, 2);
+    renderBudget();
+  }
+
+  function switchStage(mode) {
+    state.stage = mode;
+    document.querySelectorAll('[data-stage]').forEach(b => {
+      const on = b.dataset.stage === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    $('stage-preview').hidden = mode !== 'preview';
+    $('stage-test').hidden = mode !== 'test';
+    $('stage-schema').hidden = mode !== 'schema';
+  }
+
+  function renderAll() {
+    $('src-builtin').classList.toggle('on', state.source === 'builtin');
+    $('src-custom').classList.toggle('on', state.source === 'custom');
+    $('field-tpl').hidden = state.source !== 'builtin';
+    document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('on', b.dataset.scope === state.scope));
+    const isCustomComp = state.source === 'custom';
+    const fixed = isFixedMode();
+    // 内容固化：基于内置时直接在参数表里填固定值；空白自定义时改填固化数据 JSON
+    $('data-dynamic-sec').hidden = fixed && isCustomComp;
+    $('data-custom-fixed-sec').hidden = !(fixed && isCustomComp);
+    $('pill-fill').hidden = fixed;
+    $('data-src-tag').textContent = isCustomComp ? '自定义参数 · CMP.params' : '来自内置组件';
+    $('data-src-hint').textContent = fixed
+      ? '内容固化：模型不传参，档位全部是固定值，值在表里直接填。'
+      : isCustomComp
+        ? '参数通过 CMP.params 传入代码。只有「AI 自由」「限范围」的参数进入给模型的参数定义。'
+        : '参数来自内置组件，不能增删，档位只能收紧。只有「AI 自由」「限范围」的参数进入给模型的参数定义。';
+    const isCustomStyle = state.styleMode === 'custom';
+    $('st-theme-view').hidden = isCustomStyle;
+    $('st-controls').hidden = !isCustomStyle;
+    document.querySelectorAll('[data-stmode]').forEach(b => b.classList.toggle('on', b.dataset.stmode === state.styleMode));
+    applyCustomCss();
+    $('f-code-html').value = state.codeFiles.html;
+    $('f-code').value = state.codeFiles.js;
+    $('html-lines').textContent = `${$('f-code-html').value.split('\n').length} 行`;
+    $('code-lines').textContent = `${$('f-code').value.split('\n').length} 行`;
+    updatePromptStats();
+    renderSemanticStyles();
+    renderCustomStyleProps();
+    renderTokenAuth();
+    renderStepper();
+    renderFieldsTable();
+    renderOutputsTable();
+    renderPreview();
+  }
+
+  // ===== 事件绑定 =====
+  $('src-builtin').onclick = () => {
+    if (state.source !== 'builtin') {
+      state.source = 'builtin';
+      populateBuiltinOptions($('f-cat').value, state.builtinId);
+      resetParamsFromPreset(state.tpl);   // 回到基于内置：参数重新取内置组件的定义
+    }
+    renderAll();
+  };
+  $('src-custom').onclick = () => { state.source = 'custom'; renderAll(); };
+  document.querySelectorAll('[data-scope]').forEach(btn => {
+    btn.onclick = () => {
+      state.scope = btn.dataset.scope;
+      document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('on', b === btn));
+      renderSchema();
+    };
+  });
+  $('f-cat').onchange = e => {
+    const cat = e.target.value;
+    populateBuiltinOptions(cat);
+    if (state.source === 'builtin') loadPreset(state.tpl, true);
+    renderAll();
+  };
+  $('f-tpl').onchange = e => {
+    const list = builtinByType[$('f-cat').value] || [];
+    const chosen = list.find(i => i.id === e.target.value) || list[0];
+    if (chosen) {
+      state.builtinId = chosen.id;
+      state.tpl = chosen.preset;
+      loadPreset(state.tpl, true);
+      renderAll();
+    }
+  };
+  document.querySelectorAll('[data-stage]').forEach(btn => { btn.onclick = () => switchStage(btn.dataset.stage); });
+  document.querySelectorAll('[data-stmode]').forEach(btn => {
+    btn.onclick = () => { state.styleMode = btn.dataset.stmode; renderAll(); };
+  });
+  $('btn-to-custom').onclick = () => { state.styleMode = 'custom'; renderAll(); };
+  let liveStyleEl = document.getElementById('custom-css-live');
+  if (!liveStyleEl) {
+    liveStyleEl = document.createElement('style');
+    liveStyleEl.id = 'custom-css-live';
+    document.head.appendChild(liveStyleEl);
+  }
+  function scopeCss(raw) {
+    if (!raw) return '';
+    return raw.replace(/(^|\})\s*([^{}@]+)\{/g, (_, br, sel) => {
+      const scoped = sel.split(',').map(s => '#pv-canvas ' + s.trim()).join(', ');
+      return `${br}\n${scoped} {`;
+    });
+  }
+
+  function applyCustomCss() {
+    // 自定义 CSS 只在空白自定义里开放；基于内置的组件用档位和主题控制样式
+    const raw = state.source === 'custom' ? ($('c-css-editor')?.value || '').trim() : '';
+    liveStyleEl.textContent = scopeCss(raw);
+  }
+
+  // 样式参数的档位：内容固化时都是固定值；颜色最多到限范围
+  const cstyleMode = sp => isFixedMode() ? 'fixed' : (sp.type === 'color' && sp.mode === 'free' ? 'range' : sp.mode);
+
+  function renderCustomStyleProps() {
+    const tbody = $('tbl-cstyles')?.querySelector('tbody');
+    if (!tbody) return;
+    const fixedAll = isFixedMode();
+    tbody.innerHTML = state.customStyleProps.map((sp, idx) => {
+      const mode = cstyleMode(sp);
+      return `
+      <tr>
+        <td><input class="in mono" data-ci="${idx}" data-ck="name" value="${esc(sp.name)}"></td>
+        <td><select class="in mono" data-ci="${idx}" data-ck="type">${['enum','color','number','string'].map(t => `<option value="${t}" ${sp.type===t?'selected':''}>${t}</option>`).join('')}</select></td>
+        <td><select class="in" data-ci="${idx}" data-ck="mode" aria-label="档位" ${fixedAll ? 'disabled title="内容固化时参数都是固定值"' : ''}>
+          <option value="fixed" ${mode==='fixed'?'selected':''}>固定值</option>
+          <option value="range" ${mode==='range'?'selected':''}>限范围</option>
+          <option value="free" ${mode==='free'?'selected':''} ${sp.type === 'color' ? 'disabled' : ''}>AI 自由</option>
+        </select></td>
+        <td><input class="in mono" data-ci="${idx}" data-ck="values" value="${esc(sp.values)}" placeholder="如：true, false"></td>
+        <td><button type="button" class="btn g s" data-cdel="${idx}" title="删除">✕</button></td>
+      </tr>`;
+    }).join('');
+    tbody.querySelectorAll('[data-ci]').forEach(el => {
+      const onEdit = () => {
+        const sp = state.customStyleProps[Number(el.dataset.ci)];
+        if (!sp) return;
+        sp[el.dataset.ck] = el.value;
+        if (el.dataset.ck === 'type') {
+          if (sp.type === 'color' && sp.mode === 'free') sp.mode = 'range';
+          renderCustomStyleProps();
+        }
+        renderPreview();
+      };
+      if (el.tagName === 'SELECT') el.onchange = onEdit;
+      else el.oninput = el.onchange = onEdit;
+    });
+    tbody.querySelectorAll('[data-cdel]').forEach(btn => {
+      btn.onclick = () => { state.customStyleProps.splice(Number(btn.dataset.cdel), 1); renderCustomStyleProps(); renderPreview(); };
+    });
+  }
+
+  $('btn-add-cstyle').onclick = () => {
+    state.customStyleProps.push({ name: 'density', type: 'enum', mode: 'range', values: 'compact, normal' });
+    renderCustomStyleProps(); renderPreview();
+  };
+  $('c-css-editor').oninput = () => { applyCustomCss(); renderPreview(); };
+  $('btn-c-sample').onclick = () => {
+    $('c-css-editor').value = `.demo-surface {\n  background: linear-gradient(180deg, #ffffff, #f8fafc);\n  border: 1px solid var(--line);\n  border-radius: 14px;\n  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);\n}`;
+    applyCustomCss();
+  };
+  $('btn-c-clear').onclick = () => { $('c-css-editor').value = ''; applyCustomCss(); };
+  function switchCodeFile(file) {
+    state.codeTab = file;
+    document.querySelectorAll('#code-file-tabs [data-cfile]').forEach(b => {
+      const on = b.dataset.cfile === file;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    $('cfile-js').hidden = file !== 'js';
+    $('cfile-css').hidden = file !== 'css';
+    $('cfile-html').hidden = file !== 'html';
+  }
+  document.querySelectorAll('#code-file-tabs [data-cfile]').forEach(btn => {
+    btn.onclick = () => switchCodeFile(btn.dataset.cfile);
+  });
+
+  let activeConsoleTheme = {
+    name: '商务克制（配置端默认）',
+    tokens: {
+      primary: '#1A5FA8', primary_weak: '#E8F0F9', surface: '#FFFFFF',
+      border: '#DCE3EB', text: '#16202E', text_3: '#667284',
+      chart_1: '#1A5FA8', chart_2: '#2E9E8F', radius: 10
+    }
+  };
+
+  function renderThemeTokens() {
+    const t = activeConsoleTheme.tokens || {};
+    const nameEl = $('c-theme-name');
+    if (nameEl) nameEl.textContent = `已识别：${activeConsoleTheme.name}`;
+    const items = [
+      { tok: '--primary', label: '主色', color: t.primary || '#2563eb' },
+      { tok: '--primary-weak', label: '主色浅底', color: t.primary_weak || '#eef2fd' },
+      { tok: '--surface', label: '卡片底', color: t.surface || '#ffffff' },
+      { tok: '--border', label: '边框', color: t.border || '#dce3eb' },
+      { tok: '--text', label: '主文字', color: t.text || '#16202e' },
+      { tok: '--text-3', label: '辅助字', color: t.text_3 || '#667284' },
+      { tok: '--chart-1', label: '图表1', color: t.chart_1 || '#1a5fa8' },
+      { tok: '--chart-2', label: '图表2', color: t.chart_2 || '#2e9e8f' },
+      { tok: '--radius', label: `圆角 ${t.radius ?? 10}px` }
+    ];
+    const box = $('c-token-chips');
+    if (!box) return;
+    box.innerHTML = items.map(it => `
+      <button type="button" class="token-chip" data-tok="var(${it.tok})">
+        ${it.color ? `<i style="background:${it.color}"></i>` : ''}var(${it.tok}) ${it.label}
+      </button>
+    `).join('');
+    box.querySelectorAll('.token-chip').forEach(chip => {
+      chip.onclick = () => {
+        switchCodeFile('css');
+        const ta = $('c-css-editor');
+        const tok = chip.dataset.tok;
+        const start = ta.selectionStart ?? ta.value.length;
+        const end = ta.selectionEnd ?? ta.value.length;
+        ta.value = ta.value.slice(0, start) + tok + ta.value.slice(end);
+        ta.focus();
+        ta.setSelectionRange(start + tok.length, start + tok.length);
+        applyCustomCss();
+        renderPreview();
+      };
+    });
+    const canvas = $('pv-canvas');
+    if (canvas) {
+      canvas.style.setProperty('--surface', t.surface || '#ffffff');
+      canvas.style.setProperty('--border', t.border || '#dce3eb');
+      canvas.style.setProperty('--text', t.text || '#16202e');
+      canvas.style.setProperty('--text-3', t.text_3 || '#667284');
+      canvas.style.setProperty('--chart-1', t.chart_1 || '#1a5fa8');
+      canvas.style.setProperty('--chart-2', t.chart_2 || '#2e9e8f');
+      canvas.style.setProperty('--primary-weak', t.primary_weak || '#eef2fd');
+    }
+  }
+
+  renderThemeTokens();
+
+  $('btn-reset-style').onclick = () => {
+    state.styleMode = 'theme';
+    renderAll();
+  };
+
+  $('st-color-custom').oninput = e => {
+    state.accent = e.target.value;
+    $('st-color-hex').textContent = state.accent;
+    renderTokenAuth();
+    renderPreview();
+  };
+  function renderSemanticStyles() {
+    const keys = getActiveSemanticKeys();
+    const listEl = $('sem-style-list');
+    const tagEl = $('sem-comp-tag');
+    const fixedAll = isFixedMode();
+    if (tagEl) tagEl.textContent = state.source === 'custom' ? '自定义组件' : (state.builtinId || state.tpl).toUpperCase();
+    const hintEl = $('sem-style-hint');
+    if (hintEl) hintEl.textContent = fixedAll
+      ? '内容固化时模型不传参，外观参数全部用这里选定的固定值。'
+      : '外观参数各自定档位：固定值不交给模型；限范围时点选允许模型用的选项；AI 自由时模型在全部选项里选。语义色最多到限范围，布局类只能是固定值。';
+    if (!listEl) return;
+
+    listEl.innerHTML = keys.map(key => {
+      const def = semPropDefs[key];
+      const cfg = state.aiStyleGrant[key];
+      const mode = semMode(key);
+      const ceil = semCeilOf(key);
+      const pillsHtml = def.options.map(opt => {
+        const isAllowed = mode === 'range' && cfg.allowed.includes(opt.val);
+        const isOn = mode !== 'range' && state[key] === opt.val;
+        const dot = opt.dot ? `<i class="pill-dot" style="background:${opt.dot}"></i>` : '';
+        return `<button type="button" class="st-pill ${isAllowed ? 'ai-allowed' : ''} ${isOn ? 'on' : ''}" data-semkey="${key}" data-val="${opt.val}">${dot}${opt.text}</button>`;
+      }).join('');
+      const freeBar = mode === 'free'
+        ? `<div class="ai-free-bar"><span>AI 填写提示：</span><input class="in" data-semtip="${key}" value="${esc(cfg.tip || '')}"></div>`
+        : '';
+      // 只能是固定值的不放档位切换，写明原因
+      const seg = ceil === 'fixed'
+        ? `<span class="tag">${fixedAll ? '内容固化 · 固定值' : '布局类 · 固定值'}</span>`
+        : `<div class="ai-mode-seg" data-semmode="${key}">
+              <button type="button" class="${mode==='fixed'?'on':''}" data-am="fixed">固定值</button>
+              <button type="button" class="${mode==='range'?'on':''}" data-am="range">限范围</button>
+              ${ceil === 'free' ? `<button type="button" class="${mode==='free'?'on':''}" data-am="free">AI 自由</button>` : ''}
+            </div>`;
+      return `
+        <div class="st-row">
+          <div class="st-row-head">
+            <label>${def.label} <code class="xs muted">${key}</code>${def.note ? ` <span class="xs muted" style="font-weight:400;">· ${def.note}</span>` : ''} ${mode === 'range' ? `<span class="tag blue" style="margin-left:4px;font-weight:500;">限 ${cfg.allowed.length} 项</span>` : mode === 'free' ? `<span class="tag" style="margin-left:4px;background:#ecfdf3;color:#027a48;font-weight:500;">AI 自由</span>` : ''}</label>
+            ${seg}
+          </div>
+          <div class="st-pills">${pillsHtml}</div>
+          ${freeBar}
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-semmode]').forEach(seg => {
+      const key = seg.dataset.semmode;
+      seg.querySelectorAll('[data-am]').forEach(btn => {
+        btn.onclick = () => {
+          const cfg = state.aiStyleGrant[key];
+          cfg.mode = btn.dataset.am;
+          if (cfg.mode === 'range' && !cfg.allowed.includes(state[key])) cfg.allowed.unshift(state[key]);
+          renderSemanticStyles();
+          renderPreview();
+        };
+      });
+    });
+
+    listEl.querySelectorAll('[data-semtip]').forEach(inp => {
+      inp.oninput = () => { state.aiStyleGrant[inp.dataset.semtip].tip = inp.value; renderSchema(); };
+    });
+
+    listEl.querySelectorAll('[data-semkey]').forEach(pill => {
+      pill.onclick = () => {
+        const key = pill.dataset.semkey;
+        const val = pill.dataset.val;
+        const cfg = state.aiStyleGrant[key];
+        if (semMode(key) === 'range') {
+          const idx = cfg.allowed.indexOf(val);
+          if (idx >= 0) {
+            if (cfg.allowed.length > 1) cfg.allowed.splice(idx, 1);
+          } else {
+            cfg.allowed.push(val);
+          }
+          state[key] = cfg.allowed.includes(val) ? val : cfg.allowed[0];
+        } else {
+          state[key] = val;
+        }
+        renderSemanticStyles();
+        renderPreview();
+      };
+    });
+  }
+
+  // 主强调色：固定覆盖，或限定在色板里。内容固化时只有固定值
+  const accentMode = () => isFixedMode() ? 'fixed' : state.tokenAuth.accent.mode;
+  function renderTokenAuth() {
+    const ac = state.tokenAuth.accent;
+    const mode = accentMode();
+    const seg = document.querySelector('[data-tokenmode="accent"]');
+    seg.hidden = isFixedMode();
+    seg.querySelectorAll('[data-am]').forEach(b => b.classList.toggle('on', b.dataset.am === mode));
+    $('accent-swatches').querySelectorAll('.swatch').forEach(sw => {
+      const c = sw.dataset.color;
+      sw.classList.toggle('ai-pick', mode === 'range' && ac.allowed.includes(c));
+      sw.classList.toggle('on', mode !== 'range' && state.accent === c);
+    });
+    // 限范围时只能在色板里点选，不开放任意色值
+    $('st-color-custom').hidden = mode === 'range';
+  }
+
+  document.querySelectorAll('[data-tokenmode]').forEach(seg => {
+    const key = seg.dataset.tokenmode;
+    seg.querySelectorAll('[data-am]').forEach(btn => {
+      btn.onclick = () => {
+        const cfg = state.tokenAuth[key];
+        cfg.mode = btn.dataset.am;
+        if (cfg.mode === 'range' && !cfg.allowed.includes(state.accent)) {
+          state.accent = cfg.allowed[0];
+          $('st-color-hex').textContent = state.accent;
+          $('st-color-custom').value = state.accent;
+        }
+        renderTokenAuth();
+        renderPreview();
+      };
+    });
+  });
+
+  document.querySelectorAll('#accent-swatches .swatch').forEach(sw => {
+    sw.onclick = () => {
+      const c = sw.dataset.color;
+      const ac = state.tokenAuth.accent;
+      if (accentMode() === 'range') {
+        const idx = ac.allowed.indexOf(c);
+        if (idx >= 0) { if (ac.allowed.length > 1) ac.allowed.splice(idx, 1); }
+        else ac.allowed.push(c);
+        state.accent = ac.allowed.includes(c) ? c : ac.allowed[0];
+      } else {
+        state.accent = c;
+      }
+      $('st-color-hex').textContent = state.accent;
+      $('st-color-custom').value = state.accent;
+      renderTokenAuth();
+      renderPreview();
+    };
+  });
+
+  document.querySelectorAll('[data-stgroup]').forEach(group => {
+    const key = group.dataset.stgroup;
+    group.querySelectorAll('.st-pill').forEach(pill => {
+      pill.onclick = () => {
+        group.querySelectorAll('.st-pill').forEach(p => p.classList.remove('on'));
+        pill.classList.add('on');
+        state[key] = pill.dataset.val;
+        if (key === 'radius') {
+          $('st-radius-val').textContent = state.radius === '999px' ? '胶囊' : state.radius;
+          if (state.radius !== '999px') $('st-radius-range').value = parseInt(state.radius, 10) || 0;
+        }
+        renderPreview();
+      };
+    });
+  });
+  $('st-radius-range').oninput = e => {
+    state.radius = e.target.value + 'px';
+    $('st-radius-val').textContent = state.radius;
+    document.querySelectorAll('[data-stgroup="radius"] .st-pill').forEach(p => p.classList.toggle('on', p.dataset.val === state.radius));
+    renderPreview();
+  };
+  $('c-fixed-json').oninput = renderSchema;
+  $('btn-clear-cfx').onclick = () => { $('c-fixed-json').value = ''; renderSchema(); };
+
+  document.querySelectorAll('[data-aimode]').forEach(btn => {
+    btn.onclick = () => {
+      state.aiMode = btn.dataset.aimode;
+      document.querySelectorAll('[data-aimode]').forEach(b => {
+        const on = b.dataset.aimode === state.aiMode;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-checked', String(on));
+      });
+      renderAll();
+    };
+  });
+
+  // ===== 动作：只能从授权动作清单里选，按「用户操作后做什么」的类型过滤 =====
+  // changed = 选中的动作变了：回写文案和二次确认跟着动作的设置重置
+  function syncAction(changed) {
+    const act = currentAction();
+    const type = actionsApi ? actionsApi.typeOf(state.actMode) : null;
+    const info = !act ? ''
+      : state.actMode === 'reply' ? esc(act.note || '')
+      : `${esc(type.targetLabel)} <code>${esc(act.target)}</code>${act.note ? ` · ${esc(act.note)}` : ''}`;
+    $('d-target-info').innerHTML = info;
+    $('d-target-info').hidden = !info;
+    if (changed) $('d-reply-text').value = act && act.type === 'reply' ? act.target : '';
+    const cf = $('d-confirm');
+    if (changed) cf.checked = !!(act && act.confirm);
+    // 动作本身要求二次确认时，这里只能开着
+    const forced = !!(act && act.confirm);
+    if (forced) cf.checked = true;
+    cf.disabled = !act || forced;
+    cf.parentElement.style.cursor = cf.disabled ? 'not-allowed' : 'pointer';
+    $('d-confirm-note').textContent = forced
+      ? `「${act.name}」要求二次确认，这里不能关闭`
+      : '退款、删除等不可逆操作触发前弹窗确认';
+  }
+  function renderActionSelect(preferId) {
+    const sel = $('d-target');
+    const before = sel.value;
+    const items = state.actMode === 'display' ? [] : listActions(state.actMode);
+    const want = preferId !== undefined ? preferId : before;
+    sel.innerHTML = items.length
+      ? `<option value="">请选择动作</option><optgroup label="${esc(actionsApi.typeLabel(state.actMode))}">${items.map(a => `<option value="${esc(a.id)}">${esc(a.name)}（${esc(a.id)}）</option>`).join('')}</optgroup>`
+      : '<option value="">还没有登记这类动作</option>';
+    sel.value = items.some(a => a.id === want) ? want : '';
+    sel.disabled = !items.length;
+    syncAction(preferId !== undefined || sel.value !== before);
+  }
+  function renderActMode(preferId) {
+    document.querySelectorAll('[data-actmode]').forEach(b => b.classList.toggle('on', b.dataset.actmode === state.actMode));
+    $('act-target-wrap').hidden = state.actMode === 'display';
+    $('d-reply-field').hidden = state.actMode !== 'reply';
+    $('act-outputs-wrap').hidden = state.actMode !== 'reply';
+    renderActionSelect(preferId);
+  }
+  document.querySelectorAll('[data-actmode]').forEach(btn => {
+    btn.onclick = () => {
+      if (state.actMode === btn.dataset.actmode) return;
+      state.actMode = btn.dataset.actmode;
+      renderActMode('');
+      renderPreview();
+    };
+  });
+  $('d-target').onchange = () => { syncAction(true); renderPreview(); };
+  // 在另一个标签页登记完动作回来，下拉和预算跟着更新
+  const refreshShared = () => { renderActionSelect(); renderPreview(); };
+  window.addEventListener('focus', refreshShared);
+  window.addEventListener('storage', refreshShared);
+
+  ['f-name','f-id','f-tags','f-routing','d-reply-text','d-confirm','d-lock','d-fallback'].forEach(id => {
+    $(id).oninput = $(id).onchange = renderPreview;
+  });
+
+  // 「JSON」视图：全部参数的完整定义，带档位、默认值和固定值
+  function buildFullDataSchema() {
+    const properties = {};
+    const required = [];
+    state.fields.forEach(f => {
+      const n = f.name.trim();
+      if (!n) return;
+      const perm = effPerm(f);
+      properties[n] = { ...fieldSpec(f, true), 'x-ai-access': perm };
+      if (f.req && (perm === 'allow' || perm === 'restrict')) required.push(n);
+    });
+    return {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      properties,
+      required
+    };
+  }
+
+  document.querySelectorAll('[data-datamode]').forEach(btn => {
+    btn.onclick = () => { state.dataMode = btn.dataset.datamode; renderFieldsTable(); };
+  });
+  $('d-echo-on').onchange = () => {
+    $('d-echo-cfg').hidden = !$('d-echo-on').checked;
+    renderPreview();
+  };
+  ['d-echo-field', 'd-echo-style', 'd-echo-min'].forEach(id => { $(id).onchange = $(id).oninput = renderPreview; });
+  $('btn-add-out').onclick = () => {
+    state.outputs.push({ name: 'result', type: 'string', req: false, from: '', desc: '新增回传字段' });
+    renderOutputsTable(); renderSchema();
+  };
+  const codeTemplates = {
+    chart: {
+      js: `const { title, xAxis, series } = CMP.params;\nconst { smooth = true, showArea = true, height = 180 } = CMP.style || {};\nconst root = document.getElementById('root');\nrenderLineChart(root, { title, xAxis, series, smooth, showArea, height });\nroot.onclick = (e) => CMP.action('onDataClick', { point: e.target.dataset.pt });\nCMP.resize();`,
+      html: `<div id="root" class="line-chart-root"></div>`,
+      css: `.demo-surface {\n  border: 1px solid var(--line);\n  border-radius: var(--pv-radius);\n}`
+    },
+    steps: {
+      js: `const { steps = [] } = CMP.params;\nconst root = document.getElementById('root');\nroot.innerHTML = steps.map(s => \`<div class="step-row \${s.status}"><span class="step-dot"></span><div><div class="step-title">\${s.title}</div><div class="step-desc">\${s.desc}</div></div></div>\`).join('');\nCMP.resize();`,
+      html: `<div id="root" class="step-list"></div>`,
+      css: `.step-list { display: flex; flex-direction: column; gap: 12px; }\n.step-row { display: flex; align-items: flex-start; gap: 10px; }\n.step-dot { width: 10px; height: 10px; margin-top: 5px; border-radius: 99px; background: var(--line); flex: none; }\n.step-row.done .step-dot { background: #16a34a; }\n.step-row.running .step-dot { background: var(--primary); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18); }\n.step-title { font-size: 13px; font-weight: 600; color: var(--t1); }\n.step-desc { font-size: 12px; color: var(--t3); margin-top: 2px; }`
+    },
+    kpi: {
+      js: `const { metrics = [] } = CMP.params;\nconst root = document.getElementById('root');\nroot.innerHTML = metrics.map(m => \`<div class="kpi-item"><div class="kpi-label">\${m.label}</div><div class="kpi-val">\${m.value}</div><div class="kpi-delta \${m.trend}">\${m.delta}</div></div>\`).join('');\nCMP.resize();`,
+      html: `<div id="root" class="kpi-grid"></div>`,
+      css: `.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }\n.kpi-item { padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius, 10px); }\n.kpi-label { font-size: 12px; color: var(--t3); }\n.kpi-val { margin-top: 4px; font-size: 20px; font-weight: 700; color: var(--t1); }\n.kpi-delta.up { color: #16a34a; font-size: 12px; }\n.kpi-delta.down { color: #dc2626; font-size: 12px; }`
+    },
+    plan: {
+      js: `const { plans = [] } = CMP.params;\nconst root = document.getElementById('root');\nroot.onclick = (e) => { const card = e.target.closest('.plan-card'); if (card) CMP.submit({ plan: card.dataset.id }); };\nCMP.resize();`,
+      html: `<div id="root" class="plan-grid"></div>`,
+      css: `.plan-card { position: relative; padding: 14px; background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius, 12px); cursor: pointer; }\n.plan-card.recommended { border-color: var(--primary); box-shadow: 0 6px 20px rgba(37, 99, 235, 0.12); }\n.plan-badge { position: absolute; top: -10px; right: 10px; padding: 2px 8px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 600; }`
+    }
+  };
+
+  function validateCode() {
+    const status = $('code-check-status');
+    $('html-lines').textContent = `${$('f-code-html').value.split('\n').length} 行`;
+    $('code-lines').textContent = `${$('f-code').value.split('\n').length} 行`;
+    try {
+      new Function('CMP', 'renderLineChart', $('f-code').value);
+      status.style.color = '#027a48';
+      status.textContent = '✓ 语法正常';
+      return true;
+    } catch (err) {
+      status.style.color = '#dc2626';
+      status.textContent = `✕ JS 语法错误：${err.message}`;
+      return false;
+    }
+  }
+
+  $('f-code-html').oninput = () => { state.codeFiles.html = $('f-code-html').value; validateCode(); };
+  $('f-code').oninput = () => { state.codeFiles.js = $('f-code').value; validateCode(); };
+  $('btn-run-code').onclick = () => {
+    if (validateCode()) {
+      applyCustomCss();
+      renderPreview();
+      $('pv-log').innerHTML = `代码运行成功：<code>index.html + index.js</code> 已刷新右侧预览`;
+    }
+  };
+  document.querySelectorAll('#cmp-api-pills [data-cmp]').forEach(btn => {
+    btn.onclick = () => {
+      const ta = $('f-code');
+      const snippet = btn.dataset.cmp;
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+      ta.focus();
+      ta.setSelectionRange(start + snippet.length, start + snippet.length);
+      state.codeFiles.js = ta.value;
+      validateCode();
+    };
+  });
+  $('f-prompt').oninput = () => { updatePromptStats(); renderPreview(); };
+  document.querySelectorAll('.prompt-pill').forEach(btn => {
+    btn.onclick = () => {
+      const ta = $('f-prompt');
+      const snippet = btn.dataset.ins.replace(/\\n/g, '\n');
+      ta.value = (ta.value.trimEnd() ? ta.value.trimEnd() + '\n\n' : '') + snippet;
+      ta.focus();
+      updatePromptStats();
+      renderPreview();
+    };
+  });
+  $('btn-add-field').onclick = () => { state.fields.push({ name: 'customField', type: 'string', req: false, perm: 'allow', def: '', vals: '', min: '', max: '', desc: '新增参数' }); renderFieldsTable(); renderOutputsTable(); renderPreview(); };
+
+  $('btn-run-test').onclick = () => runIntentTest($('test-query').value);
+  $('test-query').onkeydown = e => { if (e.key === 'Enter') runIntentTest($('test-query').value); };
+  $('btn-apply-mock').onclick = () => {
+    try {
+      const parsed = JSON.parse($('mock-json').value);
+      state.mockLabelOverride = parsed.label || parsed.title || '';
+      switchStage('preview');
+      renderPreview();
+      $('pv-log').innerHTML = `Mock 参数已应用到预览：<code>${JSON.stringify(parsed)}</code>`;
+    } catch { $('pv-log').textContent = 'Mock JSON 格式有误，请检查。'; }
+  };
+
+  document.querySelectorAll('[data-state]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-state]').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on'); state.pvState = btn.dataset.state; renderPreview();
+    };
+  });
+  document.querySelectorAll('[data-theme]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-theme]').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on'); state.pvTheme = btn.dataset.theme; renderPreview();
+    };
+  });
+  $('btn-clear-log').onclick = () => { $('pv-log').textContent = '事件回传：等待点击预览组件…'; };
+  $('btn-copy-schema').onclick = async () => {
+    try { await navigator.clipboard.writeText($('schema-output').textContent); $('btn-copy-schema').textContent = '已复制'; setTimeout(() => $('btn-copy-schema').textContent = '复制 JSON', 1200); } catch {}
+  };
+
+  $('btn-prev').onclick = () => {
+    const steps = getSteps(), i = steps.findIndex(s => s.id === state.step);
+    if (i > 0) { state.step = steps[i - 1].id; renderAll(); }
+  };
+  $('btn-next').onclick = () => {
+    const steps = getSteps(), i = steps.findIndex(s => s.id === state.step);
+    if (i < steps.length - 1) { state.step = steps[i + 1].id; renderAll(); }
+  };
+  $('btn-save-draft').onclick = () => {
+    $('pv-log').innerHTML = `<b>✓ 已保存草稿「${esc($('f-name').value || '新组件')}」，可在组件库的草稿箱继续编辑</b>`;
+  };
+  // 检查没过、或超出当前产品的 token 预算时不能上线
+  $('btn-publish').onclick = () => {
+    const failed = getChecks().filter(c => !c.ok);
+    if (failed.length) {
+      switchStage('test');
+      $('pv-log').innerHTML = `<b>还有 ${failed.length} 项检查没通过，补全后再上线</b>`;
+      return;
+    }
+    $('pv-log').innerHTML = `<b>✓ 已创建单组件「${esc($('f-name').value || '新组件')}」并上线，版本 v1</b>`;
+  };
+
+  const initTpl = new URLSearchParams(location.search).get('tpl');
+  loadPreset(initTpl && presets[initTpl] ? initTpl : 'button');
+  renderAll();
+})();
+</script>
+</body>
+</html>

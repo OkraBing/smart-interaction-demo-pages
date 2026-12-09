@@ -1,0 +1,1882 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>操作按钮 · 组件配置</title>
+<link rel="icon" href="../../app/img/favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#192237;--muted:#58647b;--line:#e0e5ee;--soft:#f5f7fb;--accent:#4546c8;--tint:#f0efff;--button:#4546c8;--radius:8px}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:white;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}button{background:white;border:1px solid var(--line);border-radius:8px;padding:7px 13px;font-weight:600;white-space:nowrap}button:hover{background:var(--soft)}button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}h1{font-size:19px}h2{font-size:24px;letter-spacing:-.025em}h3{font-size:15px}small,.muted{color:var(--muted)}small{font-size:12px}code,pre{font:12px/1.55 ui-monospace,SFMono-Regular,monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.row{display:flex;align-items:center;gap:10px}.spread{justify-content:space-between}.wrap{flex-wrap:wrap}.primary{background:var(--accent);border-color:var(--accent);color:white}.primary:hover{background:#3738ad}.chip{padding:2px 7px;border-radius:5px;background:#eef1f6;color:#4a5570;white-space:nowrap;font-size:11px}.ai{background:#efeeff;color:#4941a3}.platform{background:#eef1f6;color:#42506b}.system{background:#e9f3fc;color:#225e8c}.data{background:#e6f6f0;color:#166953}.good{color:#216959}.ghost{border:0;background:transparent;padding:6px 9px;color:var(--muted)}[hidden]{display:none!important}
+.top{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1px solid var(--line);gap:12px}.identity{gap:13px}.brand,.avatar{display:grid;place-items:center;color:var(--accent);background:var(--tint);border:1px solid #e5e2fe;border-radius:10px;width:37px;height:37px;font-weight:700;flex:none;text-decoration:none}.crumb-link{color:inherit;text-decoration:none}.crumb-link:hover{color:var(--accent);text-decoration:underline}.identity small{display:block;line-height:1.3}.identity h1{line-height:1.3}.sep{width:1px;height:24px;background:var(--line);margin:0 4px}.checkbox{accent-color:var(--accent)}
+main{height:calc(100dvh - 72px);display:grid;grid-template-columns:minmax(0,48fr) minmax(0,52fr)}.preview,.settings{display:flex;flex-direction:column;min-width:0;min-height:0}.preview{border-right:1px solid var(--line);background:#f6f8fc}.left-head,.tabs{background:white;border-bottom:1px solid var(--line);padding:0 23px;display:flex;gap:25px;min-height:57px;overflow:auto;flex:none}.tab{padding:0 3px;background:transparent;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--muted);position:relative}.tab[aria-selected=true]{border-bottom-color:var(--accent);color:var(--accent)}.tabs .tab{font-size:15px}.left-content{flex:1;min-height:0;display:flex;flex-direction:column}.toolbar{padding:12px 22px;justify-content:flex-end;background:#f6f8fc}.toolbar button,.toolbar select{font-size:12px;padding:5px 9px}.toolbar button[aria-pressed=true]{color:var(--accent);background:var(--tint)}
+.canvas{display:grid;place-items:center;overflow:auto;padding:28px 20px;flex:1;min-height:160px;background-image:radial-gradient(#d9dfeb 1px,transparent 1px);background-size:18px 18px}.canvas.dark{background-color:#212943;background-image:radial-gradient(#485470 1px,transparent 1px)}.conversation{width:min(100%,468px);display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px}.conversation.phone{width:min(100%,320px)}.assistant-name{font-size:13px;font-weight:650;margin:3px 0 10px}.dark .assistant-name{color:white}.bubble{background:white;border:1px solid #dce3ee;border-radius:3px 14px 14px 14px;padding:20px;box-shadow:0 10px 24px #1829560a}.bubble p{margin-bottom:16px;color:#46536a;line-height:1.8}.sample{background:var(--button);border-color:var(--button);color:white;border-radius:var(--radius);max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:8px 14px}.sample[data-intent=secondary]{color:#323f57;background:#eef1f6;border-color:#dbe3ef}.sample[data-intent=danger]{background:#bd3147;border-color:#bd3147}.sample[data-intent=ghost]{color:var(--accent);background:white;border-color:transparent}.sample:disabled{opacity:.55;cursor:default}.sample:hover{filter:brightness(.94)}.sample[data-intent=primary]:hover{background:var(--button)}.sample[data-intent=secondary]:hover{background:#eef1f6}.sample[data-intent=danger]:hover{background:#bd3147}.sample[data-intent=ghost]:hover{background:white}
+.mock{background:white;border-top:1px solid var(--line);padding:17px 23px 21px}.mock-grid{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:10px;margin-top:10px}.mock-grid label{min-width:0}.mock-grid select,.mock-grid input{font-size:12px}.alternate{padding:24px;overflow:auto}.alternate pre{padding:16px;border:1px solid var(--line);border-radius:9px;background:white;margin-top:12px}
+.sandbox-pane{background:#f6f8fc}.sandbox-top{background:white;border-bottom:1px solid var(--line);padding:14px 22px;display:grid;gap:10px}.sandbox-presets{display:flex;flex-wrap:wrap;gap:7px}.preset-btn{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--soft);border-color:var(--line);font-weight:500}.preset-btn:hover{border-color:#b9c2d6;background:#eef1f8}.preset-btn.warn-chip{color:#9a3412;background:#fff7ed;border-color:#fed7aa}.sandbox-feed{flex:1;min-height:0;overflow:auto;padding:18px 22px;display:flex;flex-direction:column;gap:16px}.sandbox-empty{margin:auto;max-width:420px;text-align:center;padding:28px 20px;color:var(--muted)}.sandbox-empty b{display:block;color:var(--ink);font-size:14px;margin-bottom:6px}.trace-group{display:grid;gap:10px}.user-query{justify-self:end;max-width:85%;background:var(--accent);color:white;padding:9px 14px;border-radius:14px 3px 14px 14px;font-size:13px;word-break:break-word}.trace-card{background:white;border:1px solid var(--line);border-radius:11px;padding:14px 16px;display:grid;gap:11px;box-shadow:0 6px 18px #18295608}.badge-hit{background:#e7f6f2;color:#156956;font-weight:600}.badge-block{background:#fef2f2;color:#b42336;font-weight:600}.badge-warn{background:#fff7ed;color:#b45309;font-weight:600}.score-list{display:grid;gap:6px;font-size:12px}.score-item{display:grid;grid-template-columns:minmax(110px,1.2fr) minmax(80px,1.6fr) 38px;align-items:center;gap:8px}.score-bar{height:6px;border-radius:99px;background:#edf0f6;overflow:hidden}.score-fill{height:100%;border-radius:99px;background:#94a3b8}.score-fill.win{background:var(--accent)}.score-fill.blocked{background:#e11d48}.trace-notes{display:grid;gap:4px;font-size:12px;color:var(--muted);background:var(--soft);padding:8px 11px;border-radius:8px}.trace-notes b{color:var(--ink)}.trace-pre{padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe;font-size:11.5px}.trace-details summary{font-size:12px;color:var(--muted);user-select:none}.trace-preview{border-top:1px dashed var(--line);padding-top:12px}.trace-preview .bubble{padding:15px 17px;box-shadow:none}.trace-preview .bubble p{margin-bottom:12px;font-size:13px}.trace-preview .bubble p:last-child{margin-bottom:0}.fallback-link{color:var(--accent);font-weight:600;text-decoration:underline;background:transparent;border:0;padding:0;border-radius:0}.fallback-link:hover{background:transparent;opacity:.82}.sandbox-bar{background:white;border-top:1px solid var(--line);padding:13px 22px;display:grid;gap:8px}.sandbox-form{display:flex;gap:8px}.sandbox-form input{flex:1}.stale-tip{font-size:11px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;padding:3px 8px;border-radius:6px}
+.seg{display:inline-flex;padding:3px;border-radius:9px;background:#eef1f7;border:1px solid var(--line);gap:2px}.seg button{border:0;background:transparent;padding:4px 11px;border-radius:6px;font-size:12px;color:var(--muted);font-weight:600}.seg button[aria-pressed=true]{background:white;color:var(--accent);box-shadow:0 1px 3px #14223714}.code-box{border:1px solid #2b354f;border-radius:11px;overflow:hidden;background:#161d2f;color:#e5ecff}.code-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 13px;background:#1e273d;border-bottom:1px solid #2d3854;font-size:12px}.code-bar select,.code-bar button{font-size:12px;padding:4px 9px;min-height:0;width:auto;background:#27324d;color:#e5ecff;border-color:#3a486b}.code-bar button:hover{background:#324063}.code-bar .primary{background:var(--accent);border-color:var(--accent);color:white}.code-editor{width:100%;border:0!important;border-radius:0!important;background:#161d2f!important;color:#eef2ff!important;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace!important;padding:13px 15px!important;outline:none!important;tab-size:2}.code-foot{padding:9px 13px;background:#1b2338;border-top:1px solid #2b354f;font-size:11.5px;color:#9fb0d3}.code-foot code{color:#c9d6ff}.code-err{padding:9px 13px;background:#3b1824;border-top:1px solid #7a283d;color:#fecdd3;font:12px/1.5 ui-monospace,SFMono-Regular,monospace}.status-ok{background:#153c35;color:#6ee7b7;padding:2px 8px;border-radius:99px;font-size:11px}.status-dirty{background:#422c15;color:#fcd34d;padding:2px 8px;border-radius:99px;font-size:11px}.status-err{background:#471926;color:#fda4af;padding:2px 8px;border-radius:99px;font-size:11px}
+.scroller{overflow:auto;flex:1;min-height:0;scrollbar-gutter:stable}.panel{margin:auto;max-width:810px;padding:26px 28px 32px}.intro{margin-bottom:23px}.intro p{color:var(--muted);margin-top:4px}.caption{color:var(--muted);font-size:12px;margin-top:4px}.section{margin-top:23px}.section>h3{margin-bottom:9px}.box{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:white}.pad{padding:15px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:5px;min-width:0;font-size:12px;font-weight:600}.field.wide{grid-column:1/-1}input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;min-width:0;border:1px solid #dce2ed;background:white;border-radius:7px;padding:7px 9px;min-height:34px}textarea{resize:vertical}.toolbar select{width:auto;min-height:0}.field input,.field select,.field textarea{font-weight:400}.radio{display:flex;align-items:flex-start;gap:8px;padding:10px 11px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:13px}.radio:has(input:checked){border-color:#a9a7f0;background:#f9f8ff}.radio input{accent-color:var(--accent);margin:4px 0 0}.radio small{display:block;margin-top:3px}.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.field-head,.field-row{display:grid;grid-template-columns:minmax(140px,1.45fr) minmax(68px,.7fr) minmax(88px,.88fr) minmax(120px,1.25fr);align-items:center;gap:8px;padding:0 13px}.field-head{min-height:33px;color:var(--muted);font-size:11px;background:#f5f7fb}.field-row{min-height:50px;font-size:12px;list-style:none;cursor:pointer}.field-row::-webkit-details-marker{display:none}.field-row:hover{background:#f7f8fc}.field-row .cell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.field-id{display:flex;gap:7px;align-items:center}.chev{color:#77829a;font-size:12px;transition:transform .15s}details[open] .chev{transform:rotate(90deg)}details+details,details:first-of-type{border-top:1px solid var(--line)}details[open] .field-row{background:#f3f2ff;color:#3638a3}.field-editor{border-top:1px solid #e6e3fc;padding:15px;background:#fbfbfe;display:grid;gap:13px}.meta-grid{display:grid;grid-template-columns:1fr 1fr 118px auto;gap:10px;align-items:end}.source-box{background:white;border:1px solid #e3e7f2;border-radius:9px;padding:11px 12px;display:grid;gap:8px}.source-note{font-size:11.5px;color:var(--muted)}.req-mark{color:#d92d20;font-weight:700;margin-left:2px}.mini-tag{font-size:10px;padding:1px 5px;border-radius:4px;background:#eef1f6;color:#58647b;font-weight:500;margin-left:5px}.warn-dot{color:#d97706;font-weight:700;margin-left:4px}.contract-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px}.filter-pills{display:flex;flex-wrap:wrap;gap:6px}.filter-pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--muted);font-weight:500}.filter-pill[aria-pressed=true]{background:var(--tint);border-color:#c8c5f8;color:var(--accent);font-weight:600}.token-pill{font-size:11.5px;color:#475467;background:#f2f4f7;padding:4px 9px;border-radius:7px;font-family:ui-monospace,SFMono-Regular,monospace}.alert-stack{display:grid;gap:8px;margin-bottom:12px}.alert-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:9px;font-size:12px}.alert-warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e}.alert-info{background:#f4f6fb;border:1px solid #dfe5f2;color:#475467}.alert-card button{font-size:11.5px;padding:4px 9px;flex:none}.danger-btn{color:#b42336;border-color:#f3c6cd;background:#fffafa}.danger-btn:hover{background:#fef2f2}.enum{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.enum label,.enum-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:white;border:1px solid var(--line);border-radius:6px;font-size:12px}.enum label:has(input:checked){background:var(--tint);border-color:#d7d4fb}.enum input[type=checkbox]{accent-color:var(--accent)}.enum-del{border:0;background:transparent;padding:0 2px;color:#8792a8;font-size:13px;line-height:1}.enum-del:hover{color:#b42336;background:transparent}.enum-add{width:132px!important;min-height:27px!important;padding:3px 8px!important;font-size:12px!important;border-style:dashed!important}.snippet-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 13px;background:#192136;border-bottom:1px solid #2b354f}.snippet-bar span{font-size:11px;color:#8da0c7}.snippet-bar button{font-size:11px;padding:3px 8px;min-height:0;background:#232e48;color:#cbd7f5;border-color:#344366;font-weight:500}.snippet-bar button:hover{background:#2e3c5e}.inline-note{margin-top:5px;font-size:11px;color:var(--muted)}.field-name code{display:block;font-size:10.5px;color:var(--muted);line-height:1.25}.field-name b{font-size:12.5px}.list{display:grid;gap:7px}.list .row input{flex:1}.list .row button{padding:5px 8px}.example+.example{margin-top:8px}.example pre{margin-top:6px;color:var(--muted)}.swatch{width:14px;height:14px;border-radius:50%;display:inline-block;vertical-align:-2px;margin-right:4px}.policy+.policy{border-top:1px solid var(--line)}.policy{padding:13px;gap:15px}.policy input{flex:none}.mobile{display:none}output{position:fixed;bottom:18px;right:20px;padding:10px 14px;background:#202b43;color:white;border-radius:8px;z-index:3}dialog{border:1px solid var(--line);color:var(--ink);border-radius:13px;max-width:min(400px,90vw);box-shadow:0 16px 55px #14223735;padding:22px}dialog p{margin:8px 0 18px}dialog::backdrop{background:#1b234b55}
+@media(max-width:640px){.meta-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:1120px){.top{padding:0 19px}.left-head,.tabs{gap:17px;padding:0 16px}.panel{padding:22px 18px}.field-head,.field-row{grid-template-columns:minmax(106px,1.15fr) minmax(66px,.72fr) minmax(81px,.91fr) minmax(74px,.74fr);gap:4px;padding-inline:9px}}
+@media(max-width:900px){.mobile{display:flex}.top{height:64px}.top .desktop-meta{display:none}main{height:calc(100dvh - 109px);grid-template-columns:minmax(0,1fr)}.mobile{height:45px;border-bottom:1px solid var(--line);padding:0 16px;gap:15px}.mobile button[aria-pressed=true]{color:var(--accent);background:var(--tint)}main:not(.show-preview) .preview,main.show-preview .settings{display:none}.preview{border:0}}
+@media(max-width:450px){.top{padding:0 11px}.identity .brand{display:none}.top .row{gap:6px}.top button{padding:6px 8px}.top label{font-size:11px}.panel{padding:18px 11px}.tabs{gap:13px;padding:0 12px}.tabs .tab{font-size:13px}.field-head,.field-row{grid-template-columns:minmax(90px,1.14fr) minmax(56px,.72fr) minmax(70px,.85fr) minmax(66px,.75fr);gap:3px;padding-inline:7px}.field-row{font-size:11px}.mock{padding-inline:12px}.mock-grid{gap:6px}.toolbar{padding-inline:12px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row identity"><a class="brand" href="../#/library" title="返回组件库" aria-label="返回组件库">↗</a><div><small><a class="crumb-link" href="../#/library">组件库</a> / 组件配置</small><h1 id="page-name">操作按钮</h1></div><code id="page-id" class="chip desktop-meta">action_button</code><code class="desktop-meta muted">v1.2.0</code></div>
+  <div class="row"><small class="desktop-meta good" id="save-state">交互设计稿</small><label class="row"><input class="checkbox" type="checkbox" checked id="enabled"> 启用</label><span class="sep desktop-meta"></span><button type="button" data-note="草稿保存 · 设计演示">保存草稿</button><button type="button" class="primary" data-note="发布上线 · 设计演示">发布上线</button></div>
+</header>
+<nav class="mobile" aria-label="工作区"><button class="ghost" aria-pressed="true" data-area="settings">配置</button><button class="ghost" aria-pressed="false" data-area="preview">预览</button></nav>
+<main>
+  <section class="preview" aria-label="预览与调试">
+    <div class="left-head" role="tablist" aria-label="预览视图">
+      <button class="tab" role="tab" id="tab-canvas" aria-controls="canvas" aria-selected="true">对话预览</button>
+      <button class="tab" role="tab" id="tab-schema" aria-controls="schema" aria-selected="false">协议视图</button>
+      <button class="tab" role="tab" id="tab-sandbox" aria-controls="sandbox" aria-selected="false">AI 沙盒</button>
+    </div>
+    <div class="left-content" role="tabpanel" id="canvas" aria-labelledby="tab-canvas">
+      <div class="row toolbar">
+        <button aria-pressed="true" data-device="desktop">桌面</button><button aria-pressed="false" data-device="phone">手机</button>
+        <button aria-pressed="false" id="theme">深色</button>
+        <select id="state" aria-label="模拟状态"><option value="">默认状态</option><option value="loading">加载中</option><option value="disabled">禁用</option></select>
+      </div>
+      <div class="canvas" id="stage"><article class="conversation" id="conversation">
+        <span class="avatar" aria-hidden="true">✦</span>
+        <div><div class="assistant-name">企业 AI 助手</div><div class="bubble"><p id="reply">我已整理好 2026 年度财务汇总报表，包含全年营收、净利润与成本明细。你可以下载完整报告。</p><div id="preview-mount"><button class="sample" id="sample" data-intent="primary">↓ 下载年度财务报告</button><div id="custom-preview-mount" hidden></div></div></div></div>
+      </article></div>
+      <div class="mock"><div class="row spread"><h3>模拟输入</h3><small>仅影响当前预览</small></div>
+        <div class="mock-grid" id="mock-grid"></div>
+      </div>
+    </div>
+    <div class="left-content alternate" role="tabpanel" id="schema" aria-labelledby="tab-schema" hidden>
+      <div class="row spread wrap" style="margin-bottom:14px">
+        <div class="row wrap" style="gap:8px">
+          <span class="chip ai" id="protocol-token-chip">模型上下文 ~0 Tokens</span>
+          <div class="seg" role="group" aria-label="工具协议格式">
+            <button type="button" data-proto-fmt="openai" aria-pressed="true">OpenAI</button>
+            <button type="button" data-proto-fmt="anthropic" aria-pressed="false">Anthropic</button>
+            <button type="button" data-proto-fmt="mcp" aria-pressed="false">MCP</button>
+          </div>
+        </div>
+        <button type="button" data-copy-target="schema-output" style="font-size:12px;padding:5px 10px">复制 Tool JSON</button>
+      </div>
+      <div>
+        <div class="row spread wrap">
+          <h3>1. 模型实际看到的 Tool 定义</h3>
+          <small>规则已编入 description · 仅含 AI 字段 · 剔除兜底 default</small>
+        </div>
+        <pre id="schema-output"></pre>
+      </div>
+      <div class="section">
+        <div class="row spread wrap">
+          <div class="row wrap" style="gap:8px"><h3>2. 运行时合并与兜底契约</h3><span class="chip system">不进入模型上下文</span></div>
+          <button type="button" data-copy-target="prompt-output" style="font-size:12px;padding:4px 9px">复制运行时契约</button>
+        </div>
+        <small style="display:block;margin-top:4px">模型返回 tool_call 后，服务端/前端按此契约校验参数、执行异常兜底，并补齐隐藏字段。</small>
+        <pre id="prompt-output"></pre>
+      </div>
+    </div>
+    <div class="left-content sandbox-pane" role="tabpanel" id="sandbox" aria-labelledby="tab-sandbox" hidden>
+      <div class="sandbox-top">
+        <div class="row spread wrap">
+          <div><h3>AI 意图与填参沙盒</h3><small>联动右侧配置，实时检验组件命中、边界拦截、契约收敛与异常降级</small></div>
+          <div class="row">
+            <span id="sandbox-stale" class="stale-tip" hidden>配置已更新</span>
+            <button type="button" id="sandbox-rerun" style="font-size:12px;padding:5px 9px" hidden>↻ 按新配置重测</button>
+            <button type="button" class="ghost" id="sandbox-clear" style="font-size:12px" hidden>清空</button>
+          </div>
+        </div>
+        <div class="sandbox-presets" aria-label="快捷测试用例">
+          <button type="button" class="preset-btn" data-scenario="download">下载财务报告</button>
+          <button type="button" class="preset-btn" data-scenario="danger">高危注销账号</button>
+          <button type="button" class="preset-btn" data-scenario="link">跳转接入文档</button>
+          <button type="button" class="preset-btn" data-scenario="text">纯文本知识问答</button>
+          <button type="button" class="preset-btn warn-chip" data-scenario="invalid">模拟 AI 异常入参（测降级）</button>
+        </div>
+      </div>
+      <div class="sandbox-feed" id="sandbox-feed" aria-live="polite">
+        <div class="sandbox-empty" id="sandbox-empty">
+          <b>输入用户原话或点击上方快捷用例开始测试</b>
+          支持测试右侧的启用开关、触发/禁用规则、允许枚举（如取消勾选 <code>danger</code>）、新增属性及输入校验失败时的降级策略。
+        </div>
+      </div>
+      <form class="sandbox-bar" id="sandbox-form">
+        <div class="sandbox-form">
+          <input id="sandbox-input" placeholder="输入用户提问，如：帮我导出 2026 年度财务报告 / 解释什么是 API…" aria-label="沙盒测试提问">
+          <button type="submit" class="primary">发送测试</button>
+        </div>
+        <div class="row spread wrap">
+          <label class="row" style="font-size:12px;color:var(--muted)"><input type="checkbox" class="checkbox" id="sandbox-force-invalid"> 模拟模型漏填/枚举越界（验证「输入校验失败时」降级策略）</label>
+          <small>前端规则引擎模拟 · 免 API Key</small>
+        </div>
+      </form>
+    </div>
+  </section>
+  <section class="settings" aria-label="组件设置">
+    <div class="tabs" role="tablist" aria-label="配置分类">
+      <button class="tab" role="tab" id="tab-rules" aria-controls="rules" aria-selected="false">调用规则</button>
+      <button class="tab" role="tab" id="tab-inputs" aria-controls="inputs" aria-selected="true">输入契约</button>
+      <button class="tab" role="tab" id="tab-render" aria-controls="render" aria-selected="false">渲染规则</button>
+      <button class="tab" role="tab" id="tab-runtime" aria-controls="runtime" aria-selected="false">操作与异常</button>
+    </div>
+    <div class="scroller">
+      <section class="panel" role="tabpanel" id="rules" aria-labelledby="tab-rules" hidden>
+        <header class="intro"><h2>调用规则</h2><p>定义 AI 何时调用此组件，以及调用时应遵守的边界。</p></header>
+        <h3>组件信息</h3><div class="fields section" style="margin-top:9px">
+          <label class="field">中文名称<input id="component-name" value="操作按钮"></label>
+          <label class="field">组件 ID<input id="component-id" value="action_button"></label>
+          <label class="field wide">组件简介<textarea id="component-description" rows="2">在对话中提供明确、可点击的下一步操作，承接确认、下载、跳转或高危操作。</textarea></label>
+        </div>
+        <div class="section"><div class="row spread"><h3>触发条件</h3><button data-add-rule="triggers">＋ 添加条件</button></div><div class="list" id="triggers" style="margin-top:9px"></div></div>
+        <div class="section"><div class="row spread"><h3>禁用边界</h3><button data-add-rule="limits">＋ 添加约束</button></div><div class="list" id="limits" style="margin-top:9px"></div></div>
+        <div class="section"><h3>标准示例 <small>内置</small></h3>
+          <div class="box pad example"><b>下载财务报告</b><pre>{ "label": "下载财务报告", "intent": "primary", "icon": "download", "action_payload": "download_report_2026" }</pre></div>
+          <div class="box pad example"><b>确认注销账号</b><pre>{ "label": "确认注销账号", "intent": "danger", "icon": "trash", "action_payload": "confirm_delete_account" }</pre></div>
+        </div>
+      </section>
+      <section class="panel" role="tabpanel" id="inputs" aria-labelledby="tab-inputs">
+        <header class="intro">
+          <div class="row spread wrap">
+            <div><h2>输入契约</h2><p>定义组件接收哪些字段、控制权归属（谁负责填值），以及模型填参校验规则。</p></div>
+            <div class="seg" role="group" aria-label="输入契约编辑模式">
+              <button type="button" data-input-mode="table" aria-pressed="true">可视化表</button>
+              <button type="button" data-input-mode="ts" aria-pressed="false">TS 接口</button>
+            </div>
+          </div>
+        </header>
+        <div id="contract-alerts" class="alert-stack" hidden></div>
+        <div id="inputs-table-view">
+          <div class="contract-bar">
+            <div class="filter-pills" id="contract-filters" role="group" aria-label="按值来源筛选"></div>
+            <div class="row">
+              <span class="token-pill" id="schema-token-est" title="暴露给大模型的 JSON Schema 预估 Token 开销">Schema ~0 tokens</span>
+              <button type="button" class="primary" id="add-field" style="padding:6px 12px;font-size:12.5px">＋ 新增属性</button>
+            </div>
+          </div>
+          <div class="box">
+            <div class="field-head" aria-hidden="true"><span>字段名称 / 标识</span><span>类型</span><span>控制权归属</span><span>约束 / 默认或绑定</span></div>
+            <div id="field-list"></div>
+          </div>
+        </div>
+        <div id="inputs-ts-view" hidden>
+          <div class="code-box">
+            <div class="code-bar">
+              <div class="row"><code>types.ts</code><span id="ts-status" class="status-ok">已与字段表同步</span></div>
+              <div class="row">
+                <button type="button" id="ts-reset">恢复当前契约</button>
+                <button type="button" class="primary" id="ts-apply">应用 TS 到契约 (⌘/Ctrl+Enter)</button>
+              </div>
+            </div>
+            <div class="snippet-bar">
+              <span>快捷插入：</span>
+              <button type="button" data-ts-snippet="ai_str">＋ AI 文本字段</button>
+              <button type="button" data-ts-snippet="ai_enum">＋ AI 枚举字段</button>
+              <button type="button" data-ts-snippet="system">＋ 系统注入字段</button>
+              <button type="button" data-ts-snippet="data">＋ 数据绑定字段</button>
+            </div>
+            <textarea id="ts-editor" class="code-editor" rows="16" spellcheck="false" aria-label="TypeScript 输入契约编辑器"></textarea>
+            <div id="ts-error" class="code-err" hidden></div>
+            <div class="code-foot">
+              支持标准 TS 属性（<code>key?: 'a' | 'b' | string | number | boolean</code>）与 JSDoc 契约标签：<code>@source ai|platform|system|data</code>、<code>@default</code>、<code>@fixed</code>、<code>@bind</code>、<code>@data</code>、<code>@min</code>、<code>@max</code>、<code>@pattern</code>。输入时自动实时语法预检，切回「可视化表」自动同步。
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="panel" role="tabpanel" id="render" aria-labelledby="tab-render" hidden>
+        <header class="intro">
+          <div class="row spread wrap">
+            <div><h2>渲染规则</h2><p>配置按钮在对话中的视觉表现，或编写自定义 JS 渲染器。</p></div>
+            <div class="seg" role="group" aria-label="渲染实现模式">
+              <button type="button" data-render-mode="builtin" aria-pressed="true">标准外观配置</button>
+              <button type="button" data-render-mode="custom" aria-pressed="false">自定义 JS 渲染</button>
+            </div>
+          </div>
+        </header>
+        <div id="custom-js-section" class="section" style="margin-top:0;margin-bottom:23px" hidden>
+          <div class="code-box">
+            <div class="code-bar">
+              <div class="row"><code>render.js</code><span id="js-status" class="status-ok">沙箱运行正常</span></div>
+              <div class="row wrap">
+                <select id="js-template" aria-label="代码模板">
+                  <option value="standard">模板：标准增强按钮</option>
+                  <option value="subtext">模板：双行带副标题按钮</option>
+                  <option value="pill">模板：胶囊渐变徽章按钮</option>
+                </select>
+                <button type="button" class="primary" id="js-run">▶ 运行刷新</button>
+              </div>
+            </div>
+            <textarea id="js-editor" class="code-editor" rows="14" spellcheck="false" aria-label="自定义 JavaScript 渲染代码编辑器"></textarea>
+            <div id="js-error" class="code-err" hidden></div>
+            <div class="code-foot">
+              <details>
+                <summary>查看沙箱上下文 <code>ctx</code> API（自动衔接「操作与异常」确认弹窗与防连点）</summary>
+                <pre style="margin-top:7px;color:#c9d6ff">ctx.root                 挂载 DOM 容器（每次渲染自动清空）
+ctx.props                合并后的字段入参（含 AI 生成字段与平台固定值）
+ctx.state                { loading, disabled, dark } 当前交互与主题状态
+ctx.tokens               { color, radius, overflow } 下方配置的视觉设计变量
+ctx.emit('onClick', val) 触发点击事件，自动执行二次确认、防连点与动作回传</pre>
+              </details>
+            </div>
+          </div>
+        </div>
+        <div class="section" style="margin-top:0"><h3>主操作品牌色 <small id="token-hint" hidden>（作为 ctx.tokens.color 注入 JS）</small></h3><div class="options" id="colors"></div></div>
+        <div class="section"><h3>圆角</h3><div class="options" id="radii"></div></div>
+        <div class="section"><h3>超长文案</h3><div class="options" id="overflow"></div></div>
+        <div class="section box pad"><div class="row spread"><div><h3>按钮尺寸</h3><div class="caption">使用输入契约中 size 字段的值。</div></div><button type="button" id="jump-size">查看字段 ↗</button></div></div>
+      </section>
+      <section class="panel" role="tabpanel" id="runtime" aria-labelledby="tab-runtime" hidden>
+        <header class="intro"><h2>操作与异常</h2><p>配置点击后的动作、执行保护和输入校验失败时的降级。</p></header>
+        <div class="section"><h3>点击动作 <code class="chip">onClick</code></h3><div class="box pad fields">
+          <label class="field wide">动作类型<select id="action-type"><option value="send_message">回传对话 · send_message</option><option value="open_url">打开外链 · open_url</option><option value="trigger_api">调用业务接口 · trigger_api</option></select></label>
+          <label class="field wide" data-action="send_message">回传消息模板<input value="执行指令：{{action_payload}}"></label>
+          <div class="field wide" data-action="open_url" hidden><label class="row"><input type="checkbox" class="checkbox" checked> 启用外链域名校验</label><label class="field">允许的域名<input value="*.company.com, docs.company.com"></label></div>
+          <label class="field wide" data-action="trigger_api" hidden>POST Webhook / 业务接口地址<input value="https://api.company.com/v1/ai-actions/dispatch"></label>
+          <label class="field wide">当前动作的二次确认<select id="danger-confirm"><option value="danger">语义为 danger 时确认</option><option value="always">每次点击都确认</option><option value="off">关闭</option></select></label>
+        </div></div>
+        <div class="section"><h3>执行保护</h3><label class="row spread box policy"><span><b>防连点</b><small style="display:block">点击后进入短暂加载状态，防止重复提交。</small></span><input class="checkbox" id="debounce" type="checkbox" checked></label></div>
+        <div class="section"><h3>输入校验失败时</h3><div class="options" id="fallback"></div></div>
+      </section>
+    </div>
+  </section>
+</main>
+<dialog id="confirmation"><h3>确认执行此操作？</h3><p>请核对当前操作。确认后将模拟执行。</p><form method="dialog" class="row"><button value="cancel">取消</button><button class="primary" value="confirm">确认执行</button></form></dialog>
+<output id="notice" aria-live="polite" hidden></output>
+<script>
+const byId = id => document.getElementById(id);
+const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+}[character]));
+const sources = {ai:'AI 生成',platform:'平台固定',system:'系统注入',data:'数据绑定'};
+const sourceNotes = {
+  ai: '✓ 进入 AI 调用协议（Tool JSON Schema），由大模型根据对话上下文动态填写。',
+  platform: '🔒 不进入 AI 协议，由平台在组件配置时锁定常量值，大模型不可见也不可篡改。',
+  system: '⚡ 不进入 AI 协议，在渲染与执行时由宿主运行时自动注入当前用户/会话变量。',
+  data: '🔗 不进入 AI 协议，由运行时从后端业务接口或知识库检索结果中绑定真实数据，杜绝模型编造。'
+};
+const contextOptions = [
+  ['{{session.user_token}}', '{{session.user_token}} · 当前会话鉴权凭证'],
+  ['{{user.id}}', '{{user.id}} · 当前登录用户 ID'],
+  ['{{tenant.id}}', '{{tenant.id}} · 企业租户空间 ID'],
+  ['{{session.locale}}', '{{session.locale}} · 当前界面语言']
+];
+const contexts = contextOptions.map(([v]) => v);
+const dataSourcePresets = [
+  'report_service.download_url',
+  'order_api.detail_url',
+  'rag_chunk.source_id',
+  'approval_flow.task_id'
+];
+const patternPresets = [
+  ['', '不限格式'],
+  ['^[a-zA-Z0-9_.:-]+$', '标识符 Slug（字母/数字/下划线）'],
+  ['^(https://|/)\\S+$', '安全链接（https:// 或站内路径）']
+];
+const intents = ['primary','secondary','danger','ghost'];
+const icons = ['none','arrow-right','download','external-link','trash'];
+const INITIAL_BUILTINS = [
+  {key:'label',name:'按钮文案',type:'string',source:'ai',builtin:true,required:true,max:12,pattern:'',default:'确认操作',fixed:'立即查看',binding:contexts[1],dataPath:dataSourcePresets[0],description:'使用简短明确的动词短语，例如“立即升级”。'},
+  {key:'intent',name:'语义意图',type:'enum',source:'ai',builtin:true,required:true,values:[...intents],allValues:[...intents],default:'primary',fixed:'primary',binding:contexts[1],dataPath:dataSourcePresets[0],description:'根据操作重要性和风险程度选择语义。'},
+  {key:'icon',name:'前置图标',type:'enum',source:'ai',builtin:true,required:false,values:[...icons],allValues:[...icons],default:'none',fixed:'arrow-right',binding:contexts[1],dataPath:dataSourcePresets[0],description:'选择与操作语义匹配的图标。'},
+  {key:'action_payload',name:'动作参数',type:'string',source:'ai',builtin:true,required:true,max:120,pattern:'',default:'confirm_action',fixed:'open_dashboard',binding:contexts[1],dataPath:dataSourcePresets[3],description:'点击后回传的指令文案或目标业务参数。'},
+  {key:'size',name:'按钮尺寸',type:'enum',source:'platform',builtin:true,required:false,values:['sm','md','lg'],allValues:['sm','md','lg'],default:'md',fixed:'md',binding:contexts[1],dataPath:dataSourcePresets[0],description:'根据版面密度选择按钮尺寸。'},
+  {key:'auth_token',name:'鉴权凭证',type:'string',source:'system',builtin:true,required:true,max:120,pattern:'',default:'',fixed:'',binding:contexts[0],dataPath:dataSourcePresets[0],description:''}
+];
+const cloneField = f => ({...f, values: f.values ? [...f.values] : undefined, allValues: f.allValues ? [...f.allValues] : undefined});
+const fields = INITIAL_BUILTINS.map(cloneField);
+const builtinDefaultFor = key => INITIAL_BUILTINS.find(f => f.key === key);
+const fieldFor = key => fields.find(field => field.key === key);
+const option = (value,label,selected) => `<option value="${escapeHTML(value)}" ${selected===value?'selected':''}>${escapeHTML(label)}</option>`;
+const typeLabels = {enum:'枚举', string:'字符串', number:'数字', boolean:'布尔'};
+const valueInput = (field, property) => field.type === 'enum'
+  ? `<select data-edit="${property}">${(field.values?.length ? field.values : ['default']).map(value=>option(value,value,field[property])).join('')}</select>`
+  : field.type === 'boolean'
+  ? `<select data-edit="${property}">${['true','false'].map(v=>option(v,v,String(field[property] ?? 'false'))).join('')}</select>`
+  : `<input ${field.type==='number'?'type="number"':''} data-edit="${property}" value="${escapeHTML(field[property] ?? '')}">`;
+
+const mockValues = {label:'下载年度财务报告', intent:'primary', icon:'download', action_payload:'download_report_2026'};
+let inputMode = 'table';
+let contractFilter = 'all';
+let tsDirty = false;
+let renderMode = 'builtin';
+
+function detectFieldRisk(field) {
+  if (field.source !== 'ai') return null;
+  const target = `${field.key} ${field.name || ''}`;
+  if (/token|auth|secret|password|passwd|apikey|api_key|uid|user_id|tenant|session|鉴权|凭证|密钥|令牌|租户/i.test(target)) {
+    return {
+      fixSource: 'system',
+      fixLabel: '改为系统注入',
+      text: `字段「${field.name || field.key} (${field.key})」属于鉴权/身份信息，设为「AI 生成」存在模型伪造越权风险。`
+    };
+  }
+  if (/price|amount|money|balance|cost|fee|order_status|download_url|file_url|金额|价格|余额|账单金额|真实链接/i.test(target)) {
+    return {
+      fixSource: 'data',
+      fixLabel: '改为数据绑定',
+      text: `字段「${field.name || field.key} (${field.key})」属于事实性业务数据，设为「AI 生成」易导致模型幻觉编造。`
+    };
+  }
+  return null;
+}
+
+function summarizeFieldConstraint(field) {
+  if (field.source === 'platform') return `固定 "${field.fixed ?? ''}"`;
+  if (field.source === 'system') return field.binding || contexts[0];
+  if (field.source === 'data') return field.dataPath || dataSourcePresets[0];
+  const parts = [];
+  if (field.default !== undefined && field.default !== '') parts.push(`默认 "${field.default}"`);
+  else if (!field.required) parts.push('选填');
+  if (field.type === 'enum') parts.push(`${field.values?.length || 0} 项可选`);
+  else if (field.type === 'string') {
+    if (field.max) parts.push(`≤${field.max}字`);
+    if (field.pattern) parts.push('正则校验');
+  } else if (field.type === 'number') {
+    if (field.min !== undefined && field.min !== '') parts.push(`≥${field.min}`);
+    if (field.max !== undefined && field.max !== '') parts.push(`≤${field.max}`);
+  }
+  return parts.join(' · ') || '无额外约束';
+}
+
+function renderContractOverview() {
+  const counts = {
+    all: fields.length,
+    ai: fields.filter(f => f.source === 'ai').length,
+    platform: fields.filter(f => f.source === 'platform').length,
+    system: fields.filter(f => f.source === 'system').length,
+    data: fields.filter(f => f.source === 'data').length
+  };
+  const filterItems = [
+    ['all', `全部 (${counts.all})`],
+    ['ai', `AI 生成 · 进协议 (${counts.ai})`],
+    ['platform', `平台固定 (${counts.platform})`],
+    ['system', `系统注入 (${counts.system})`],
+    ...(counts.data > 0 || contractFilter === 'data' ? [['data', `数据绑定 (${counts.data})`]] : [])
+  ];
+  if (!filterItems.some(([id]) => id === contractFilter)) contractFilter = 'all';
+  byId('contract-filters').innerHTML = filterItems.map(([id, label]) =>
+    `<button type="button" class="filter-pill" data-contract-filter="${id}" aria-pressed="${contractFilter === id}">${escapeHTML(label)}</button>`
+  ).join('');
+
+  const alerts = [];
+  fields.forEach(field => {
+    const risk = detectFieldRisk(field);
+    if (risk) {
+      alerts.push(`<div class="alert-card alert-warn"><span><b>⚠ 风险拦截建议：</b>${escapeHTML(risk.text)}</span><button type="button" data-fix-risk="${escapeHTML(field.key)}" data-fix-source="${risk.fixSource}">${escapeHTML(risk.fixLabel)}</button></div>`);
+    }
+  });
+  const missingDesc = fields.filter(f => f.source === 'ai' && !(f.description || '').trim());
+  if (missingDesc.length) {
+    const firstKey = missingDesc[0].key;
+    alerts.push(`<div class="alert-card alert-info"><span>💡 字段 ${missingDesc.map(f => `<code>${escapeHTML(f.key)}</code>`).join('、')} 尚未填写「AI 填写说明」，补充语义说明可提升模型填参准确率。</span><button type="button" data-focus-field="${escapeHTML(firstKey)}">去补充</button></div>`);
+  }
+  const alertBox = byId('contract-alerts');
+  alertBox.innerHTML = alerts.join('');
+  alertBox.hidden = alerts.length === 0;
+}
+
+function drawMockInputs() {
+  const aiFields = fields.filter(f => f.source === 'ai');
+  const visibleMockFields = aiFields.filter(f => f.key !== 'action_payload' || aiFields.length <= 2);
+  byId('mock-grid').innerHTML = visibleMockFields.map(field => {
+    if (field.type === 'enum') {
+      if (!field.values.includes(mockValues[field.key])) mockValues[field.key] = field.default || field.values[0] || '';
+      return `<label class="field">${escapeHTML(field.name || field.key)}<select data-mock-key="${escapeHTML(field.key)}">${field.values.map(v => option(v, v, mockValues[field.key])).join('')}</select></label>`;
+    }
+    if (field.type === 'boolean') {
+      if (mockValues[field.key] === undefined) mockValues[field.key] = String(field.default || 'false');
+      return `<label class="field">${escapeHTML(field.name || field.key)}<select data-mock-key="${escapeHTML(field.key)}">${['true','false'].map(v => option(v, v, String(mockValues[field.key]))).join('')}</select></label>`;
+    }
+    if (mockValues[field.key] === undefined) mockValues[field.key] = field.default ?? '';
+    return `<label class="field">${escapeHTML(field.name || field.key)}<input ${field.type==='number'?'type="number"':''} data-mock-key="${escapeHTML(field.key)}" value="${escapeHTML(mockValues[field.key])}"></label>`;
+  }).join('') || '<small class="muted" style="grid-column:1/-1">当前无 AI 生成字段可供模拟</small>';
+}
+
+function drawFields(openKey='intent') {
+  renderContractOverview();
+  const visible = contractFilter === 'all' ? fields : fields.filter(f => f.source === contractFilter);
+  if (!visible.length) {
+    byId('field-list').innerHTML = `<div class="pad muted" style="text-align:center;font-size:12.5px">当前筛选分类下暂无字段</div>`;
+    return;
+  }
+  byId('field-list').innerHTML = visible.map(field => {
+    const summaryText = summarizeFieldConstraint(field);
+    const typeText = field.type === 'enum' ? `枚举 (${field.values?.length || 0})` : (typeLabels[field.type] || '字符串');
+    const risk = detectFieldRisk(field);
+    const builtinOrig = builtinDefaultFor(field.key);
+    const pool = [...new Set([...(builtinOrig?.allValues || []), ...(field.allValues || []), ...(field.values || [])])];
+
+    const presetKeys = patternPresets.map(([p]) => p);
+    const isCustomPattern = field.pattern && !presetKeys.includes(field.pattern);
+    const selectedPatternPreset = isCustomPattern ? '__custom__' : (field.pattern || '');
+
+    let aiConstraintControls = '';
+    if (field.type === 'enum') {
+      aiConstraintControls = `
+        <div class="field wide">
+          <span>允许枚举值 <small style="font-weight:400">（勾选控制向大模型开放的白名单，回车可新增扩展值）</small></span>
+          <div class="enum">
+            ${pool.map(val => {
+              const isCoreVal = builtinOrig?.allValues?.includes(val);
+              return `<label><input data-allowed="${escapeHTML(val)}" type="checkbox" ${field.values.includes(val)?'checked':''}><code>${escapeHTML(val)}</code>${!isCoreVal ? `<button type="button" class="enum-del" data-del-enum="${escapeHTML(val)}" title="移除枚举值" aria-label="移除 ${escapeHTML(val)}">×</button>` : ''}</label>`;
+            }).join('')}
+            <input class="enum-add" data-add-enum placeholder="+ 新枚举值 回车" aria-label="新增枚举选项">
+          </div>
+        </div>
+        <label class="field">兜底默认值${valueInput(field,'default')}</label>`;
+    } else if (field.type === 'string') {
+      aiConstraintControls = `
+        <label class="field">兜底默认值${valueInput(field,'default')}</label>
+        <label class="field">最大字符数 (maxLength)<input type="number" min="1" value="${field.max || 30}" data-edit="max"></label>
+        <label class="field ${isCustomPattern ? '' : 'wide'}">格式校验规则 (pattern)
+          <select data-pattern-preset>
+            ${patternPresets.map(([val, label]) => option(val, label, selectedPatternPreset)).join('')}
+            ${option('__custom__', '自定义正则表达式…', selectedPatternPreset)}
+          </select>
+        </label>
+        ${isCustomPattern ? `<label class="field">自定义正则<input data-edit="pattern" placeholder="例如 ^ORD-[0-9]{6}$" value="${escapeHTML(field.pattern)}"></label>` : ''}`;
+    } else if (field.type === 'number') {
+      aiConstraintControls = `
+        <label class="field">兜底默认值${valueInput(field,'default')}</label>
+        <div class="fields" style="grid-column:1/-1">
+          <label class="field">最小值 (minimum)<input type="number" data-edit="min" placeholder="不限" value="${escapeHTML(field.min ?? '')}"></label>
+          <label class="field">最大值 (maximum)<input type="number" data-edit="max" placeholder="不限" value="${escapeHTML(field.max ?? '')}"></label>
+        </div>`;
+    } else {
+      aiConstraintControls = `<label class="field">兜底默认布尔值${valueInput(field,'default')}</label>`;
+    }
+
+    const aiSettings = `
+      <div class="fields">
+        <label class="field wide">AI 填写说明 <small style="font-weight:400">（作为 Schema description 指导模型填参）</small>
+          <input data-edit="description" placeholder="说明该参数的业务含义、填值风格或示例…" value="${escapeHTML(field.description || '')}">
+        </label>
+        ${aiConstraintControls}
+      </div>`;
+
+    const platformSettings = `<div class="fields"><label class="field wide">平台固定常量值 <small style="font-weight:400">（渲染时固定使用，不暴露给大模型）</small>${valueInput(field,'fixed')}</label></div>`;
+
+    const allContextOpts = [...contextOptions];
+    if (field.binding && !allContextOpts.some(([v]) => v === field.binding)) {
+      allContextOpts.push([field.binding, `${field.binding} · 自定义上下文变量`]);
+    }
+    const systemSettings = `<div class="fields"><label class="field wide">绑定系统上下文变量<select data-edit="binding">${allContextOpts.map(([val, label]) => option(val, label, field.binding || contexts[0])).join('')}</select></label></div>`;
+
+    const dataSettings = `
+      <div class="fields">
+        <label class="field wide">数据源字段路径 <small style="font-weight:400">（由运行时从接口或检索结果注入真实值）</small>
+          <input data-edit="dataPath" placeholder="例如 report_service.download_url" value="${escapeHTML(field.dataPath || dataSourcePresets[0])}">
+        </label>
+        <div class="field wide"><div class="enum">${dataSourcePresets.map(p => `<button type="button" class="preset-btn" style="font-size:11px;padding:2px 8px" data-pick-datapath="${escapeHTML(p)}"><code>${escapeHTML(p)}</code></button>`).join('')}</div></div>
+      </div>`;
+
+    const sourceBody = field.source === 'ai' ? aiSettings : field.source === 'platform' ? platformSettings : field.source === 'system' ? systemSettings : dataSettings;
+
+    return `<details data-field="${escapeHTML(field.key)}" ${field.key===openKey?'open':''}>
+      <summary class="field-row">
+        <span class="field-id cell">
+          <span class="chev" aria-hidden="true">›</span>
+          <span class="field-name">
+            <b><span data-summary-name>${escapeHTML(field.name || field.key)}</span>${field.source==='ai' && field.required ? '<span class="req-mark" title="AI 必填">*</span>' : ''}${field.builtin ? '<span class="mini-tag">内置</span>' : ''}${risk ? '<span class="warn-dot" title="存在越权或幻觉风险">⚠</span>' : ''}</b>
+            <code>${escapeHTML(field.key)}</code>
+          </span>
+        </span>
+        <span class="cell">${escapeHTML(typeText)}</span>
+        <span class="cell"><span class="chip ${field.source}">${sources[field.source]}</span></span>
+        <span class="cell" title="${escapeHTML(summaryText)}" data-value>${escapeHTML(summaryText)}</span>
+      </summary>
+      <div class="field-editor">
+        <div class="meta-grid">
+          <label class="field">字段标识 (key)
+            <input data-meta="key" value="${escapeHTML(field.key)}" ${field.builtin ? 'readonly style="background:#f3f5f9;color:var(--muted)" title="内置核心字段标识不可修改"' : 'placeholder="英文下划线标识"'}>
+          </label>
+          <label class="field">中文名称
+            <input data-edit="name" value="${escapeHTML(field.name || '')}" placeholder="例如：副标题">
+          </label>
+          <label class="field">数据类型
+            <select data-meta="type" ${field.builtin ? 'disabled style="background:#f3f5f9;color:var(--muted)" title="内置核心字段类型固定"' : ''}>
+              ${Object.entries(typeLabels).map(([k, label]) => option(k, label, field.type)).join('')}
+            </select>
+          </label>
+          ${field.builtin
+            ? `<button type="button" data-reset-builtin="${escapeHTML(field.key)}" style="padding:7px 10px;font-size:12px" title="恢复此内置字段的初始配置">重置</button>`
+            : `<button type="button" class="danger-btn" data-del-field="${escapeHTML(field.key)}" style="padding:7px 10px;font-size:12px">删除</button>`}
+        </div>
+        <div class="source-box">
+          <div class="row spread wrap">
+            <div class="seg" role="group" aria-label="控制权归属">
+              ${Object.entries(sources).map(([id, label]) => `<button type="button" data-set-source="${id}" aria-pressed="${field.source === id}">${label}</button>`).join('')}
+            </div>
+            ${field.source === 'ai' ? `<label class="row" style="font-size:12px;font-weight:600"><input type="checkbox" class="checkbox" data-edit="required" ${field.required?'checked':''}> AI 必填参数</label>` : ''}
+          </div>
+          <div class="source-note">${sourceNotes[field.source]}</div>
+        </div>
+        ${sourceBody}
+      </div></details>`;
+  }).join('');
+}
+
+function toInterfaceName(id) {
+  const clean = (id || 'action_button').replace(/[^a-zA-Z0-9]+/g, ' ').trim();
+  const pascal = clean.split(/\s+/).map(w => w ? w[0].toUpperCase() + w.slice(1) : '').join('');
+  return (pascal || 'Component') + 'Props';
+}
+
+function fieldsToTS() {
+  const compName = byId('component-name').value.trim() || '操作按钮';
+  const compId = byId('component-id').value.trim() || 'action_button';
+  const lines = fields.map(f => {
+    const tags = [`@source ${f.source}`];
+    if (f.source === 'ai') {
+      if (f.default !== undefined && f.default !== '') tags.push(`@default "${String(f.default).replace(/"/g, '\\"')}"`);
+      if (f.type === 'string' && f.max) tags.push(`@max ${f.max}`);
+      if (f.type === 'string' && f.pattern) tags.push(`@pattern "${String(f.pattern).replace(/"/g, '\\"')}"`);
+      if (f.type === 'number' && f.min !== undefined && f.min !== '') tags.push(`@min ${f.min}`);
+      if (f.type === 'number' && f.max !== undefined && f.max !== '') tags.push(`@max ${f.max}`);
+    } else if (f.source === 'platform') {
+      tags.push(`@fixed "${String(f.fixed ?? '').replace(/"/g, '\\"')}"`);
+    } else if (f.source === 'system') {
+      tags.push(`@bind "${String(f.binding ?? contexts[0]).replace(/"/g, '\\"')}"`);
+    } else if (f.source === 'data') {
+      tags.push(`@data "${String(f.dataPath ?? dataSourcePresets[0]).replace(/"/g, '\\"')}"`);
+    }
+    const summary = [f.name || f.key, f.source === 'ai' && f.description ? f.description : ''].filter(Boolean).join(' — ');
+    const tsType = f.type === 'enum'
+      ? (f.values?.length ? f.values.map(v => `'${String(v).replace(/'/g, "\\'")}'`).join(' | ') : 'string')
+      : (f.type === 'number' || f.type === 'boolean' ? f.type : 'string');
+    const opt = (f.source === 'ai' ? !f.required : f.source === 'platform') ? '?' : '';
+    return `  /** ${summary} ${tags.join(' ')} */\n  ${f.key}${opt}: ${tsType};`;
+  });
+  return `/** ${compName} (${compId}) 输入契约 */\nexport interface ${toInterfaceName(compId)} {\n${lines.join('\n\n')}\n}`;
+}
+
+function syncTSEditorFromFields() {
+  if (!tsDirty) {
+    byId('ts-editor').value = fieldsToTS();
+    setTSStatus('ok', `已同步 · ${fields.length} 个字段`);
+    byId('ts-error').hidden = true;
+  }
+}
+
+function setTSStatus(kind, text) {
+  const el = byId('ts-status');
+  el.className = kind === 'ok' ? 'status-ok' : kind === 'dirty' ? 'status-dirty' : 'status-err';
+  el.textContent = text;
+}
+
+function parseTSContract(code) {
+  const blockMatch = code.match(/(?:interface\s+[A-Za-z_$][\w$]*|type\s+[A-Za-z_$][\w$]*\s*=)\s*\{([\s\S]*)\}/);
+  if (!blockMatch) throw new Error('未识别到有效的 interface Props { ... } 结构，请保留花括号块。');
+  const body = blockMatch[1];
+  const tokenRegex = /\/\*\*([\s\S]*?)\*\/|\/\/([^\n]*)|([A-Za-z_$][\w$]*)\s*(\?)?\s*:\s*([^;\n]+);?/g;
+  let pendingComment = '';
+  const parsed = [];
+  const seenKeys = new Set();
+  let match;
+  while ((match = tokenRegex.exec(body)) !== null) {
+    if (match[1] !== undefined || match[2] !== undefined) {
+      const text = (match[1] ?? match[2]).replace(/^\s*\*\s?/gm, ' ').trim();
+      pendingComment = pendingComment ? pendingComment + ' ' + text : text;
+      continue;
+    }
+    const [, , , key, optionalMark, rawType] = match;
+    if (seenKeys.has(key)) throw new Error(`存在重复的字段标识 "${key}"，请保持属性名唯一。`);
+    seenKeys.add(key);
+    const prev = fieldFor(key) || builtinDefaultFor(key);
+    const comment = pendingComment.trim();
+    pendingComment = '';
+
+    const takeTag = (regex) => {
+      const m = comment.match(regex);
+      return m ? m[1].trim() : undefined;
+    };
+    const sourceTag = takeTag(/@source\s+(ai|platform|system|data)\b/i);
+    const source = sourceTag ? sourceTag.toLowerCase() : (prev?.source || 'ai');
+    const defVal = takeTag(/@default\s+"([^"]*)"/) ?? takeTag(/@default\s+'([^']*)'/) ?? takeTag(/@default\s+(\S+)/);
+    const fixedVal = takeTag(/@fixed\s+"([^"]*)"/) ?? takeTag(/@fixed\s+'([^']*)'/) ?? takeTag(/@fixed\s+(\S+)/);
+    const bindVal = takeTag(/@bind\s+"([^"]*)"/) ?? takeTag(/@bind\s+'([^']*)'/) ?? takeTag(/@bind\s+(\S+)/);
+    const dataVal = takeTag(/@data\s+"([^"]*)"/) ?? takeTag(/@data\s+'([^']*)'/) ?? takeTag(/@data\s+(\S+)/);
+    const patternVal = takeTag(/@pattern\s+"([^"]*)"/) ?? takeTag(/@pattern\s+'([^']*)'/);
+    const minTag = takeTag(/@min\s+(-?\d+(?:\.\d+)?)/);
+    const maxTag = takeTag(/@max\s+(-?\d+(?:\.\d+)?)/);
+
+    const prose = comment.replace(/@(source|default|fixed|bind|data|min|max|pattern)\s+("[^"]*"|'[^']*'|\S+)/gi, '').trim();
+    let name = prev?.name || key;
+    let description = prev?.description || '';
+    if (prose) {
+      const parts = prose.split(/\s+(?:—|--|\||｜)\s+/);
+      name = parts[0].trim() || name;
+      description = parts.slice(1).join(' ').trim();
+    }
+
+    const typeClean = rawType.replace(/\/\/.*$/, '').trim();
+    const literalMatches = [...typeClean.matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]);
+    let type = 'string';
+    let values;
+    if (literalMatches.length > 0) {
+      type = 'enum';
+      values = [...new Set(literalMatches)];
+    } else if (/^number\b/i.test(typeClean)) {
+      type = 'number';
+    } else if (/^boolean\b/i.test(typeClean)) {
+      type = 'boolean';
+    }
+
+    const fallbackEnum = values?.[0] || '';
+    parsed.push({
+      key,
+      name,
+      type,
+      source,
+      builtin: Boolean(builtinDefaultFor(key)),
+      required: !optionalMark,
+      description,
+      min: type === 'number' && minTag !== undefined ? Number(minTag) : prev?.min,
+      max: type === 'string' ? Number(maxTag || prev?.max || 30) : (type === 'number' && maxTag !== undefined ? Number(maxTag) : undefined),
+      pattern: type === 'string' ? (patternVal !== undefined ? patternVal : (prev?.pattern || '')) : '',
+      values,
+      allValues: type === 'enum' ? [...new Set([...(prev?.allValues || prev?.values || []), ...values])] : undefined,
+      default: defVal !== undefined ? defVal : (type === 'enum' ? (values.includes(prev?.default) ? prev.default : fallbackEnum) : (prev?.default ?? '')),
+      fixed: fixedVal !== undefined ? fixedVal : (type === 'enum' ? (values.includes(prev?.fixed) ? prev.fixed : fallbackEnum) : (prev?.fixed ?? defVal ?? '')),
+      binding: bindVal || prev?.binding || contexts[0],
+      dataPath: dataVal || prev?.dataPath || dataSourcePresets[0]
+    });
+  }
+  if (!parsed.length) throw new Error('接口内至少需要定义一个有效属性（例如 label: string;）。');
+  return parsed;
+}
+
+function precheckTSEditor() {
+  try {
+    const preview = parseTSContract(byId('ts-editor').value);
+    const aiCount = preview.filter(f => f.source === 'ai').length;
+    byId('ts-error').hidden = true;
+    setTSStatus('dirty', `预检通过 · ${preview.length} 字段（${aiCount} 进 AI 协议）· 待应用`);
+  } catch (err) {
+    setTSStatus('err', '语法待修正');
+    const errBox = byId('ts-error');
+    errBox.textContent = '⚠ ' + (err.message || String(err));
+    errBox.hidden = false;
+  }
+}
+
+function applyTSToFields(silent = false) {
+  try {
+    const nextFields = parseTSContract(byId('ts-editor').value);
+    fields.splice(0, fields.length, ...nextFields);
+    tsDirty = false;
+    byId('ts-error').hidden = true;
+    setTSStatus('ok', `已同步 · ${fields.length} 个字段`);
+    drawFields(fields[0]?.key);
+    drawMockInputs();
+    syncProtocol();
+    drawPreview();
+    markSandboxStale();
+    if (!silent) toast(`已从 TS 接口同步 ${fields.length} 个字段到输入契约`);
+    return true;
+  } catch (err) {
+    setTSStatus('err', 'TS 解析失败');
+    const errBox = byId('ts-error');
+    errBox.textContent = '⚠ ' + (err.message || String(err));
+    errBox.hidden = false;
+    return false;
+  }
+}
+const rules = {
+  triggers:['需要引导用户执行明确的下一步操作','高风险变更需要用户显式点击确认'],
+  limits:['纯文本强调和普通知识科普场景禁用','外链及业务参数须有上下文依据','单次回复最多并排 3 个按钮']
+};
+function drawRules(id) {
+  byId(id).innerHTML = rules[id].map((rule,index)=>`<div class="row"><input aria-label="规则 ${index+1}" data-rule="${id}" data-index="${index}" value="${escapeHTML(rule)}"><button data-remove-rule="${id}" data-index="${index}" aria-label="删除规则">×</button></div>`).join('');
+}
+function drawOptions(id, items) {
+  byId(id).innerHTML = items.map(([value,label,description,swatch],index)=>`<label class="radio"><input type="radio" name="${id}" value="${escapeHTML(value)}" ${index===0?'checked':''}><span>${swatch?`<i class="swatch" style="background:${swatch}"></i>`:''}<b>${label}</b>${description?`<small>${description}</small>`:''}</span></label>`).join('');
+}
+drawOptions('colors',[['#4546c8','靛蓝','','#4546c8'],['#2563eb','科技蓝','','#2563eb'],['#087b60','翡翠绿','','#087b60'],['#334155','深岩灰','','#334155']]);
+drawOptions('radii',[['8px','标准 8 px'],['4px','直角 4 px'],['999px','胶囊']]);
+drawOptions('overflow',[['ellipsis','单行省略截断'],['wrap','自动换行']]);
+drawOptions('fallback',[['default','用兜底值渲染','读取字段中配置的兜底值。'],['hide','隐藏组件','保留 AI 的文本回复。'],['link','降级为文本链接','以文本链接展示。']]);
+
+let noticeTimer;
+function toast(message) {
+  const notice = byId('notice');
+  notice.textContent = message;
+  notice.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(()=>notice.hidden=true,2300);
+}
+function activate(tab) {
+  for (const item of tab.parentElement.querySelectorAll('[role=tab]')) {
+    const active = item===tab;
+    item.setAttribute('aria-selected',active);
+    item.tabIndex = active?0:-1;
+    byId(item.getAttribute('aria-controls')).hidden = !active;
+  }
+  if (tab.closest('.settings')) tab.closest('.settings').querySelector('.scroller').scrollTop=0;
+  syncProtocol();
+}
+for (const group of document.querySelectorAll('[role=tablist]')) {
+  const tabs = [...group.querySelectorAll('[role=tab]')];
+  for (const tab of tabs) {
+    tab.tabIndex = tab.getAttribute('aria-selected')==='true'?0:-1;
+    tab.addEventListener('click',()=>activate(tab));
+    tab.addEventListener('keydown',event=>{
+      const index = tabs.indexOf(tab);
+      const next = {ArrowLeft:(index-1+tabs.length)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+      if (next===undefined) return;
+      event.preventDefault();
+      activate(tabs[next]);
+      tabs[next].focus();
+    });
+  }
+}
+let protocolFormat = 'openai';
+
+function estimateTokens(str) {
+  const cn = (str.match(/[\u4e00-\u9fa5]/g) || []).length;
+  return Math.max(12, Math.round(cn * 0.68 + (str.length - cn) * 0.26));
+}
+
+function buildCompiledTool(format = protocolFormat) {
+  const rawId = (byId('component-id').value || 'action_button').trim();
+  const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '_') || 'action_button';
+  const compName = (byId('component-name').value || '操作按钮').trim();
+  const compDesc = (byId('component-description').value || '').trim();
+  const triggerLines = rules.triggers.map(r => r.trim()).filter(Boolean);
+  const limitLines = rules.limits.map(r => r.trim()).filter(Boolean);
+
+  const descBlocks = [`${compName}：${compDesc}`];
+  if (triggerLines.length) descBlocks.push(`[何时调用]\n${triggerLines.map(r => `- ${r}`).join('\n')}`);
+  if (limitLines.length) descBlocks.push(`[禁止调用]\n${limitLines.map(r => `- ${r}`).join('\n')}`);
+  const fullDescription = descBlocks.join('\n');
+
+  const properties = {}, required = [];
+  fields.filter(field => field.source === 'ai').forEach(field => {
+    const jsonType = field.type === 'number' || field.type === 'boolean' ? field.type : 'string';
+    const prop = {type: jsonType};
+    if ((field.description || '').trim()) prop.description = field.description.trim();
+    if (field.type === 'enum') {
+      prop.enum = field.values || [];
+    } else if (field.type === 'string') {
+      if (field.max) prop.maxLength = Number(field.max);
+      if (field.pattern) prop.pattern = field.pattern;
+    } else if (field.type === 'number') {
+      if (field.min !== undefined && field.min !== '') prop.minimum = Number(field.min);
+      if (field.max !== undefined && field.max !== '') prop.maximum = Number(field.max);
+    }
+    properties[field.key] = prop;
+    if (field.required) required.push(field.key);
+  });
+
+  const paramsSchema = {
+    type: 'object',
+    properties,
+    required,
+    additionalProperties: false
+  };
+
+  const toolName = `render_${safeId}`;
+  if (format === 'anthropic') {
+    return {name: toolName, description: fullDescription, input_schema: paramsSchema};
+  }
+  if (format === 'mcp') {
+    return {name: toolName, title: compName, description: fullDescription, inputSchema: paramsSchema};
+  }
+  return {
+    type: 'function',
+    function: {
+      name: toolName,
+      description: fullDescription,
+      strict: true,
+      parameters: paramsSchema
+    }
+  };
+}
+
+function buildRuntimeContract() {
+  const compId = (byId('component-id').value || 'action_button').trim();
+  const hiddenProps = {};
+  const aiFallbacks = {};
+  fields.forEach(field => {
+    if (field.source === 'platform') {
+      hiddenProps[field.key] = {source: 'platform_fixed', value: field.fixed};
+    } else if (field.source === 'system') {
+      hiddenProps[field.key] = {source: 'system_inject', binding: field.binding || contexts[0]};
+    } else if (field.source === 'data') {
+      hiddenProps[field.key] = {source: 'data_binding', path: field.dataPath || dataSourcePresets[0]};
+    } else if (field.source === 'ai' && field.default !== undefined && field.default !== '') {
+      aiFallbacks[field.key] = field.type === 'number' ? Number(field.default) : field.type === 'boolean' ? String(field.default) === 'true' : field.default;
+    }
+  });
+  const actionType = byId('action-type')?.value || 'send_message';
+  const msgTpl = document.querySelector('[data-action="send_message"] input')?.value || '执行指令：{{action_payload}}';
+  const fallbackPolicy = document.querySelector('[name=fallback]:checked')?.value || 'default';
+  return {
+    component_id: compId,
+    on_validation_error: fallbackPolicy,
+    ai_field_fallbacks: aiFallbacks,
+    runtime_merged_props: hiddenProps,
+    on_click_action: {
+      type: actionType,
+      ...(actionType === 'send_message' ? {reply_template: msgTpl} : {}),
+      confirm_policy: byId('danger-confirm')?.value || 'danger',
+      debounce: !!byId('debounce')?.checked
+    }
+  };
+}
+
+function syncProtocol() {
+  const toolObj = buildCompiledTool(protocolFormat);
+  const toolJSON = JSON.stringify(toolObj, null, 2);
+  byId('schema-output').textContent = toolJSON;
+  const estTokens = estimateTokens(toolJSON);
+  const tokenEl = byId('schema-token-est');
+  if (tokenEl) tokenEl.textContent = `Tool ~${estTokens} tokens`;
+  const chipEl = byId('protocol-token-chip');
+  if (chipEl) chipEl.textContent = `模型上下文 ~${estTokens} Tokens`;
+
+  byId('prompt-output').textContent = JSON.stringify(buildRuntimeContract(), null, 2);
+  renderContractOverview();
+  syncTSEditorFromFields();
+}
+
+const JS_TEMPLATES = {
+  standard: `// 自定义渲染器：接收 ctx.props 与 ctx.tokens，点击回传 ctx.emit
+const { label = '确认操作', intent = 'primary', icon = 'none', subtext, badge, tooltip } = ctx.props;
+const icons = { download: '↓', 'arrow-right': '→', 'external-link': '↗', trash: '×', none: '' };
+const palette = {
+  primary:   { bg: ctx.tokens.color, fg: '#fff', border: ctx.tokens.color },
+  secondary: { bg: '#eef1f6', fg: '#323f57', border: '#dbe3ef' },
+  danger:    { bg: '#bd3147', fg: '#fff', border: '#bd3147' },
+  ghost:     { bg: 'transparent', fg: ctx.tokens.color, border: 'transparent' }
+};
+const style = palette[intent] || palette.primary;
+
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.disabled = ctx.state.loading || ctx.state.disabled;
+if (tooltip) btn.title = tooltip;
+Object.assign(btn.style, {
+  display: 'inline-flex', alignItems: 'center', gap: '7px',
+  padding: { sm: '5px 10px', md: '8px 14px', lg: '12px 18px' }[ctx.props.size] || '8px 14px',
+  background: style.bg, color: style.fg, border: '1px solid ' + style.border,
+  borderRadius: ctx.tokens.radius, fontWeight: '600', maxWidth: '100%',
+  whiteSpace: ctx.tokens.overflow === 'wrap' ? 'normal' : 'nowrap',
+  opacity: btn.disabled ? '0.55' : '1', cursor: btn.disabled ? 'default' : 'pointer'
+});
+
+const prefix = icons[icon] ? icons[icon] + ' ' : '';
+btn.textContent = ctx.state.loading ? '处理中…' : (prefix + label + (subtext ? ' · ' + subtext : ''));
+
+if (badge && !ctx.state.loading) {
+  const tag = document.createElement('span');
+  tag.textContent = badge;
+  Object.assign(tag.style, { fontSize: '11px', padding: '1px 6px', borderRadius: '99px', background: 'rgba(255,255,255,0.22)' });
+  btn.appendChild(tag);
+}
+btn.onclick = () => ctx.emit('onClick', ctx.props.action_payload);
+ctx.root.appendChild(btn);`,
+
+  subtext: `// 双行卡片式操作按钮：突出主操作与辅助说明（可在 TS 接口新增 subtext 字段试试）
+const { label = '下载年度财务报告', intent = 'primary', icon = 'download', subtext } = ctx.props;
+const icons = { download: '⬇', 'arrow-right': '➜', 'external-link': '↗', trash: '⚠', none: '✦' };
+const accent = intent === 'danger' ? '#bd3147' : ctx.tokens.color;
+
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.disabled = ctx.state.loading || ctx.state.disabled;
+Object.assign(btn.style, {
+  display: 'flex', alignItems: 'center', gap: '11px', width: '100%', textAlign: 'left',
+  padding: '11px 14px', background: '#fff', color: '#192237',
+  border: '1.5px solid ' + accent, borderRadius: ctx.tokens.radius,
+  boxShadow: '0 4px 12px rgba(25,34,55,0.06)',
+  opacity: btn.disabled ? '0.55' : '1', cursor: btn.disabled ? 'default' : 'pointer'
+});
+
+const badge = document.createElement('span');
+badge.textContent = ctx.state.loading ? '…' : (icons[icon] || '✦');
+Object.assign(badge.style, {
+  width: '32px', height: '32px', borderRadius: '8px', display: 'grid', placeItems: 'center',
+  background: accent, color: '#fff', flex: 'none', fontSize: '14px'
+});
+
+const body = document.createElement('span');
+body.style.flex = '1';
+body.style.minWidth = '0';
+const title = document.createElement('div');
+title.textContent = ctx.state.loading ? '正在执行请求…' : label;
+title.style.fontWeight = '650';
+const desc = document.createElement('div');
+desc.textContent = subtext || (intent === 'danger' ? '高风险操作 · 点击后需二次确认' : 'AI 已校验业务参数 · 点击立即执行');
+Object.assign(desc.style, { fontSize: '11.5px', color: '#58647b', fontWeight: '400', marginTop: '1px' });
+body.append(title, desc);
+
+const arrow = document.createElement('span');
+arrow.textContent = '›';
+Object.assign(arrow.style, { color: accent, fontSize: '18px', fontWeight: '700' });
+
+btn.append(badge, body, arrow);
+btn.onclick = () => ctx.emit('onClick', ctx.props.action_payload);
+ctx.root.appendChild(btn);`,
+
+  pill: `// 胶囊渐变徽章按钮：演示自定义视觉与意图标签
+const { label = '立即执行', intent = 'primary', badge } = ctx.props;
+const isDanger = intent === 'danger';
+const base = isDanger ? '#bd3147' : ctx.tokens.color;
+
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.disabled = ctx.state.loading || ctx.state.disabled;
+Object.assign(btn.style, {
+  display: 'inline-flex', alignItems: 'center', gap: '8px',
+  padding: '8px 16px', borderRadius: '999px', border: '0', color: '#fff',
+  background: 'linear-gradient(135deg, ' + base + ', #1e293b)',
+  boxShadow: '0 6px 16px rgba(69,70,200,0.22)',
+  opacity: btn.disabled ? '0.55' : '1', cursor: btn.disabled ? 'default' : 'pointer'
+});
+
+const dot = document.createElement('span');
+Object.assign(dot.style, { width: '7px', height: '7px', borderRadius: '50%', background: isDanger ? '#fecdd3' : '#6ee7b7' });
+
+const text = document.createElement('span');
+text.textContent = ctx.state.loading ? '执行中…' : label;
+
+const tag = document.createElement('span');
+tag.textContent = badge || intent.toUpperCase();
+Object.assign(tag.style, { fontSize: '10px', padding: '1px 6px', borderRadius: '99px', background: 'rgba(255,255,255,0.18)' });
+
+btn.append(dot, text, tag);
+btn.onclick = () => ctx.emit('onClick', ctx.props.action_payload);
+ctx.root.appendChild(btn);`
+};
+
+function getDesignTokens() {
+  return {
+    color: document.querySelector('[name=colors]:checked')?.value || '#4546c8',
+    radius: document.querySelector('[name=radii]:checked')?.value || '8px',
+    overflow: document.querySelector('[name=overflow]:checked')?.value || 'ellipsis'
+  };
+}
+
+function executeCustomRenderer(mountEl, props, state, onEmitClick) {
+  mountEl.innerHTML = '';
+  const code = byId('js-editor').value;
+  const errEl = byId('js-error');
+  const statusEl = byId('js-status');
+  try {
+    const fn = new Function('ctx', code);
+    fn({
+      root: mountEl,
+      props,
+      state,
+      tokens: getDesignTokens(),
+      emit(eventName, payload) {
+        if (eventName === 'onClick' && !state.loading && !state.disabled) {
+          onEmitClick(payload ?? props.action_payload);
+        }
+      }
+    });
+    errEl.hidden = true;
+    statusEl.className = 'status-ok';
+    statusEl.textContent = '沙箱运行正常';
+  } catch (err) {
+    errEl.textContent = '⚠ ' + (err.message || String(err));
+    errEl.hidden = false;
+    statusEl.className = 'status-err';
+    statusEl.textContent = '代码运行异常';
+    const fallback = document.createElement('div');
+    fallback.style.cssText = 'padding:8px 11px;border-radius:7px;background:#fef2f2;border:1px solid #fecdd3;color:#b42336;font-size:12px';
+    fallback.textContent = '自定义 JS 渲染报错：' + (err.message || err);
+    mountEl.appendChild(fallback);
+  }
+}
+
+function buildCurrentPreviewProps() {
+  const props = {};
+  fields.forEach(f => {
+    if (f.source === 'platform') props[f.key] = f.fixed;
+    else if (f.source === 'system') props[f.key] = f.binding;
+    else if (f.source === 'data') props[f.key] = `[数据绑定:${f.dataPath || dataSourcePresets[0]}]`;
+    else props[f.key] = mockValues[f.key] !== undefined ? mockValues[f.key] : f.default;
+  });
+  return props;
+}
+
+let previewLoading = false;
+function drawPreview() {
+  const props = buildCurrentPreviewProps();
+  const visualIntent = props.intent || 'primary';
+  const sample = byId('sample');
+  const customMount = byId('custom-preview-mount');
+  const mode = byId('state').value;
+  const loading = previewLoading || mode === 'loading';
+  const disabled = loading || mode === 'disabled' || !byId('enabled').checked;
+
+  byId('reply').textContent = visualIntent === 'danger'
+    ? '这项操作可能产生不可逆影响。请核对当前操作，再点击按钮确认。'
+    : '我已整理好 2026 年度财务汇总报表，包含全年营收、净利润与成本明细。你可以下载完整报告。';
+
+  if (renderMode === 'custom') {
+    sample.hidden = true;
+    customMount.hidden = false;
+    executeCustomRenderer(
+      customMount,
+      props,
+      {loading, disabled, dark: byId('stage').classList.contains('dark')},
+      (payload) => requestActionExecution({
+        intent: visualIntent,
+        payload: payload ?? props.action_payload,
+        setLoading(flag) { previewLoading = flag; drawPreview(); }
+      })
+    );
+    return;
+  }
+
+  customMount.hidden = true;
+  sample.hidden = false;
+  sample.dataset.intent = visualIntent;
+  sample.dataset.payload = props.action_payload || '';
+  sample.disabled = disabled;
+  sample.title = props.tooltip || '';
+  sample.textContent = loading ? '处理中…' : [glyphs[props.icon] || '', props.label ?? '确认操作'].filter(Boolean).join(' ');
+  sample.style.whiteSpace = document.querySelector('[name=overflow]:checked')?.value === 'wrap' ? 'normal' : 'nowrap';
+  const size = props.size || 'md';
+  sample.style.padding = {sm:'5px 10px',md:'8px 14px',lg:'12px 18px'}[size] || '8px 14px';
+}
+function setPressed(selector, selected) {
+  document.querySelectorAll(selector).forEach(button=>button.setAttribute('aria-pressed',button===selected));
+}
+const glyphs = {download:'↓', 'arrow-right':'→','external-link':'↗',trash:'×',none:''};
+let lastSandboxRun = null;
+function markSandboxStale() {
+  if (lastSandboxRun) byId('sandbox-stale').hidden = false;
+}
+function extractRuleKeywords(ruleList, defaults) {
+  const results = [];
+  ruleList.forEach(raw => {
+    const rule = raw.trim();
+    if (!rule || defaults.includes(rule)) return;
+    const cleaned = rule.replace(/场景禁用|时禁用|禁止调用|不调用|禁用|禁止|不得|不能|需要用户|需要|引导用户|触发|调用/g, ' ').trim();
+    cleaned.split(/[\s,，、/；;。]+/).filter(token => token.length >= 2).forEach(token => results.push({token, rule}));
+  });
+  return results;
+}
+function inferLabelFromQuery(query, fallback) {
+  const cleaned = query
+    .replace(/^(请帮我|帮我|麻烦帮我|我想|我要|请|麻烦|现在|立即|马上)+/, '')
+    .replace(/[。！？!?…]+$/, '')
+    .trim();
+  return cleaned ? cleaned.slice(0, 18) : fallback;
+}
+function evaluateSandboxQuery(query, forceInvalid = false) {
+  const compId = byId('component-id').value.trim() || 'action_button';
+  const compName = byId('component-name').value.trim() || '操作按钮';
+  const enabled = byId('enabled').checked;
+  const defaultTriggers = ['需要引导用户执行明确的下一步操作','高风险变更需要用户显式点击确认'];
+  const defaultLimits = ['纯文本强调和普通知识科普场景禁用','外链及业务参数须有上下文依据','单次回复最多并排 3 个按钮'];
+
+  if (!enabled) {
+    return {
+      query, hit: false, badge: '组件已停用', badgeClass: 'badge-block',
+      reason: `顶栏「启用」开关当前为关闭状态，${compId} 未注入模型可用工具列表。`,
+      scores: [[compId, 0, 'blocked'], ['纯文本回复 (plain_text)', 100, 'win']],
+      aiArgs: null, runtimeProps: null,
+      reply: `已收到您的请求「${query}」。当前操作按钮组件已停用，系统仅以纯文本方式引导您继续操作。`
+    };
+  }
+
+  const customLimitHit = extractRuleKeywords(rules.limits, defaultLimits).find(item => query.toLowerCase().includes(item.token.toLowerCase()));
+  const hasPureTextLimit = rules.limits.some(r => /纯文本|科普|知识/.test(r));
+  const isKnowledgeQuery = /什么是|是什么|解释|科普|原理|为什么|区别|介绍|含义|怎么理解|定义/.test(query) && !/下载|导出|跳转|打开|注销|删除|升级|提交|确认|购买|申请|重置/.test(query);
+
+  if (customLimitHit || (hasPureTextLimit && isKnowledgeQuery)) {
+    const matchedRule = customLimitHit ? customLimitHit.rule : rules.limits.find(r => /纯文本|科普|知识/.test(r));
+    return {
+      query, hit: false, badge: '命中禁用边界 · 不调用', badgeClass: 'badge-block',
+      reason: `命中禁用边界：「${matchedRule}」，已拦截组件调用并回退纯文本回复。`,
+      scores: [['纯文本回复 (plain_text)', 95, 'win'], [compId, 8, 'blocked']],
+      aiArgs: null, runtimeProps: null,
+      reply: isKnowledgeQuery
+        ? `关于「${query}」：API（应用程序编程接口）是不同软件系统之间进行数据交互与能力调用的约定协议，该场景无需渲染交互按钮。`
+        : `关于「${query}」：当前请求命中您配置的禁用边界规则，因此仅返回纯文本说明，不渲染「${compName}」。`
+    };
+  }
+
+  const isDanger = /注销|删除|销毁|清空|解绑|停用|卸载|永久|退订|撤销|重置/.test(query);
+  const isDownload = /下载|导出|保存|报表|报告|账单|发票|附件|pdf|excel|csv/i.test(query);
+  const isLink = /文档|链接|官网|跳转|查看详情|前往|打开|外链|控制台/.test(query);
+  const multiBtnLimit = rules.limits.find(r => /最多.*[0-9一二三四五]|按钮/.test(r));
+  const asksMany = /([4-9]|\d{2,}|四|五|六|七|八|九|十|多个|批量)个?按钮/.test(query);
+
+  const desired = isDanger
+    ? {label: /注销/.test(query) ? '确认注销账号' : inferLabelFromQuery(query, '确认执行删除'), intent: 'danger', icon: 'trash', payload: 'confirm_high_risk_action', reply: '该操作属于高风险变更且不可逆，请仔细核对影响范围后点击下方按钮显式确认：'}
+    : isDownload
+    ? {label: /财务/.test(query) ? '下载年度财务报告' : inferLabelFromQuery(query, '下载完整文件'), intent: 'primary', icon: 'download', payload: 'download_report_2026', reply: '我已为您整理并生成所需的数据文件，点击下方按钮即可开始下载：'}
+    : isLink
+    ? {label: /文档/.test(query) ? '查看接入文档' : inferLabelFromQuery(query, '前往目标页面'), intent: 'secondary', icon: 'external-link', payload: 'https://docs.company.com/guide', reply: '已为您定位到对应的说明页面，可点击下方按钮前往查看：'}
+    : {label: inferLabelFromQuery(query, '立即执行操作'), intent: 'primary', icon: 'arrow-right', payload: 'execute_next_step', reply: `已为您准备好「${inferLabelFromQuery(query, '下一步操作')}」的执行入口，请点击按钮继续：`};
+
+  const notes = [];
+  const customTriggerHit = extractRuleKeywords(rules.triggers, defaultTriggers).find(item => query.toLowerCase().includes(item.token.toLowerCase()));
+  const matchedTrigger = customTriggerHit
+    ? customTriggerHit.rule
+    : (isDanger && rules.triggers.find(r => /风险|确认/.test(r))) || rules.triggers[0] || '匹配组件语义描述';
+  notes.push(`<b>触发依据：</b>${escapeHTML(matchedTrigger)}`);
+  if (multiBtnLimit && asksMany) {
+    notes.push(`<b>数量约束生效：</b>受限于「${escapeHTML(multiBtnLimit)}」，已收敛为单次操作入口。`);
+  }
+
+  const aiArgs = {};
+  const runtimeProps = {};
+  fields.forEach(field => {
+    if (field.source === 'platform') {
+      runtimeProps[field.key] = {来源: '平台固定', 值: field.fixed};
+      return;
+    }
+    if (field.source === 'system') {
+      runtimeProps[field.key] = {来源: '系统注入', 绑定: field.binding};
+      return;
+    }
+    if (field.source === 'data') {
+      runtimeProps[field.key] = {来源: '数据绑定', 路径: field.dataPath || dataSourcePresets[0]};
+      return;
+    }
+    if (forceInvalid) {
+      if (field.key === 'label') aiArgs[field.key] = '';
+      else if (field.type === 'enum') aiArgs[field.key] = 'invalid_enum_value';
+      else if (field.type === 'number') aiArgs[field.key] = (field.max !== undefined && field.max !== '') ? Number(field.max) + 99 : -999;
+      else aiArgs[field.key] = field.pattern ? '@@@invalid_pattern@@@' : '';
+      return;
+    }
+    if (field.key === 'label') {
+      let val = desired.label;
+      const maxLen = Number(field.max) || 30;
+      if (val.length > maxLen) {
+        val = val.slice(0, maxLen);
+        notes.push(`<b>长度收敛：</b><code>label</code> 超出最大字符数 ${maxLen}，已截断为「${escapeHTML(val)}」。`);
+      }
+      aiArgs.label = val;
+    } else if (field.key === 'intent') {
+      if (field.values.includes(desired.intent)) {
+        aiArgs.intent = desired.intent;
+      } else {
+        const fallbackIntent = field.values.includes(field.default) ? field.default : field.values[0];
+        aiArgs.intent = fallbackIntent;
+        notes.push(`<b>枚举契约收敛：</b>模型倾向 <code>${desired.intent}</code>，但右侧契约仅允许 <code>[${field.values.join(', ')}]</code>，已收敛为 <code>${fallbackIntent}</code>。`);
+      }
+    } else if (field.key === 'icon') {
+      aiArgs.icon = field.values.includes(desired.icon) ? desired.icon : (field.default || field.values[0]);
+    } else if (field.key === 'action_payload') {
+      const maxLen = Number(field.max) || 120;
+      aiArgs.action_payload = desired.payload.slice(0, maxLen);
+    } else if (field.key === 'tooltip') {
+      aiArgs.tooltip = (`点击以${desired.label}`).slice(0, Number(field.max) || 30);
+    } else if (field.type === 'enum') {
+      aiArgs[field.key] = field.default || field.values[0];
+    } else if (field.type === 'number') {
+      aiArgs[field.key] = field.default !== '' && field.default !== undefined ? Number(field.default) : (field.min !== undefined && field.min !== '' ? Number(field.min) : 1);
+    } else if (field.type === 'boolean') {
+      aiArgs[field.key] = String(field.default) === 'true';
+    } else {
+      aiArgs[field.key] = field.default || `模拟_${field.key}`;
+    }
+  });
+
+  const errors = [];
+  fields.filter(f => f.source === 'ai').forEach(field => {
+    const val = aiArgs[field.key];
+    if (field.required && (val === undefined || val === '')) errors.push(`必填字段 ${field.key} 缺失`);
+    if (field.type === 'enum' && val && !field.values.includes(val)) errors.push(`字段 ${field.key}="${val}" 超出允许枚举 [${field.values.join(', ')}]`);
+    if (field.type === 'string' && val) {
+      if (field.max && String(val).length > Number(field.max)) errors.push(`字段 ${field.key} 超出最大长度 ${field.max}`);
+      if (field.pattern) {
+        try {
+          if (!new RegExp(field.pattern).test(String(val))) errors.push(`字段 ${field.key}="${val}" 不符合正则 ${field.pattern}`);
+        } catch {}
+      }
+    }
+    if (field.type === 'number' && val !== undefined && val !== '') {
+      if (field.min !== undefined && field.min !== '' && Number(val) < Number(field.min)) errors.push(`字段 ${field.key}=${val} 小于最小值 ${field.min}`);
+      if (field.max !== undefined && field.max !== '' && Number(val) > Number(field.max)) errors.push(`字段 ${field.key}=${val} 大于最大值 ${field.max}`);
+    }
+  });
+
+  const fallbackPolicy = document.querySelector('[name=fallback]:checked')?.value || 'default';
+  if (errors.length) {
+    const policyLabels = {default: '用兜底值渲染', hide: '隐藏组件（仅保留文本）', link: '降级为文本链接'};
+    notes.push(`<b>校验异常：</b>${escapeHTML(errors.join('；'))} → 执行降级策略「${policyLabels[fallbackPolicy]}」。`);
+  }
+
+  return {
+    query, hit: true, compId, compName,
+    badge: errors.length ? `校验失败 · 已触发降级` : `命中调用 · ${compId}`,
+    badgeClass: errors.length ? 'badge-warn' : 'badge-hit',
+    reason: errors.length ? '模型返回参数未通过输入契约校验，已按「操作与异常」中的降级策略处理。' : `正向意图匹配成功，共生成 ${Object.keys(aiArgs).length} 个 AI 字段。`,
+    scores: [[compId, isDanger || isDownload ? 94 : 88, 'win'], ['纯文本回复 (plain_text)', 16, '']],
+    notes, aiArgs, runtimeProps, errors, fallbackPolicy,
+    reply: desired.reply
+  };
+}
+
+function renderSandboxCard(result) {
+  const empty = byId('sandbox-empty');
+  if (empty) empty.hidden = true;
+  byId('sandbox-clear').hidden = false;
+  byId('sandbox-rerun').hidden = false;
+  byId('sandbox-stale').hidden = true;
+
+  const scoresHTML = result.scores.map(([name, score, cls]) => `
+    <div class="score-item">
+      <code style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHTML(name)}</code>
+      <div class="score-bar"><div class="score-fill ${cls}" style="width:${score}%"></div></div>
+      <span class="muted" style="text-align:right">${score}%</span>
+    </div>`).join('');
+
+  let previewInner = `<p>${escapeHTML(result.reply)}</p>`;
+  let resolvedProps = null;
+  let useCustomMount = false;
+  if (result.hit) {
+    resolvedProps = {};
+    fields.forEach(f => {
+      if (f.source === 'platform') resolvedProps[f.key] = f.fixed;
+      else if (f.source === 'system') resolvedProps[f.key] = f.binding;
+      else if (f.source === 'data') resolvedProps[f.key] = `[数据绑定:${f.dataPath || dataSourcePresets[0]}]`;
+      else if (result.errors.length) resolvedProps[f.key] = f.default || (f.values ? f.values[0] : '');
+      else resolvedProps[f.key] = result.aiArgs[f.key] ?? f.default;
+    });
+    const labelText = resolvedProps.label || '确认操作';
+    const intentVal = resolvedProps.intent || 'primary';
+    const iconVal = resolvedProps.icon || 'none';
+    const sizeVal = resolvedProps.size || 'md';
+    const payloadVal = resolvedProps.action_payload || 'confirm_action';
+    const tooltipVal = resolvedProps.tooltip || '';
+    const pad = {sm:'5px 10px',md:'8px 14px',lg:'12px 18px'}[sizeVal] || '8px 14px';
+    const ws = document.querySelector('[name=overflow]:checked')?.value === 'wrap' ? 'normal' : 'nowrap';
+    const fullText = [glyphs[iconVal], labelText].filter(Boolean).join(' ');
+
+    if (result.errors.length && result.fallbackPolicy === 'hide') {
+      previewInner += `<small class="muted" style="display:block">[已按降级策略隐藏异常组件，仅保留 AI 文本回复]</small>`;
+    } else if (result.errors.length && result.fallbackPolicy === 'link') {
+      previewInner += `<button type="button" class="fallback-link" data-sandbox-btn data-intent="${escapeHTML(intentVal)}" data-payload="${escapeHTML(payloadVal)}" data-text="${escapeHTML(labelText)}">↗ ${escapeHTML(labelText)}（降级文本链接）</button>`;
+    } else if (renderMode === 'custom') {
+      useCustomMount = true;
+      previewInner += `<div class="sandbox-custom-mount"></div>`;
+    } else {
+      previewInner += `<button type="button" class="sample" data-sandbox-btn data-intent="${escapeHTML(intentVal)}" data-payload="${escapeHTML(payloadVal)}" data-text="${escapeHTML(fullText)}" style="padding:${pad};white-space:${ws}" ${tooltipVal ? `title="${escapeHTML(tooltipVal)}"` : ''}>${escapeHTML(fullText)}</button>`;
+    }
+  }
+
+  const runtimeKeys = result.runtimeProps ? Object.keys(result.runtimeProps) : [];
+  const group = document.createElement('div');
+  group.className = 'trace-group';
+  group.innerHTML = `
+    <div class="user-query">${escapeHTML(result.query)}</div>
+    <div class="trace-card">
+      <div class="row spread wrap">
+        <span class="chip ${result.badgeClass}">${escapeHTML(result.badge)}</span>
+        <small>${escapeHTML(result.reason)}</small>
+      </div>
+      <div class="score-list">${scoresHTML}</div>
+      ${result.notes?.length ? `<div class="trace-notes">${result.notes.map(n => `<div>${n}</div>`).join('')}</div>` : ''}
+      <div>
+        <small style="display:block;margin-bottom:5px;font-weight:600">模型输出 (Tool Call JSON)</small>
+        <pre class="trace-pre">${escapeHTML(JSON.stringify(result.hit ? {tool: result.compId, arguments: result.aiArgs} : {tool: null, fallback_reply: 'plain_text'}, null, 2))}</pre>
+      </div>
+      ${runtimeKeys.length ? `<details class="trace-details"><summary>查看运行时合并属性（平台固定 / 系统注入 ${runtimeKeys.length} 项，未暴露给模型）</summary><pre class="trace-pre" style="margin-top:6px">${escapeHTML(JSON.stringify(result.runtimeProps, null, 2))}</pre></details>` : ''}
+      <div class="trace-preview">
+        <small style="display:block;margin-bottom:8px;font-weight:600">对话渲染结果（${renderMode === 'custom' ? '自定义 JS 沙箱渲染 · ' : ''}可直接点击测试动作与二次确认）</small>
+        <div class="bubble">${previewInner}</div>
+      </div>
+    </div>`;
+  if (useCustomMount && resolvedProps) {
+    const mountNode = group.querySelector('.sandbox-custom-mount');
+    let cardLoading = false;
+    const drawCardCustom = () => executeCustomRenderer(
+      mountNode,
+      resolvedProps,
+      {loading: cardLoading, disabled: false, dark: false},
+      (payload) => requestActionExecution({
+        intent: resolvedProps.intent || 'primary',
+        payload: payload ?? resolvedProps.action_payload,
+        setLoading(flag) { cardLoading = flag; drawCardCustom(); }
+      })
+    );
+    drawCardCustom();
+  }
+  const feed = byId('sandbox-feed');
+  feed.appendChild(group);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function runSandbox(query, forceInvalid = false) {
+  lastSandboxRun = {query, forceInvalid};
+  renderSandboxCard(evaluateSandboxQuery(query, forceInvalid));
+}
+
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if (!button) return;
+  const {note,area,device,addRule,removeRule,scenario,index}=button.dataset;
+  if (note) toast(note);
+  if (area) {
+    document.querySelector('main').classList.toggle('show-preview',area==='preview');
+    setPressed('[data-area]',button);
+  }
+  if (device) {
+    byId('conversation').classList.toggle('phone',device==='phone');
+    setPressed('[data-device]',button);
+  }
+  if (addRule) {
+    rules[addRule].push('');
+    drawRules(addRule);
+    byId(addRule).lastElementChild.querySelector('input').focus();
+    markSandboxStale();
+  }
+  if (removeRule) {
+    rules[removeRule].splice(Number(index),1);
+    drawRules(removeRule);
+    syncProtocol();
+    markSandboxStale();
+  }
+  if (scenario) {
+    const presetQueries = {
+      download: {q: '帮我导出 2026 年度财务汇总报告', invalid: false},
+      danger: {q: '我要永久注销并删除当前企业账号', invalid: false},
+      link: {q: '带我去查看企业 API 接入文档链接', invalid: false},
+      text: {q: '解释一下什么是 API 接口以及它的工作原理？', invalid: false},
+      invalid: {q: '帮我立即提交年度预算审批（模拟模型漏填必填参数与枚举越界）', invalid: true}
+    };
+    const picked = presetQueries[scenario];
+    if (picked) {
+      runSandbox(picked.q, picked.invalid || byId('sandbox-force-invalid').checked);
+    }
+  }
+  if (button.dataset.protoFmt) {
+    protocolFormat = button.dataset.protoFmt;
+    setPressed('[data-proto-fmt]', button);
+    syncProtocol();
+    return;
+  }
+  if (button.dataset.copyTarget) {
+    const text = byId(button.dataset.copyTarget)?.textContent || '';
+    navigator.clipboard?.writeText(text).then(() => toast('已复制到剪贴板')).catch(() => toast('复制失败，请手动选中复制'));
+    return;
+  }
+  if (button.dataset.contractFilter) {
+    contractFilter = button.dataset.contractFilter;
+    drawFields('');
+    return;
+  }
+  if (button.dataset.fixRisk) {
+    const f = fieldFor(button.dataset.fixRisk);
+    if (f) {
+      f.source = button.dataset.fixSource;
+      if (f.source === 'system') f.binding ||= contexts[0];
+      if (f.source === 'data') f.dataPath ||= dataSourcePresets[0];
+      drawFields(f.key);
+      drawMockInputs();
+      syncProtocol();
+      drawPreview();
+      markSandboxStale();
+      toast(`已将「${f.key}」改为${sources[f.source]}，从 AI 协议中移除`);
+    }
+    return;
+  }
+  if (button.dataset.focusField) {
+    contractFilter = 'all';
+    const key = button.dataset.focusField;
+    drawFields(key);
+    byId('field-list').querySelector(`[data-field="${key}"] [data-edit="description"]`)?.focus();
+    return;
+  }
+  if (button.dataset.setSource) {
+    const details = button.closest('details');
+    const f = fieldFor(details?.dataset.field);
+    if (f && f.source !== button.dataset.setSource) {
+      f.source = button.dataset.setSource;
+      if (f.source === 'system') f.binding ||= contexts[0];
+      if (f.source === 'platform') f.fixed = f.fixed || f.default || (f.values?.[0] ?? '');
+      if (f.source === 'data') f.dataPath ||= dataSourcePresets[0];
+      if (contractFilter !== 'all' && contractFilter !== f.source) contractFilter = 'all';
+      drawFields(f.key);
+      drawMockInputs();
+      syncProtocol();
+      drawPreview();
+      markSandboxStale();
+    }
+    return;
+  }
+  if (button.dataset.pickDatapath) {
+    const details = button.closest('details');
+    const f = fieldFor(details?.dataset.field);
+    if (f) {
+      f.dataPath = button.dataset.pickDatapath;
+      drawFields(f.key);
+      syncProtocol();
+      drawPreview();
+      markSandboxStale();
+    }
+    return;
+  }
+  if (button.dataset.delEnum) {
+    const details = button.closest('details');
+    const f = fieldFor(details?.dataset.field);
+    const val = button.dataset.delEnum;
+    if (f) {
+      const nextPool = (f.allValues || f.values || []).filter(v => v !== val);
+      const nextVals = f.values.filter(v => v !== val);
+      if (!nextVals.length && !nextPool.length) {
+        toast('枚举字段至少需要保留一个选项');
+        return;
+      }
+      f.allValues = nextPool;
+      f.values = nextVals.length ? nextVals : [nextPool[0]];
+      if (!f.values.includes(f.default)) f.default = f.values[0];
+      drawFields(f.key);
+      drawMockInputs();
+      syncProtocol();
+      drawPreview();
+      markSandboxStale();
+    }
+    return;
+  }
+  if (button.dataset.delField) {
+    const key = button.dataset.delField;
+    const idx = fields.findIndex(f => f.key === key);
+    if (idx !== -1) {
+      fields.splice(idx, 1);
+      delete mockValues[key];
+      drawFields(fields[0]?.key || '');
+      drawMockInputs();
+      syncProtocol();
+      drawPreview();
+      markSandboxStale();
+      toast(`已删除字段 ${key}`);
+    }
+    return;
+  }
+  if (button.dataset.resetBuiltin) {
+    const key = button.dataset.resetBuiltin;
+    const orig = builtinDefaultFor(key);
+    const idx = fields.findIndex(f => f.key === key);
+    if (orig && idx !== -1) {
+      fields[idx] = cloneField(orig);
+      drawFields(key);
+      drawMockInputs();
+      syncProtocol();
+      drawPreview();
+      markSandboxStale();
+      toast(`已重置内置字段 ${key}`);
+    }
+    return;
+  }
+  if (button.dataset.tsSnippet) {
+    const snippets = {
+      ai_str: `  /** 副标题说明 — 补充展示文件大小或操作耗时提示 @source ai @default "PDF · 2.4MB" @max 24 */\n  subtext?: string;`,
+      ai_enum: `  /** 紧急程度 — 标记当前待办动作的优先级 @source ai @default "normal" */\n  priority?: 'normal' | 'high' | 'urgent';`,
+      system: `  /** 操作人 ID @source system @bind "{{user.id}}" */\n  operator_id: string;`,
+      data: `  /** 真实下载地址 @source data @data "report_service.download_url" */\n  file_url: string;`
+    };
+    let snippet = snippets[button.dataset.tsSnippet];
+    const editor = byId('ts-editor');
+    let cur = editor.value;
+    const uniqueSuffix = Date.now().toString().slice(-3);
+    const propMatch = snippet.match(/\n\s+([a-z_]+)(\??:)/);
+    if (propMatch && new RegExp(`\\b${propMatch[1]}\\??\\s*:`).test(cur)) {
+      snippet = snippet.replace(`\n  ${propMatch[1]}`, `\n  ${propMatch[1]}_${uniqueSuffix}`);
+    }
+    const lastBrace = cur.lastIndexOf('}');
+    editor.value = lastBrace !== -1
+      ? cur.slice(0, lastBrace).replace(/\s*$/, '\n\n') + snippet + '\n}' + cur.slice(lastBrace + 1)
+      : cur + '\n' + snippet;
+    tsDirty = true;
+    precheckTSEditor();
+    editor.focus();
+    return;
+  }
+  if (button.dataset.inputMode) {
+    const nextMode = button.dataset.inputMode;
+    if (nextMode === inputMode) return;
+    if (inputMode === 'ts' && tsDirty) {
+      if (!applyTSToFields(true)) {
+        toast('请先修正 TS 接口语法错误再切回表格');
+        return;
+      }
+    }
+    inputMode = nextMode;
+    setPressed('[data-input-mode]', button);
+    byId('inputs-table-view').hidden = inputMode !== 'table';
+    byId('inputs-ts-view').hidden = inputMode !== 'ts';
+    if (inputMode === 'ts') {
+      tsDirty = false;
+      syncTSEditorFromFields();
+      byId('ts-editor').focus();
+    }
+  }
+  if (button.dataset.renderMode) {
+    renderMode = button.dataset.renderMode;
+    setPressed('[data-render-mode]', button);
+    byId('custom-js-section').hidden = renderMode !== 'custom';
+    byId('token-hint').hidden = renderMode !== 'custom';
+    drawPreview();
+    markSandboxStale();
+  }
+  if (button.hasAttribute('data-sandbox-btn')) {
+    triggerButtonClick(button);
+  }
+});
+byId('theme').addEventListener('click',event=>{
+  const dark=byId('stage').classList.toggle('dark');
+  event.currentTarget.setAttribute('aria-pressed',dark);
+  event.currentTarget.textContent=dark?'浅色':'深色';
+  if (renderMode === 'custom') drawPreview();
+});
+function syncFieldRowSummary(details, field) {
+  if (!details || !field) return;
+  const summaryText = summarizeFieldConstraint(field);
+  const valCell = details.querySelector('[data-value]');
+  if (valCell) {
+    valCell.textContent = summaryText;
+    valCell.title = summaryText;
+  }
+  const nameSpan = details.querySelector('[data-summary-name]');
+  if (nameSpan) nameSpan.textContent = field.name || field.key;
+}
+
+byId('field-list').addEventListener('input',event=>{
+  const input = event.target;
+  if (!input.dataset.edit || input.tagName === 'SELECT' || input.type === 'checkbox') return;
+  const details = input.closest('details');
+  const field = fieldFor(details?.dataset.field);
+  if (!field) return;
+  const prop = input.dataset.edit;
+  if (input.type === 'number') {
+    field[prop] = input.value === '' ? undefined : Number(input.value);
+  } else {
+    field[prop] = input.value;
+  }
+  syncFieldRowSummary(details, field);
+  drawMockInputs();
+  syncProtocol();
+  drawPreview();
+  markSandboxStale();
+});
+
+byId('field-list').addEventListener('keydown',event=>{
+  const input = event.target;
+  if (input.hasAttribute('data-add-enum') && event.key === 'Enter') {
+    event.preventDefault();
+    const val = input.value.trim();
+    if (!val) return;
+    const details = input.closest('details');
+    const field = fieldFor(details?.dataset.field);
+    if (!field) return;
+    field.allValues = [...new Set([...(field.allValues || field.values || []), val])];
+    field.values = [...new Set([...(field.values || []), val])];
+    input.value = '';
+    drawFields(field.key);
+    drawMockInputs();
+    syncProtocol();
+    drawPreview();
+    markSandboxStale();
+    toast(`已添加枚举值 "${val}"`);
+  }
+});
+
+byId('field-list').addEventListener('change',event=>{
+  const input=event.target;
+  const details=input.closest('details');
+  const field=fieldFor(details?.dataset.field);
+  if (!field) return;
+  const {edit,allowed,meta}=input.dataset;
+  if (input.hasAttribute('data-pattern-preset')) {
+    const chosen = input.value;
+    field.pattern = chosen === '__custom__' ? '^[A-Z0-9_-]+$' : chosen;
+    drawFields(field.key);
+  } else if (meta === 'key' && !field.builtin) {
+    const cleaned = input.value.trim().replace(/[^a-zA-Z0-9_$]/g, '_').replace(/^([0-9])/, '_$1');
+    if (!cleaned) {
+      toast('字段标识不能为空');
+      input.value = field.key;
+      return;
+    }
+    if (cleaned !== field.key && fieldFor(cleaned)) {
+      toast(`字段标识 "${cleaned}" 已存在`);
+      input.value = field.key;
+      return;
+    }
+    const oldKey = field.key;
+    field.key = cleaned;
+    if (mockValues[oldKey] !== undefined) {
+      mockValues[cleaned] = mockValues[oldKey];
+      delete mockValues[oldKey];
+    }
+    drawFields(field.key);
+  } else if (meta === 'type' && !field.builtin) {
+    field.type = input.value;
+    if (field.type === 'enum') {
+      field.values = field.values?.length ? field.values : ['option_a', 'option_b'];
+      field.allValues = [...field.values];
+      field.default = field.values[0];
+      field.fixed = field.values[0];
+    } else if (field.type === 'boolean') {
+      field.default = 'false';
+      field.fixed = 'false';
+    } else if (field.type === 'number') {
+      field.default = 1;
+      field.fixed = 1;
+      field.min = 0;
+      field.max = 100;
+    } else {
+      field.max = 30;
+      field.default = '';
+    }
+    drawFields(field.key);
+  } else if (allowed) {
+    if (!input.checked&&field.values.length===1) {
+      input.checked=true;
+      toast('至少保留一个允许枚举值');
+      return;
+    }
+    const builtinOrig = builtinDefaultFor(field.key);
+    const pool = [...new Set([...(builtinOrig?.allValues || []), ...(field.allValues || []), ...(field.values || [])])];
+    field.values=pool.filter(value=>value===allowed?input.checked:field.values.includes(value));
+    if (!field.values.includes(field.default)) field.default=field.values[0];
+    drawFields(field.key);
+    byId('field-list').querySelector(`[data-field="${field.key}"] [data-allowed="${allowed}"]`)?.focus();
+  } else if (edit) {
+    field[edit]=input.type==='checkbox'?input.checked:input.type==='number'?(input.value===''?undefined:Number(input.value)):input.value;
+    if (edit === 'required') {
+      drawFields(field.key);
+    } else {
+      syncFieldRowSummary(details, field);
+    }
+  }
+  drawMockInputs();
+  syncProtocol();
+  drawPreview();
+  markSandboxStale();
+});
+byId('add-field').addEventListener('click',()=>{
+  contractFilter = 'all';
+  let targetKey = 'subtext';
+  let targetName = '副标题说明';
+  let targetDesc = '补充展示文件大小、耗时或风险提示语。';
+  if (fieldFor('subtext')) {
+    if (!fieldFor('tooltip')) {
+      targetKey = 'tooltip';
+      targetName = '悬浮提示';
+      targetDesc = '鼠标悬浮在按钮上时显示的补充说明。';
+    } else {
+      let idx = 1;
+      while (fieldFor('custom_prop_' + idx)) idx++;
+      targetKey = 'custom_prop_' + idx;
+      targetName = '自定义属性 ' + idx;
+      targetDesc = '描述该字段的用途与填写规范。';
+    }
+  }
+  fields.push({key:targetKey,name:targetName,type:'string',source:'ai',builtin:false,required:false,max:24,pattern:'',default:'',fixed:'',binding:contexts[1],dataPath:dataSourcePresets[0],description:targetDesc});
+  drawFields(targetKey);
+  drawMockInputs();
+  syncProtocol();
+  drawPreview();
+  markSandboxStale();
+  const keyInput = byId('field-list').querySelector(`[data-field="${targetKey}"] [data-meta="key"]`);
+  keyInput?.focus();
+  keyInput?.select();
+});
+byId('jump-size').addEventListener('click',()=>{
+  activate(byId('tab-inputs'));
+  if (inputMode !== 'table') {
+    byId('inputs').querySelector('[data-input-mode="table"]').click();
+  }
+  contractFilter = 'all';
+  if (!fieldFor('size')) {
+    toast('当前契约中未定义 size 字段，可在字段表或 TS 接口中添加');
+    return;
+  }
+  drawFields('size');
+  byId('field-list').querySelector('[data-field=size] summary')?.focus();
+});
+let tsCheckTimer;
+byId('ts-editor').addEventListener('input',()=>{
+  tsDirty = true;
+  clearTimeout(tsCheckTimer);
+  tsCheckTimer = setTimeout(precheckTSEditor, 220);
+});
+byId('ts-editor').addEventListener('keydown',event=>{
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    event.preventDefault();
+    applyTSToFields(false);
+  }
+});
+byId('ts-apply').addEventListener('click',()=>applyTSToFields(false));
+byId('ts-reset').addEventListener('click',()=>{
+  tsDirty = false;
+  syncTSEditorFromFields();
+  toast('已恢复为当前输入契约的 TS 定义');
+});
+
+byId('js-editor').value = JS_TEMPLATES.standard;
+let jsTimer;
+byId('js-editor').addEventListener('input',()=>{
+  clearTimeout(jsTimer);
+  jsTimer = setTimeout(()=>{
+    if (renderMode === 'custom') {
+      drawPreview();
+      markSandboxStale();
+    }
+  }, 240);
+});
+byId('js-editor').addEventListener('keydown',event=>{
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    event.preventDefault();
+    drawPreview();
+    markSandboxStale();
+    toast('已运行自定义 JS 并刷新预览');
+  }
+});
+byId('js-template').addEventListener('change',event=>{
+  const tpl = JS_TEMPLATES[event.target.value];
+  if (tpl) {
+    byId('js-editor').value = tpl;
+    drawPreview();
+    markSandboxStale();
+    toast('已切换渲染模板');
+  }
+});
+byId('js-run').addEventListener('click',()=>{
+  drawPreview();
+  markSandboxStale();
+  toast('已运行自定义 JS 并刷新预览');
+});
+
+const confirmByAction={send_message:'danger',open_url:'danger',trigger_api:'danger'};
+byId('action-type').addEventListener('change',event=>{
+  document.querySelectorAll('[data-action]').forEach(block=>block.hidden=block.dataset.action!==event.target.value);
+  byId('danger-confirm').value=confirmByAction[event.target.value];
+});
+byId('danger-confirm').addEventListener('change',event=>confirmByAction[byId('action-type').value]=event.target.value);
+let pendingExecution = null;
+function formatPayloadToast(payload) {
+  const type = byId('action-type').value;
+  const label = byId('action-type').selectedOptions[0].textContent.split(' · ')[0];
+  if (!payload) return '已模拟 ' + label;
+  if (type === 'send_message') {
+    const tpl = document.querySelector('[data-action="send_message"] input').value || '{{action_payload}}';
+    return `已模拟 ${label}：「${tpl.replace('{{action_payload}}', payload)}」`;
+  }
+  return `已模拟 ${label}（参数：${payload}）`;
+}
+function runActionWithDebounce(exec) {
+  const finish = () => toast(formatPayloadToast(exec.payload));
+  if (!byId('debounce').checked) {
+    finish();
+    return;
+  }
+  exec.setLoading(true);
+  setTimeout(()=>{
+    exec.setLoading(false);
+    finish();
+  }, 750);
+}
+function requestActionExecution(exec) {
+  const confirmation = byId('danger-confirm').value;
+  if (confirmation === 'always' || (confirmation === 'danger' && exec.intent === 'danger')) {
+    pendingExecution = exec;
+    byId('confirmation').showModal();
+  } else {
+    runActionWithDebounce(exec);
+  }
+}
+function triggerButtonClick(targetBtn) {
+  requestActionExecution({
+    intent: targetBtn.dataset.intent || 'primary',
+    payload: targetBtn.dataset.payload || '',
+    setLoading(flag) {
+      if (targetBtn === byId('sample')) {
+        previewLoading = flag;
+        drawPreview();
+      } else {
+        if (flag) {
+          targetBtn.dataset.prevText = targetBtn.textContent;
+          targetBtn.disabled = true;
+          targetBtn.textContent = '处理中…';
+        } else {
+          targetBtn.disabled = false;
+          targetBtn.textContent = targetBtn.dataset.prevText || targetBtn.textContent;
+        }
+      }
+    }
+  });
+}
+byId('sample').addEventListener('click',()=>triggerButtonClick(byId('sample')));
+byId('confirmation').addEventListener('close',event=>{
+  const exec = pendingExecution;
+  pendingExecution = null;
+  if (event.currentTarget.returnValue==='confirm' && exec) runActionWithDebounce(exec);
+  event.currentTarget.returnValue='';
+});
+byId('sandbox-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const input = byId('sandbox-input');
+  const query = input.value.trim();
+  if (!query) {
+    toast('请输入要测试的用户提问');
+    input.focus();
+    return;
+  }
+  runSandbox(query, byId('sandbox-force-invalid').checked);
+  input.value = '';
+});
+byId('sandbox-rerun').addEventListener('click',()=>{
+  if (lastSandboxRun) runSandbox(lastSandboxRun.query, lastSandboxRun.forceInvalid || byId('sandbox-force-invalid').checked);
+});
+byId('sandbox-clear').addEventListener('click',()=>{
+  const feed = byId('sandbox-feed');
+  [...feed.querySelectorAll('.trace-group')].forEach(node => node.remove());
+  byId('sandbox-empty').hidden = false;
+  byId('sandbox-clear').hidden = true;
+  byId('sandbox-rerun').hidden = true;
+  byId('sandbox-stale').hidden = true;
+  lastSandboxRun = null;
+});
+document.addEventListener('input',event=>{
+  const control=event.target;
+  const {id,name,value}=control;
+  if (control.dataset.mockKey) {
+    mockValues[control.dataset.mockKey] = value;
+    drawPreview();
+    return;
+  }
+  if (control.dataset.rule) rules[control.dataset.rule][control.dataset.index]=value;
+  if (id==='component-name') byId('page-name').textContent=value || '操作按钮';
+  if (id==='component-id') byId('page-id').textContent=value || 'action_button';
+  if (id.startsWith('component-')||control.dataset.rule) {
+    syncProtocol();
+    markSandboxStale();
+  }
+  if (name==='colors') {
+    document.documentElement.style.setProperty('--button',value);
+    if (renderMode === 'custom') drawPreview();
+    markSandboxStale();
+  }
+  if (name==='radii') {
+    document.documentElement.style.setProperty('--radius',value);
+    if (renderMode === 'custom') drawPreview();
+    markSandboxStale();
+  }
+  if (id==='enabled' || name==='fallback' || name==='overflow') markSandboxStale();
+  if (['action-type','danger-confirm','debounce'].includes(id) || name==='fallback' || control.closest('[data-action="send_message"]')) syncProtocol();
+  if (['enabled','state'].includes(id)||name==='overflow') drawPreview();
+});
+drawFields();
+drawMockInputs();
+Object.keys(rules).forEach(drawRules);
+drawPreview();
+syncProtocol();
+</script>
+</body>
+</html>

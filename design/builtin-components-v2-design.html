@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>内置组件库（重构设计稿）· 智能交互助手 配置端</title>
+<link rel="icon" href="../app/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../app/css/app.css">
+<link rel="stylesheet" href="../console/builtin-components/catalog.css">
+<style>
+  /* ==================== 设计稿增强布局与细节（严格沿用 app.css 设计变量） ==================== */
+  .design-badge-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 14px;
+    margin-bottom: 14px;
+    border-radius: var(--rc);
+    background: var(--blue-w);
+    border: 1px solid var(--blue-b);
+    color: var(--blue-a);
+    font-size: var(--fs-12);
+  }
+  .design-badge-bar b { font-weight: 600; }
+  .design-badge-bar .quick-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .quick-chip {
+    border: 1px solid var(--blue-b);
+    background: var(--panel);
+    color: var(--t2);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .quick-chip:hover, .quick-chip.on {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  /* 紧凑页头：吸收原「基本信息」核心要素 */
+  .v2-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .v2-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .v2-title-row h1 {
+    margin: 0;
+    font-size: var(--fs-22, 22px);
+    font-weight: 600;
+    color: var(--t1);
+    line-height: 1.3;
+  }
+  .v2-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 5px;
+    font-size: var(--fs-13);
+    color: var(--t3);
+  }
+  .v2-meta-row code {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--t2);
+    background: var(--sunken);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .v2-dot { color: var(--line3); }
+
+  /* 面板比例：主配置区 + 右侧统一预览台 */
+  .v2-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(310px, 28vw, 390px);
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 1060px) {
+    .v2-panels { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .v2-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
+  }
+  .v2-card-head h2 { margin: 0; font-size: var(--fs-14); font-weight: 600; }
+  .v2-group-sec { margin-top: 14px; }
+  .v2-group-sec + .v2-group-sec { padding-top: 14px; border-top: 1px solid var(--line); }
+  .v2-group-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 6px;
+    font-size: var(--fs-13);
+    font-weight: 600;
+    color: var(--t2);
+  }
+  .v2-group-title small { font-weight: 400; color: var(--t3); font-size: var(--fs-12); }
+
+  /* 自由样式独立折叠卡片（无 AI 标签噪音） */
+  .style-fold {
+    margin-top: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--soft);
+    overflow: hidden;
+  }
+  .style-fold > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 13px;
+    cursor: pointer;
+    font-size: var(--fs-13);
+    font-weight: 550;
+    color: var(--t1);
+    user-select: none;
+  }
+  .style-fold > summary::-webkit-details-marker { display: none; }
+  .style-fold > summary:hover { background: var(--hover); }
+  .style-fold-left { display: flex; align-items: center; gap: 7px; }
+  .style-fold-chev { color: var(--t3); transition: transform .15s; font-size: 12px; }
+  .style-fold[open] > summary .style-fold-chev { transform: rotate(90deg); }
+  .style-fold-body {
+    padding: 4px 13px 10px;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+  }
+
+  /* AI 调用契约双栏选用边界 */
+  .boundary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 720px) { .boundary-grid { grid-template-columns: 1fr; } }
+  .boundary-box {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--soft);
+  }
+  .boundary-box.do { border-left: 3px solid #0E7A50; }
+  .boundary-box.dont { border-left: 3px solid var(--t4); }
+  .boundary-box h3 {
+    margin: 0 0 6px;
+    font-size: var(--fs-13);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .boundary-box.do h3 { color: #0E7A50; }
+  .boundary-box.dont h3 { color: var(--t2); }
+  .boundary-box ul {
+    margin: 0;
+    padding-left: 17px;
+    font-size: var(--fs-13);
+    color: var(--t2);
+    line-height: 1.65;
+  }
+
+  /* 组合与插槽：可跳转组件胶囊 */
+  .comp-pill-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .comp-jump {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--line2);
+    background: var(--panel);
+    color: var(--t1);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .comp-jump:hover { border-color: var(--blue); color: var(--blue-a); background: var(--blue-w); }
+  .comp-jump code { font-size: 11px; color: var(--t3); }
+
+  .atomic-box {
+    padding: 14px 16px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line);
+    background: var(--soft);
+  }
+  .atomic-box strong { display: block; font-size: var(--fs-14); margin-bottom: 4px; }
+  .atomic-box p { margin: 0; color: var(--t2); font-size: var(--fs-13); line-height: 1.6; }
+
+  /* 运行时与容错卡片 */
+  .rt-meta-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 720px) { .rt-meta-strip { grid-template-columns: 1fr; } }
+  .rt-kpi {
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--soft);
+  }
+  .rt-kpi small { display: block; color: var(--t3); font-size: 11.5px; margin-bottom: 4px; }
+  .rt-kpi b { font-size: var(--fs-13); color: var(--t1); }
+  .rt-note {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--rc);
+    background: var(--sunken);
+    color: var(--t2);
+    font-size: var(--fs-12);
+    line-height: 1.6;
+  }
+
+  /* 右侧统一预览面板 */
+  .pv-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .stage.is-dark {
+    background: #1B2130;
+    border-color: #2E374D;
+    color: #F2F4F8;
+  }
+  .stage.is-dark .sample,
+  .stage.is-dark .demo-item,
+  .stage.is-dark .demo-alert {
+    background: #242C3F;
+    border-color: #36415B;
+    color: #F2F4F8;
+  }
+  .stage.is-dark .demo-caption { color: #9BA6BC; }
+  .stage.is-disabled { opacity: 0.55; pointer-events: none; }
+  .pv-loading-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-12);
+    color: var(--blue-a);
+    margin-bottom: 8px;
+  }
+  .pv-json-details {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .pv-json-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .pv-json-head strong { font-size: var(--fs-13); }
+</style>
+</head>
+<body class="catalog">
+<div class="shell">
+  <nav class="tree directory" aria-label="组件目录">
+    <div class="directory-head">
+      <a class="pback-btn" href="../console/#/library" id="back">返回组件库</a>
+      <div class="directory-title">
+        <strong>内置组件库</strong>
+        <small id="count"></small>
+        <button id="directory-toggle" class="btn s" type="button" aria-expanded="false" aria-controls="groups">展开目录</button>
+      </div>
+      <div class="search"><input class="in" id="search" type="search" placeholder="搜索名称或 ID" aria-label="搜索组件"></div>
+    </div>
+    <div id="groups" aria-label="组件分类"></div>
+  </nav>
+
+  <main class="view">
+    <div class="page">
+      <div class="design-badge-bar">
+        <span><b>页面设置项重构设计稿</b> · 5 页签无重复架构 · 自由样式无标签噪音 · 内置默认容错只读说明</span>
+        <div class="quick-picks" id="quick-picks"></div>
+      </div>
+
+      <p id="catalog-status" role="status">正在加载组件设计稿…</p>
+
+      <section class="detail" id="detail-root" aria-label="组件详情" hidden>
+        <div id="detail-header"></div>
+        <div id="tabbar"></div>
+        <div class="v2-panels">
+          <article class="card" id="definition" role="tabpanel" tabindex="0"></article>
+          <aside class="card" id="preview" aria-label="组件预览"></aside>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import {copyText, el, I, table, tabs} from '../app/js/core.js';
+import {demoConfiguration} from '../console/builtin-components/configuration.mjs';
+import {applyFreeStyles, renderDemo} from '../console/builtin-components/component-demo.mjs';
+import {buttonIsDisabled, renderButtonAppearance, validButtonHref} from '../console/builtin-components/button.mjs';
+
+const $ = id => document.getElementById(id);
+
+// ==================== 1. 五个职责不重叠的页签 ====================
+const MODULES = [
+  ['props', '属性与样式'],
+  ['ai', 'AI 调用契约'],
+  ['composition', '组合与插槽'],
+  ['events', '交互与事件'],
+  ['runtime', '运行时与容错']
+];
+
+const PROP_GROUPS = [
+  ['basic', '基础属性'],
+  ['data', '数据属性'],
+  ['interaction', '交互属性'],
+  ['appearance', '外观属性'],
+  ['layout', '布局属性'],
+  ['advanced', '高级属性']
+];
+
+// 剔除对搭组件无意义的纯前端 DOM 工程字段
+const PRUNED_DOM_PROPS = new Set(['id', 'className', 'customStyle', 'ariaLabel', 'autoInsertSpace', 'containerId']);
+
+const ACCESS_CHIP = {
+  Allow: ['AI 可填', 'tag-allow'],
+  Restricted: ['AI 受限', 'tag-restricted'],
+  'Runtime Only': ['仅运行时', 'tag-runtime'],
+  Deny: null // 仅固定配置项不再打冗余标签，保持安静
+};
+
+const OPTION_TITLES = {
+  primary: '主样式 (primary)', default: '默认 (default)', dashed: '虚线 (dashed)',
+  text: '纯文本 (text)', link: '链接 (link)', subtle: '柔和浅底 (subtle)',
+  solid: '实心填充 (solid)', outlined: '描边 (outlined)', elevated: '悬浮投影 (elevated)',
+  filled: '浅底填充 (filled)', borderless: '无边框 (borderless)', ghost: '透明无框 (ghost)',
+  small: '小 (small)', medium: '中 (medium)', large: '大 (large)',
+  none: '无 (none)', xs: '极小 (xs)', sm: '小 (sm)', md: '中 (md)', lg: '大 (lg)',
+  circle: '圆形 (circle)', round: '胶囊圆角 (round)', square: '方形 (square)',
+  line: '线条型 (line)', card: '卡片型 (card)', pill: '胶囊分段 (pill)',
+  divided: '分割线行 (divided)', plain: '极简 (plain)', markdown: 'Markdown', code: '代码 (code)',
+  h1: '一级标题', h2: '二级标题', h3: '三级标题', h4: '四级标题', body: '正文', caption: '辅助小字', quote: '引用',
+  neutral: '中性', info: '信息', success: '成功', warning: '警告', danger: '危险', error: '错误',
+  brand: '品牌色', accent: '强调色', processing: '处理中', secondary: '次要',
+  start: '起始/靠左', center: '居中', end: '末尾/靠右', left: '靠左', right: '靠右',
+  spaceBetween: '两端对齐', spaceAround: '均匀分布', stretch: '拉伸占满', baseline: '基线对齐',
+  row: '横向 (row)', column: '纵向 (column)', horizontal: '水平横向', vertical: '垂直纵向', inline: '行内内嵌',
+  top: '顶部', bottom: '底部', topStart: '左上', topEnd: '右上', bottomStart: '左下', bottomEnd: '右下',
+  action: '执行业务动作', navigate: '跳转链接', submit: '提交表单', reset: '重置表单',
+  _self: '当前页', _blank: '新标签页', click: '点击触发', hover: '悬停触发', focus: '聚焦触发',
+  date: '单日', range: '起止区间', month: '按月', year: '按年', week: '按周', agenda: '日程列表', time: '单时间点',
+  single: '单选/单项', multiple: '多选', group: '多选项组', checkbox: '复选联动',
+  determinate: '确定百分比', indeterminate: '循环等待', running: '运行中', paused: '已暂停',
+  contain: '完整包含', cover: '裁切铺满', fill: '拉伸填充', scaleDown: '缩小适应',
+  normal: '常规 400', semibold: '半粗 600', bold: '加粗 700', dotted: '点状线'
+};
+
+const ICON_CHOICES = [
+  ['', '无图标'], ['check', '勾选 (check)'], ['plus', '添加 (plus)'], ['search', '搜索 (search)'],
+  ['right', '向右 (right)'], ['left', '向左 (left)'], ['up', '向上 (up)'], ['down', '向下 (down)'],
+  ['refresh', '刷新 (refresh)'], ['link', '链接 (link)'], ['layers', '图层 (layers)'], ['help', '说明 (help)']
+];
+
+const QUICK_ARCHETYPES = [
+  ['Button', '原子操作 · Button'],
+  ['Input', '数据录入 · Input'],
+  ['Card', '插槽容器 · Card'],
+  ['Table', '结构化展示 · Table'],
+  ['Flex', '流式布局 · Flex']
+];
+
+const colorPattern = /^#[0-9a-f]{6}$/i;
+const numberTypes = new Set(['int', 'number', 'NumberOrRange']);
+const dateInputs = {date: 'date', DateValue: 'date', TimeValue: 'time', YearMonth: 'month'};
+
+function code(v) { return el('code', {}, String(v)); }
+
+// ==================== 2. 属性编辑器（区分核心字段 vs 自由样式无噪音） ====================
+function isFieldVisible(field, config) {
+  const cond = field.visible_when;
+  if (!cond) return true;
+  if (cond === '已选择图标') return Boolean(config.icon);
+  const m = cond.match(/^(\w+)\s*=\s*(\w+)$/);
+  if (!m) return true;
+  const [, k, exp] = m;
+  if (exp === 'true') return Boolean(config[k]) === true;
+  if (exp === 'false') return Boolean(config[k]) === false;
+  return String(config[k] ?? '') === exp;
+}
+
+function createScalarControl(field, id, value, onChange) {
+  if (field.control === '图标选择器') {
+    const list = ICON_CHOICES.some(([k]) => k === (value ?? '')) ? ICON_CHOICES : [...ICON_CHOICES, [value, value]];
+    const sel = el('select.in', {id, onchange: e => onChange(e.currentTarget.value)},
+      list.filter(([, ], i) => !(field.required && i === 0)).map(([k, lbl]) => el('option', {value: k}, lbl)));
+    sel.value = value ?? (field.required ? 'check' : '');
+    return sel;
+  }
+  if (field.enum?.length) {
+    const allowEmpty = !field.required && !Object.hasOwn(field, 'default');
+    const sel = el('select.in', {
+      id,
+      onchange: e => onChange(allowEmpty && e.currentTarget.value === '' ? null : e.currentTarget.value)
+    }, [
+      ...(allowEmpty ? [el('option', {value: ''}, '跟随主题')] : []),
+      ...field.enum.map(opt => el('option', {value: opt}, OPTION_TITLES[opt] || opt))
+    ]);
+    sel.value = value ?? (allowEmpty ? '' : field.enum[0]);
+    return sel;
+  }
+  if (field.type === 'boolean' || typeof value === 'boolean') {
+    const checked = Boolean(value);
+    const txt = el('span', {}, checked ? '开启' : '关闭');
+    const box = el('input', {
+      id, type: 'checkbox', checked,
+      onchange: e => { txt.textContent = e.currentTarget.checked ? '开启' : '关闭'; onChange(e.currentTarget.checked); }
+    });
+    return el('div.setting-check', {}, [box, txt]);
+  }
+  if (field.type === 'Color') {
+    const ok = typeof value === 'string' && colorPattern.test(value);
+    const tag = el('code', {}, ok ? value.toUpperCase() : '跟随主题');
+    const picker = el('input', {
+      id, type: 'color', value: ok ? value : '#3e63dd',
+      oninput: e => { tag.textContent = e.currentTarget.value.toUpperCase(); rst.disabled = false; onChange(e.currentTarget.value); }
+    });
+    const rst = el('button.btn.s', {
+      type: 'button', disabled: !ok,
+      onclick: () => { tag.textContent = '跟随主题'; rst.disabled = true; onChange(null); }
+    }, '恢复');
+    return el('div.setting-inline.setting-color', {}, [picker, tag, rst]);
+  }
+  const isNum = (typeof value === 'number' || numberTypes.has(field.type)) && !Array.isArray(value);
+  const type = isNum ? 'number' : (dateInputs[field.type] || 'text');
+  const inp = el('input.in', {
+    id, type,
+    value: Array.isArray(value) ? value.join(' ~ ') : (value ?? ''),
+    placeholder: field.tier === 'free_style' ? '跟随主题' : (field.required ? '必填' : '未设置'),
+    ...(isNum ? {step: field.type === 'int' ? 1 : 'any'} : {}),
+    oninput: e => {
+      const t = e.currentTarget;
+      if (!t.validity.valid) return;
+      if (isNum) onChange(t.value === '' ? null : t.valueAsNumber);
+      else onChange(t.value === '' && field.tier === 'free_style' ? null : t.value);
+    }
+  });
+  return field.unit ? el('div.setting-inline', {}, [inp, el('span', {}, field.unit)]) : inp;
+}
+
+function createPropControl(field, id, value, onChange) {
+  if (value && typeof value === 'object') {
+    const isArr = Array.isArray(value);
+    const count = isArr ? value.length : Object.keys(value).length;
+    return el('details.setting-details', {}, [
+      el('summary', {}, isArr ? `展开 ${count} 项示例数据` : `展开对象（${count} 项）`),
+      el('pre', {style: 'margin-top:6px;font-size:11.5px'}, JSON.stringify(value, null, 2))
+    ]);
+  }
+  if ((field.type?.endsWith('[]') || ['Record', 'object', 'Action', 'ImageRef'].includes(field.type)) && value == null) {
+    return el('span.muted', {}, '未预设（运行时传入）');
+  }
+  return createScalarControl(field, id, value, onChange);
+}
+
+function renderPropsTab(component, previewState) {
+  const {config, resetAll, onPropChange} = previewState;
+  const visibilityList = [];
+  const syncVis = () => visibilityList.forEach(({field, rowNode}) => { rowNode.hidden = !isFieldVisible(field, config); });
+
+  const makeRow = (field, showAiBadge = true) => {
+    const id = `v2-${component.metadata.name}-${field.name}`;
+    const badges = [el('code.setting-prop-key', {}, field.name)];
+    if (field.required) badges.push(el('span.tag.setting-tag.tag-req', {}, '必填'));
+    if (showAiBadge && field.ai_access?.access && ACCESS_CHIP[field.ai_access.access]) {
+      const [txt, cls] = ACCESS_CHIP[field.ai_access.access];
+      badges.push(el('span.tag.setting-tag.' + cls, {title: field.ai_access.constraints}, txt));
+    }
+    const ctrl = createPropControl(field, id, config[field.name], val => {
+      onPropChange(field.name, val);
+      syncVis();
+      updateFoldCounts();
+    });
+    const rowNode = el('div.setting-row', {}, [
+      el('div.setting-copy', {}, [
+        el('div.setting-title-line', {}, [el('label', {for: id}, field.label), ...badges]),
+        field.description ? el('p.setting-hint', {}, field.description) : null
+      ]),
+      el('div.setting-value', {}, ctrl)
+    ]);
+    visibilityList.push({field, rowNode});
+    return rowNode;
+  };
+
+  // 核心分组（过滤掉 free_style 与已剔除的 DOM 字段）
+  const coreSections = PROP_GROUPS.flatMap(([gKey, gLabel]) => {
+    const fields = Object.values(component.props_schema[gKey] || {})
+      .filter(f => f.tier === 'core' && !PRUNED_DOM_PROPS.has(f.name));
+    if (!fields.length) return [];
+    return [el('section.v2-group-sec', {}, [
+      el('h3.v2-group-title', {}, [gLabel, el('small', {}, `${fields.length} 项`)]),
+      ...fields.map(f => makeRow(f, gKey !== 'advanced'))
+    ])];
+  });
+
+  // 独立收拢自由样式与自由盒模型（彻底不挂 AI 权限标签！）
+  const freeStyleFields = Object.values(component.props_schema.appearance || {}).filter(f => f.tier === 'free_style');
+  const freeLayoutFields = Object.values(component.props_schema.layout || {}).filter(f => f.tier === 'free_style');
+
+  const styleCountBadge = el('span.tag.setting-tag.tag-restricted', {hidden: true});
+  const layoutCountBadge = el('span.tag.setting-tag.tag-restricted', {hidden: true});
+
+  function updateFoldCounts() {
+    const sMod = freeStyleFields.filter(f => config[f.name] != null && config[f.name] !== '').length;
+    styleCountBadge.hidden = sMod === 0;
+    styleCountBadge.textContent = `已自定义 ${sMod} 项`;
+    const lMod = freeLayoutFields.filter(f => config[f.name] != null && config[f.name] !== '').length;
+    layoutCountBadge.hidden = lMod === 0;
+    layoutCountBadge.textContent = `已自定义 ${lMod} 项`;
+  }
+
+  const makeFold = (titleText, fields, badgeNode) => fields.length ? el('details.style-fold', {}, [
+    el('summary', {}, [
+      el('span.style-fold-left', {}, [el('span.style-fold-chev', {}, '›'), titleText, badgeNode]),
+      el('small.muted', {}, '未设置项自动跟随主题')
+    ]),
+    el('div.style-fold-body', {}, fields.map(f => makeRow(f, false)))
+  ]) : null;
+
+  syncVis();
+  updateFoldCounts();
+
+  return el('div', {}, [
+    el('div.v2-card-head', {}, [
+      el('h2', {}, '组件属性与自由样式'),
+      el('button.btn.s', {type: 'button', onclick: resetAll}, '恢复默认')
+    ]),
+    ...(coreSections.length ? coreSections : [el('p.catalog-copy', {}, '该容器组件无必填业务字段，主要通过插槽编排子组件，可直接调整下方布局与自由样式。')]),
+    makeFold('自由外观样式（颜色 / 圆角 / 边框 / 字号 / 阴影）', freeStyleFields, styleCountBadge),
+    makeFold('尺寸与间距（宽高 / 内外边距）', freeLayoutFields, layoutCountBadge)
+  ]);
+}
+
+// ==================== 3. AI 调用契约页签（只列 AI 动态入参，零噪音） ====================
+function renderAiTab(component) {
+  const ai = component.ai_metadata || {};
+  const allCoreWritable = Object.values(component.props_schema)
+    .flatMap(g => Object.values(g))
+    .filter(p => p.tier === 'core' && !PRUNED_DOM_PROPS.has(p.name) && ['Allow', 'Restricted'].includes(p.ai_access?.access));
+
+  const doList = [
+    ...(ai.use_cases?.length ? ai.use_cases : [component.metadata.description]),
+    ai.selection_rules?.description
+  ].filter(Boolean);
+
+  const dontList = ai.not_use_cases?.length ? ai.not_use_cases : [
+    '纯概念问答或无需结构化呈现时，直接返回自然语言文本',
+    '缺少真实业务依据或授权动作标识时，禁止模型编造参数强行渲染'
+  ];
+
+  const schemaProperties = {};
+  const required = [];
+  for (const p of allCoreWritable) {
+    const item = {type: p.type, description: p.description};
+    if (p.enum?.length) item.enum = p.enum;
+    if (Object.hasOwn(p, 'default') && p.default !== null) item.default = p.default;
+    schemaProperties[p.name] = item;
+    if (p.required) required.push(p.name);
+  }
+  const toolSchemaText = JSON.stringify({
+    componentId: component.metadata.component_id,
+    type: 'object',
+    required,
+    properties: schemaProperties
+  }, null, 2);
+
+  return el('div', {}, [
+    el('div.v2-card-head', {}, [
+      el('h2', {}, 'AI 调用契约'),
+      el('small.muted', {}, '仅向大模型暴露动态语义字段，自由样式与运行时状态不占用模型上下文')
+    ]),
+    el('div.boundary-grid', {style: 'margin-top:12px'}, [
+      el('div.boundary-box.do', {}, [
+        el('h3', {}, '✓ 何时选用该组件'),
+        el('ul', {}, doList.map(t => el('li', {}, t)))
+      ]),
+      el('div.boundary-box.dont', {}, [
+        el('h3', {}, '✕ 何时不用（回退纯文本）'),
+        el('ul', {}, dontList.map(t => el('li', {}, t)))
+      ])
+    ]),
+    el('section.v2-group-sec', {}, [
+      el('h3.v2-group-title', {}, ['开放给 AI 的入参契约（Tool Schema 字段）', el('small', {}, `共 ${allCoreWritable.length} 个字段`)]),
+      allCoreWritable.length ? table([
+        {key: 'name', label: '字段', render: p => el('span', {}, [el('b', {}, p.label), ' ', code(p.name)])},
+        {key: 'type', label: '类型', render: p => code(p.type)},
+        {key: 'access', label: 'AI 权限', render: p => {
+          const isAllow = p.ai_access.access === 'Allow';
+          return el('span.tag.setting-tag.' + (isAllow ? 'tag-allow' : 'tag-restricted'), {}, isAllow ? '自由生成' : '受限取值');
+        }},
+        {key: 'required', label: '必填', render: p => p.required ? el('span.tag.setting-tag.tag-req', {}, '必填') : '选填'},
+        {key: 'rule', label: '取值范围与缺参兜底', render: p => {
+          const parts = [];
+          if (p.enum?.length) parts.push(`枚举: ${p.enum.join(' | ')}`);
+          else if (p.constraints) parts.push(`范围: ${p.constraints}`);
+          if (Object.hasOwn(p, 'default') && p.default !== null) parts.push(`默认兜底: ${JSON.stringify(p.default)}`);
+          return parts.join('；') || p.ai_access.constraints;
+        }}
+      ], allCoreWritable, {dense: true, flush: true, caption: 'AI 入参表'})
+      : el('p.catalog-copy', {}, '该组件为纯布局容器，AI 通过「组合与插槽」放入子组件，无需填写额外业务字段。')
+    ]),
+    el('section.v2-group-sec', {}, [
+      el('div.v2-group-title', {}, [
+        '编译后 JSON Schema 预览',
+        el('button.btn.s', {type: 'button', onclick: () => copyText(toolSchemaText)}, '复制 Schema')
+      ]),
+      el('pre', {}, code(toolSchemaText))
+    ])
+  ]);
+}
+
+// ==================== 4. 组合与插槽页签（父子跳转联动） ====================
+function renderCompositionTab(component, allEntries, jumpToComponent) {
+  const comp = component.composition_schema || {mode: 'none'};
+  const nameMap = new Map(allEntries.map(e => [e.metadata.name, e]));
+
+  // 反向查找：哪些容器组件的插槽允许放入当前组件
+  const parentContainers = allEntries.filter(entry => {
+    const cs = entry.composition_schema;
+    if (!cs) return false;
+    if (cs.mode === 'free') return (cs.children?.allowed_components || []).includes(component.metadata.name);
+    if (cs.mode === 'slots') return (cs.slots || []).some(s => (s.allowed_components || []).includes(component.metadata.name));
+    return false;
+  });
+
+  const renderJumpPills = names => el('div.comp-pill-list', {}, names.map(n => {
+    const target = nameMap.get(n);
+    return el('button.comp-jump', {
+      type: 'button',
+      onclick: () => target && jumpToComponent(target)
+    }, [target ? target.metadata.display_name : n, code(n)]);
+  }));
+
+  if (comp.mode === 'none') {
+    return el('div', {}, [
+      el('div.v2-card-head', {}, [el('h2', {}, '组合与插槽'), el('span.tag', {}, '独立原子组件')]),
+      el('div.atomic-box', {style: 'margin-top:12px'}, [
+        el('strong', {}, '叶节点积木（不包含内部子组件插槽）'),
+        el('p', {}, comp.usage || '该组件可独立使用，或作为子积木放入任意容器组件的插槽中拼装复合业务卡片。')
+      ]),
+      parentContainers.length ? el('section.v2-group-sec', {}, [
+        el('h3.v2-group-title', {}, ['可放入的父级容器组件（点击可跳转查看容器插槽）', el('small', {}, `${parentContainers.length} 个容器`)]),
+        renderJumpPills(parentContainers.map(p => p.metadata.name))
+      ]) : null
+    ]);
+  }
+
+  return el('div', {}, [
+    el('div.v2-card-head', {}, [
+      el('h2', {}, '组合与插槽'),
+      el('span.tag.blue', {}, comp.mode === 'slots' ? `具名插槽容器 · ${comp.slots.length} 个槽位` : '自由流式容器')
+    ]),
+    el('p.setting-hint', {style: 'margin-top:10px'}, '子组件嵌套关系仅在此处定义与装配，与组件自身的「属性与样式」彻底解耦。'),
+    comp.mode === 'free' ? el('section.v2-group-sec', {}, [
+      el('h3.v2-group-title', {}, ['流式子组件（children）允许放入的积木']),
+      renderJumpPills(comp.children?.allowed_components || [])
+    ]) : null,
+    comp.mode === 'slots' && comp.slots?.length ? el('section.v2-group-sec', {}, [
+      el('h3.v2-group-title', {}, ['具名插槽规格表']),
+      table([
+        {key: 'slot_id', label: '插槽 ID', render: s => code(s.slot_id)},
+        {key: 'name', label: '插槽名称'},
+        {key: 'required', label: '必填', render: s => s.required ? el('span.tag.setting-tag.tag-req', {}, '必填') : '可选'},
+        {key: 'cardinality', label: '容量', render: s => s.cardinality === 'multiple' ? '多组件列表' : '单组件'},
+        {key: 'allowed', label: '推荐放入的子组件', render: s => renderJumpPills(s.allowed_components || [])},
+        {key: 'description', label: '职责说明'}
+      ], comp.slots, {dense: true, flush: true, caption: '插槽规格'})
+    ]) : null,
+    Object.keys(comp.default_composition || {}).length ? el('section.v2-group-sec', {}, [
+      el('h3.v2-group-title', {}, ['默认组合结构示例']),
+      el('pre', {}, code(JSON.stringify(comp.default_composition, null, 2)))
+    ]) : null
+  ]);
+}
+
+// ==================== 5. 交互与事件页签 ====================
+function renderEventsTab(component) {
+  const evs = component.event_schema?.events || [];
+  return el('div', {}, [
+    el('div.v2-card-head', {}, [el('h2', {}, '交互与事件'), el('small.muted', {}, evs.length ? `${evs.length} 个标准事件` : '纯展示/容器无独立业务事件')]),
+    evs.length ? el('section.v2-group-sec', {}, [
+      table([
+        {key: 'name', label: '事件名', render: e => code(e.name)},
+        {key: 'trigger', label: '触发时机', render: e => e.trigger || component.event_schema.description || '用户完成对应交互操作时触发'},
+        {key: 'payload', label: '回传载荷（Payload）', render: e => code(JSON.stringify(e.payload_schema))}
+      ], evs, {dense: true, flush: true, caption: '事件列表'})
+    ]) : el('div.atomic-box', {style: 'margin-top:12px'}, [
+      el('strong', {}, '无独立业务事件'),
+      el('p', {}, component.event_schema?.description || '作为容器或静态展示积木使用时，内部子组件的交互事件将沿原组件路径正常冒泡回传。')
+    ]),
+    el('section.v2-group-sec', {}, [
+      el('h3.v2-group-title', {}, ['构建业务组件时可绑定的平台动作']),
+      table([
+        {key: 'act', label: '平台动作类型', render: r => el('b', {}, r.act)},
+        {key: 'desc', label: '执行机制说明'}
+      ], [
+        {act: '回写对话消息', desc: '将事件 Payload 格式化为用户确认/选择消息发回给 Agent 继续推进对话'},
+        {act: '调用业务接口 / Tool', desc: '携带已授权 actionId 与载荷参数请求后端 API，执行期间自动进入加载防连点态'},
+        {act: '打开抽屉 / 弹窗组件', desc: '在当前会话侧边唤起 Drawer 或 Modal 展示长详情或复杂子表单'},
+        {act: '安全链接跳转', desc: '校验白名单协议（HTTP/HTTPS 或站内路由）后在当前页或新标签页打开'}
+      ], {dense: true, flush: true, caption: '可绑定动作'})
+    ])
+  ]);
+}
+
+// ==================== 6. 运行时与容错页签（内置默认容错，无需手配降级） ====================
+function deriveBuiltinFallbacks(component) {
+  const name = component.metadata.name;
+  const sub = component.metadata.sub_category;
+  const allProps = Object.values(component.props_schema).flatMap(g => Object.values(g));
+  const rules = [];
+
+  if (allProps.some(p => p.required)) {
+    const reqNames = allProps.filter(p => p.required).map(p => p.name).join(' / ');
+    rules.push({
+      scene: `必填字段缺失（${reqNames}）`,
+      action: sub === '数据录入' ? '保留空输入态并展示默认 placeholder，阻止无效提交' : '读取组件预设兜底文案或隐藏空节点，不抛出渲染异常'
+    });
+  }
+  if (allProps.some(p => p.name.includes('action') || p.name === 'href')) {
+    rules.push({
+      scene: '动作未授权或跳转链接非法',
+      action: '自动置灰禁用（disabled）或隐藏无效操作项，拦截越权触发'
+    });
+  }
+  if (['Image', 'Avatar', 'Icon', 'Watermark'].includes(name) || allProps.some(p => p.name === 'icon')) {
+    rules.push({
+      scene: '图标或图片资源加载失败',
+      action: name === 'Avatar' ? '自动回退显示名称首字或默认头像图标' : name === 'Image' ? '原位回退展示 alt / fallbackText 占位块' : '未命中白名单图标时自动隐藏图标槽位，仅保留文字'
+    });
+  }
+  if (allProps.some(p => p.name === 'emptyText')) {
+    rules.push({
+      scene: '数据集为空数组（[]）',
+      action: '自动切换渲染内置空状态提示（emptyText），不塌陷版面'
+    });
+  }
+  rules.push({
+    scene: '枚举越界或自由样式值非法',
+    action: '忽略非法参数并自动回退至字段 default 默认值及当前产品主题 Token'
+  });
+  return rules;
+}
+
+function renderRuntimeTab(component) {
+  const sub = component.metadata.sub_category;
+  const name = component.metadata.name;
+  const surface = ['Modal', 'Drawer', 'Message', 'Notification', 'Tour'].includes(name) ? '宿主浮层 / 全局通知层'
+    : ['Popover', 'Tooltip', 'Popconfirm', 'Dropdown'].includes(name) ? '局部依附浮层'
+    : component.composition_schema?.mode !== 'none' ? '结构化布局容器' : '对话流内嵌（Inline）';
+  const states = sub === '数据录入' ? '默认 · 聚焦 · 禁用 · 只读 · 校验错误'
+    : ['Button', 'Switch', 'Table', 'ProTable', 'Listy'].includes(name) ? '默认 · 加载防连点 · 禁用 · 完成反馈'
+    : '默认 · 空值回退 · 响应式窄屏适配';
+
+  return el('div', {}, [
+    el('div.v2-card-head', {}, [
+      el('h2', {}, '运行时与平台内置容错'),
+      el('span.tag.setting-tag.tag-runtime', {}, '平台内置规则 · 无需手动配置')
+    ]),
+    el('div.rt-meta-strip', {style: 'margin-top:12px'}, [
+      el('div.rt-kpi', {}, [el('small', {}, '渲染承载形态'), el('b', {}, surface)]),
+      el('div.rt-kpi', {}, [el('small', {}, '内置状态机'), el('b', {}, states)]),
+      el('div.rt-kpi', {}, [el('small', {}, '局部容错方式'), el('b', {}, '原位安全回退（不打断父容器）')])
+    ]),
+    el('section.v2-group-sec', {}, [
+      el('h3.v2-group-title', {}, ['平台内置容错回退规则（自动生效）']),
+      table([
+        {key: 'scene', label: '异常或边界场景', render: r => el('b', {}, r.scene)},
+        {key: 'action', label: '渲染引擎内置处理行为'}
+      ], deriveBuiltinFallbacks(component), {dense: true, flush: true, caption: '内置容错规则'})
+    ]),
+    el('div.rt-note', {}, [
+      el('b', {}, '为什么不在每个内置组件里单独设降级开关？ '),
+      '内置组件常作为子积木拼装在复合卡片内，子积木统一采用「原位安全容错」避免整卡局部撕裂；面向 AI 缺参的「整卡级降级策略（默认值补齐 / 退化 Markdown / 静默隐藏）」统一在新建顶层业务组件时配置一次即可。'
+    ])
+  ]);
+}
+
+// ==================== 7. 右侧全组件统一预览台 ====================
+function createUnifiedPreview(component, onResetCallback) {
+  const initialConfig = demoConfiguration(component);
+  const config = structuredClone(initialConfig);
+  const defaultComp = component.composition_schema?.default_composition || {};
+  const defaultsMap = Object.fromEntries(
+    Object.values(component.props_schema).flatMap(g => Object.values(g))
+      .filter(p => Object.hasOwn(p, 'default')).map(p => [p.name, p.default])
+  );
+
+  let simState = 'ready'; // 'ready' | 'disabled' | 'loading'
+  let darkStage = false;
+
+  const stage = el('div.stage', {});
+  const eventPre = el('pre', {'aria-live': 'polite'}, '等待交互操作…');
+  const jsonPre = el('pre', {});
+
+  const emit = (evName, payload) => {
+    eventPre.replaceChildren(el('span.key', {}, evName + '\n'), JSON.stringify(payload, null, 2));
+  };
+
+  const stateSeg = el('div.seg.s', {role: 'group', 'aria-label': '模拟状态'},
+    [['ready', '默认'], ['disabled', '禁用'], ['loading', '加载中']].map(([st, txt]) =>
+      el('button', {
+        type: 'button', 'data-st': st,
+        onclick: () => { simState = st; renderStage(); }
+      }, txt))
+  );
+
+  const darkBtn = el('button.btn.s', {
+    type: 'button',
+    onclick: () => { darkStage = !darkStage; darkBtn.classList.toggle('on', darkStage); renderStage(); }
+  }, '深色底');
+
+  const resetBtn = el('button.btn.s', {
+    type: 'button',
+    onclick: () => {
+      for (const k of Object.keys(config)) delete config[k];
+      Object.assign(config, structuredClone(initialConfig));
+      simState = 'ready';
+      eventPre.textContent = '等待交互操作…';
+      renderStage();
+      onResetCallback();
+    }
+  }, '重置');
+
+  function cleanEffectiveJson() {
+    const cleanProps = {};
+    for (const [k, v] of Object.entries(config)) {
+      if (v === null || v === undefined || v === '' || PRUNED_DOM_PROPS.has(k)) continue;
+      if (Object.hasOwn(defaultsMap, k) && JSON.stringify(defaultsMap[k]) === JSON.stringify(v)) continue;
+      cleanProps[k] = v;
+    }
+    return JSON.stringify({
+      componentId: component.metadata.component_id,
+      props: cleanProps
+    }, null, 2);
+  }
+
+  function renderStage() {
+    for (const btn of stateSeg.children) {
+      const on = btn.dataset.st === simState;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+    stage.classList.toggle('is-dark', darkStage);
+    const effective = {...config};
+    if (simState === 'disabled') effective.disabled = true;
+    if (simState === 'loading') effective.loading = true;
+
+    let sampleNode;
+    if (component.metadata.name === 'Button') {
+      const iconEl = el('span.button-demo-icon', {'aria-hidden': 'true'}, effective.icon && simState !== 'loading' ? I(effective.icon) : null);
+      iconEl.hidden = !effective.icon || simState === 'loading';
+      const btn = el('button.btn.button-demo', {
+        type: 'button',
+        onclick: () => {
+          const at = effective.actionType || 'action';
+          if (at === 'navigate') emit('onClick', {actionType: at, href: validButtonHref(effective.href), target: effective.target});
+          else if (at === 'action') emit('onClick', {actionType: at, actionId: effective.actionId});
+          else emit('onClick', {actionType: at});
+        }
+      }, [iconEl, el('span')]);
+      renderButtonAppearance(btn, effective, simState === 'loading');
+      btn.disabled = simState !== 'ready' || buttonIsDisabled(effective);
+      stage.classList.remove('is-disabled');
+      sampleNode = btn;
+    } else if (component.metadata.name === 'Form' || component.metadata.name === 'ProForm') {
+      const fields = effective.fields || (effective.sections || []).flatMap(s => s.fields || []);
+      const formNode = el('form.sample', {
+        onsubmit: e => {
+          e.preventDefault();
+          const vals = Array.from(new FormData(e.currentTarget).values());
+          emit('submit', {values: Object.fromEntries(fields.map((f, idx) => [f.key, vals[idx]]))});
+        }
+      }, [
+        effective.title ? el('strong.sample-title', {}, effective.title) : null,
+        ...fields.map(f => el('label.form-field', {}, [
+          el('span', {}, [f.label, f.required ? el('em', {}, ' *') : null]),
+          el('input.in', {
+            name: f.key, type: f.type === 'date' ? 'date' : 'text',
+            value: effective.initialValues?.[f.key] ?? '', placeholder: f.placeholder || '',
+            disabled: Boolean(effective.disabled)
+          })
+        ])),
+        el('div.sample-footer', {}, el('button.btn.p', {type: 'submit', disabled: Boolean(effective.disabled)}, effective.submitLabel || '提交'))
+      ]);
+      sampleNode = applyFreeStyles(formNode, effective);
+      stage.classList.toggle('is-disabled', simState === 'disabled');
+    } else {
+      sampleNode = renderDemo(component.metadata.name, effective, emit, defaultComp)
+        || el('p.demo-caption', {}, component.metadata.description);
+      stage.classList.toggle('is-disabled', simState === 'disabled');
+    }
+
+    stage.replaceChildren(
+      simState === 'loading' && component.metadata.name !== 'Button'
+        ? el('div.pv-loading-bar', {}, ['⟳ 模拟运行时加载态（防重复操作）'])
+        : null,
+      sampleNode
+    );
+    jsonPre.textContent = cleanEffectiveJson();
+  }
+
+  renderStage();
+
+  const jsonCopyBtn = el('button.btn.s', {type: 'button', onclick: () => copyText(jsonPre.textContent)}, '复制 JSON');
+
+  return {
+    config,
+    onPropChange(key, val) {
+      if (val === null || val === undefined) delete config[key];
+      else config[key] = val;
+      renderStage();
+    },
+    resetAll: () => resetBtn.click(),
+    element: el('div', {}, [
+      el('div.button-panel-head', {}, [el('h2.panel-title', {}, '实时预览'), el('div.demo-row', {}, [darkBtn, resetBtn])]),
+      el('div.pv-toolbar', {}, [stateSeg]),
+      stage,
+      el('section.section', {}, [el('h2.panel-title', {}, '最近一次事件'), eventPre]),
+      el('div.pv-json-details', {}, [
+        el('div.pv-json-head', {}, [el('strong', {}, '当前生效配置 JSON'), jsonCopyBtn]),
+        jsonPre
+      ])
+    ])
+  };
+}
+
+// ==================== 8. 页面主控制器 ====================
+async function start() {
+  const res = await fetch('../console/builtin-components/catalog.json');
+  if (!res.ok) throw new Error('加载 catalog.json 失败');
+  const {groups} = await res.json();
+  const categories = Object.keys(groups);
+  const entries = Object.values(groups).flat();
+  const byId = new Map(entries.flatMap(e => [[e.metadata.component_id, e], [e.metadata.name, e]]));
+
+  let current = byId.get(new URLSearchParams(location.search).get('component')) || byId.get('Button');
+  let activeTab = 'props';
+  let previewState = null;
+  const expanded = new Set([current.metadata.sub_category]);
+  const searchCollapsed = new Set();
+
+  const input = $('search');
+  const groupList = $('groups');
+  const detail = $('definition');
+  const tabbar = $('tabbar');
+
+  function renderQuickPicks() {
+    $('quick-picks').replaceChildren(
+      el('span', {}, '快速体验代表组件：'),
+      ...QUICK_ARCHETYPES.map(([name, label]) => el('button.quick-chip' + (current.metadata.name === name ? '.on' : ''), {
+        type: 'button',
+        onclick: () => { const target = byId.get(name); if (target) selectComponent(target); }
+      }, label))
+    );
+  }
+
+  function renderDirectory() {
+    const term = input.value.trim().toLowerCase();
+    const matches = entries.filter(({metadata: m}) =>
+      [m.name, m.display_name, m.component_id].some(v => v.toLowerCase().includes(term)));
+    $('count').textContent = matches.length + ' 个';
+    const nodes = categories.flatMap((grp, idx) => {
+      const items = matches.filter(e => e.metadata.sub_category === grp);
+      if (!items.length) return [];
+      const open = term ? !searchCollapsed.has(grp) : expanded.has(grp);
+      const gid = 'g-' + idx;
+      return [el('div', {}, [
+        el('button.group-name', {
+          type: 'button', 'aria-expanded': String(open), 'aria-controls': gid,
+          onclick: () => {
+            const st = term ? searchCollapsed : expanded;
+            st.has(grp) ? st.delete(grp) : st.add(grp);
+            renderDirectory();
+          }
+        }, [I(open ? 'down' : 'right'), grp, el('small', {}, String(items.length))]),
+        el('div.items', {id: gid, hidden: !open}, open ? items.map(entry => el('a.component-row', {
+          href: '?component=' + encodeURIComponent(entry.metadata.name),
+          'aria-current': entry === current ? 'page' : null,
+          onclick: ev => {
+            ev.preventDefault();
+            if (entry !== current) selectComponent(entry);
+          }
+        }, [el('span', {}, entry.metadata.display_name), el('code', {}, entry.metadata.name)])) : [])
+      ])];
+    });
+    groupList.replaceChildren(...nodes);
+  }
+
+  function renderHeader() {
+    const m = current.metadata;
+    const cs = current.composition_schema || {mode: 'none'};
+    const modeBadge = cs.mode === 'slots' ? `插槽容器 · ${cs.slots.length} 槽位`
+      : cs.mode === 'free' ? '自由流式容器' : '原子组件';
+    $('detail-header').replaceChildren(el('div.v2-header', {}, [
+      el('div', {}, [
+        el('div.v2-title-row', {}, [
+          el('h1', {}, `${m.name} ${m.display_name}`),
+          el('span.tag.blue', {}, m.source),
+          el('span.tag', {}, `${m.category} · ${m.sub_category}`),
+          el('span.tag', {}, modeBadge)
+        ]),
+        el('div.v2-meta-row', {}, [
+          el('code', {}, m.component_id),
+          el('span.v2-dot', {}, '·'),
+          el('span', {}, m.version || 'v1.0.0'),
+          el('span.v2-dot', {}, '·'),
+          el('span', {}, m.description)
+        ])
+      ]),
+      el('a.btn.p', {href: '../console/new-component-design/'}, [I('plus'), '用来构建业务组件'])
+    ]));
+  }
+
+  function renderTabContent() {
+    const bar = tabs(MODULES, activeTab, key => {
+      activeTab = key;
+      renderTabContent();
+    });
+    tabbar.replaceChildren(bar);
+
+    let panelNode;
+    if (activeTab === 'props') panelNode = renderPropsTab(current, previewState);
+    else if (activeTab === 'ai') panelNode = renderAiTab(current);
+    else if (activeTab === 'composition') panelNode = renderCompositionTab(current, entries, selectComponent);
+    else if (activeTab === 'events') panelNode = renderEventsTab(current);
+    else panelNode = renderRuntimeTab(current);
+
+    detail.replaceChildren(panelNode);
+  }
+
+  function selectComponent(entry) {
+    current = entry;
+    expanded.add(current.metadata.sub_category);
+    history.replaceState(null, '', '?component=' + encodeURIComponent(current.metadata.name));
+    document.title = `${current.metadata.display_name} · 内置组件库重构设计稿`;
+    previewState = createUnifiedPreview(current, () => {
+      if (activeTab === 'props') renderTabContent();
+    });
+    renderQuickPicks();
+    renderDirectory();
+    renderHeader();
+    renderTabContent();
+    $('preview').replaceChildren(previewState.element);
+  }
+
+  input.addEventListener('input', () => { searchCollapsed.clear(); renderDirectory(); });
+  $('back').prepend(I('left'));
+  input.before(I('search'));
+  $('catalog-status').hidden = true;
+  $('detail-root').hidden = false;
+  selectComponent(current);
+}
+
+start().catch(err => {
+  console.error(err);
+  $('catalog-status').textContent = '设计稿加载失败：' + err.message;
+});
+</script>
+</body>
+</html>

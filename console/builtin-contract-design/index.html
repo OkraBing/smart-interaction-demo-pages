@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>内置组件库 · 调整设计稿</title>
+  <link rel="icon" href="../../app/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../app/css/app.css?v=mx8rdqrp-12">
+  <link rel="stylesheet" href="../../app/css/cards.css?v=mx8rdqrp">
+  <style>
+    .builtin-design .design-head { display:flex;align-items:flex-start;justify-content:space-between;gap:8px 16px;flex-wrap:wrap; }
+    .builtin-design .design-head .detail-header { margin-bottom:0; }
+    .builtin-design .design-head-actions,.builtin-design .design-heading { display:flex;flex-wrap:wrap;align-items:center;gap:8px; }
+    .builtin-design .design-heading { justify-content:space-between; }
+    .builtin-design .design-heading .panel-title { margin:0; }
+    .builtin-design .design-sub { margin:4px 0 12px;color:var(--t3);font-size:var(--fs-13); }
+    .builtin-design .design-section + .design-section,.builtin-design #preview-mode { margin-bottom:0; }
+    .builtin-design #preview-mode { margin-bottom:14px; }
+    .builtin-design .design-section .t td { white-space:normal; }
+    .builtin-design .design-section details > summary,.builtin-design details.design-section > summary { cursor:pointer; }
+    .builtin-design details > .design-overview-fields { margin-top:12px; }
+    .builtin-design .design-schema pre { max-height:260px;overflow:auto;margin-top:8px; }
+    .builtin-design .design-preview-fields { margin:0;display:grid;gap:11px;list-style:none;padding:0; }
+    .builtin-design .design-slot { margin-top:12px;border:1px solid var(--line);border-radius:var(--r-md);padding:12px; }
+    .builtin-design .design-slot-title { margin:0 0 8px;font-size:var(--fs-13); }
+    .builtin-design .design-slot-row { display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:8px 0; }
+    .builtin-design .design-slot-row + .design-slot-row { border-top:1px solid var(--line); }
+    .builtin-design .design-slot-row .row,.builtin-design .design-compose-actions { flex-wrap:wrap;gap:6px; }
+    .builtin-design .design-slot-row code { color:var(--t3);overflow-wrap:anywhere; }
+    .builtin-design .design-slot .design-sub { margin:0 0 3px; }
+    @media(max-width:1023px) {
+      .shell { min-width:0; }
+      .shell > .tree { display:none; }
+    }
+    @media(max-width:600px) {
+      .builtin-design .builtin-work { padding-inline:12px; }
+      .builtin-design .panels { grid-template-columns:minmax(0,1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <nav class="tree" id="nav" aria-label="主导航"></nav>
+  <main class="view">
+    <div class="page builtin-page builtin-design">
+      <aside class="directory" aria-label="组件目录">
+        <div class="directory-head">
+          <div class="directory-title">
+            <strong>内置组件库</strong><small id="count"></small>
+            <button class="btn s" id="directory-toggle" type="button" aria-expanded="false" aria-controls="groups">展开目录</button>
+          </div>
+          <div class="search"><input class="in" id="search" type="search" placeholder="搜索名称或 ID" aria-label="搜索组件"></div>
+        </div>
+        <div id="groups" aria-label="组件分类"></div>
+      </aside>
+      <div class="builtin-work">
+        <div class="builtin-work-in">
+          <p id="catalog-status" role="status">正在加载组件目录…</p>
+          <section class="detail" aria-label="组件详情" hidden>
+            <div class="design-head">
+              <div id="detail-header"></div>
+              <div class="design-head-actions">
+                <span class="tag">设计稿</span><a class="btn s" id="back" href="../#/builtin">查看原版</a>
+              </div>
+            </div>
+            <div id="tabbar"></div>
+            <div class="panels">
+              <article class="card" id="definition" role="tabpanel" tabindex="0"></article>
+              <aside class="card" id="preview" aria-label="组件预览">
+                <div id="preview-mode"></div>
+                <div id="preview-content"></div>
+              </aside>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script type="module" src="./design.mjs"></script>
+</body>
+</html>

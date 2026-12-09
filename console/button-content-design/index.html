@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Button 按钮 · 内置组件库 · 智能交互助手</title>
+<link rel="icon" href="../../app/img/favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --blue:#3E63DD;--blue-h:#3556C4;--blue-a:#2E4CB0;--blue-w:#EEF2FD;--blue-b:#CDD8F6;
+  --violet:#6E4BD8;--violet-t:#5B3CC4;--violet-w:#F2EEFD;
+  --bg:#F3F4F7;--panel:#FFFFFF;--sunken:#F2F4F7;--soft:#FAFBFC;--hover:#F0F2F5;
+  --t1:#151922;--t2:#475164;--t3:#667085;--t4:#98A2B3;
+  --line:#E7EAEF;--line2:#D6DBE3;--line3:#C5CCD7;
+  --green:#0B6B44;--green-w:#E7F5EE;--green-b:#BFE3D0;
+  --amber:#7A5108;--amber-s:#B7791F;--amber-w:#FBF2E1;--amber-b:#F0D9AE;
+  --red:#B02A32;--red-s:#C02F37;--red-w:#FCECEC;--red-b:#F0C6C9;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"SF Mono",Menlo,ui-monospace,monospace;
+  --sh:0 1px 2px rgba(16,24,40,.04),0 1px 1px rgba(16,24,40,.02);
+  --sh2:0 12px 32px rgba(23,32,60,.14);
+  --ring:0 0 0 3px rgba(62,99,221,.18);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font:13px/1.6 var(--font);color:var(--t1);background:var(--bg);-webkit-font-smoothing:antialiased}
+code,.mono{font-family:var(--mono);font-size:12px}
+button,input,select{font:inherit}
+button{cursor:pointer}
+h1,h2,h3,h4,p{margin:0}
+a{color:var(--blue-a);text-decoration:none}
+
+/* ---------- Console Shell ---------- */
+.shell{display:flex;min-height:100vh}
+.tree{
+  width:212px;flex:none;background:var(--panel);border-right:1px solid var(--line);
+  padding:14px 10px 12px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+@media(max-width:1024px){.tree{display:none}}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;color:var(--t1)}
+.mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#3e63dd,#6e4bd8);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;flex:none}
+.brand b{display:block;font-size:14px;font-weight:700;line-height:1.25}
+.brand small{display:block;font-size:12px;color:var(--t3);line-height:1.25}
+.tcard{
+  display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:14px;margin-bottom:10px;
+  background:linear-gradient(135deg,#4466e0,#6a5cf5);color:#fff;box-shadow:0 8px 18px -12px rgba(62,99,221,.8);
+}
+.tcard b{display:block;font-size:13px;font-weight:600;line-height:1.35}
+.tcard small{display:block;font-size:12px;color:rgba(255,255,255,.8);line-height:1.35;margin-top:2px}
+.tcard .tgo{width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.2);display:grid;place-items:center;flex:none}
+.tp{height:26px;padding:0 12px;margin:12px 0 2px;font-size:12px;color:var(--t3);display:flex;align-items:center}
+.tc{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--t2);border:0;background:none;width:100%;text-align:left}
+.tc:hover{background:var(--hover);color:var(--t1)}
+.tc.on{background:var(--blue-w);color:var(--blue-a);font-weight:600}
+.tc .cnt{margin-left:auto;font-size:12px;opacity:.75}
+.tree-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding-inline:8px}
+.me{width:28px;height:28px;border-radius:50%;background:#e4e8ef;color:#3b4456;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+
+.view{flex:1;min-width:0;display:flex;flex-direction:column}
+
+/* ---------- Top Context Bar (Plan C) ---------- */
+.topbar{
+  position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);padding:10px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.crumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--t3)}
+.crumb .sep{color:var(--line3)}
+.switcher{
+  display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:8px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--t1);font-weight:600;box-shadow:var(--sh);
+}
+.switcher:hover{background:var(--soft);border-color:var(--line3)}
+.switcher code{font-weight:400;color:var(--t3)}
+.nav-arrows{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;height:32px;background:var(--panel)}
+.nav-arrows button{border:0;background:none;padding:0 9px;color:var(--t2)}
+.nav-arrows button:hover{background:var(--hover);color:var(--t1)}
+.nav-arrows button+button{border-left:1px solid var(--line)}
+.top-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cmdk-btn{
+  display:inline-flex;align-items:center;justify-content:space-between;gap:14px;height:32px;padding:0 10px;
+  min-width:184px;border-radius:8px;border:1px solid var(--line2);background:var(--soft);color:var(--t3);font-size:12px;
+}
+.cmdk-btn:hover{background:var(--panel);border-color:var(--line3);color:var(--t2)}
+.kbd{font:11px/1.4 var(--mono);color:var(--t3);background:var(--panel);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px}
+
+/* ---------- Core Controls ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;
+  border-radius:8px;border:1px solid var(--line2);background:var(--panel);color:var(--t1);font-size:13px;font-weight:500;white-space:nowrap;
+}
+.btn:hover{background:var(--soft);border-color:var(--line3)}
+.btn.s{height:28px;padding:0 10px;font-size:12px;border-radius:6px}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.p:hover{background:var(--blue-h);border-color:var(--blue-h)}
+
+.tag{
+  display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;
+  font-size:12px;font-weight:500;background:var(--sunken);color:var(--t2);white-space:nowrap;
+}
+.tag.blue{background:var(--blue-w);color:var(--blue-a)}
+.tag.green{background:var(--green-w);color:var(--green)}
+.tag.amber{background:var(--amber-w);color:var(--amber)}
+.tag.red{background:var(--red-w);color:var(--red)}
+.tag.violet{background:var(--violet-w);color:var(--violet-t)}
+.tag.gray{background:var(--sunken);color:var(--t3)}
+
+.sw{position:relative;width:34px;height:20px;border-radius:999px;background:#cdd3dd;border:0;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.22);transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.sw.on{background:var(--blue)}
+.sw.on::after{transform:translateX(14px)}
+
+.seg{display:inline-flex;align-items:center;height:30px;background:var(--sunken);border-radius:8px;padding:2px;gap:2px}
+.seg.s{height:28px}
+.seg button{height:100%;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--t2);font-size:12px;white-space:nowrap}
+.seg button:hover{color:var(--t1)}
+.seg button.on{background:var(--panel);color:var(--t1);font-weight:500;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+
+.in{
+  height:32px;width:100%;padding:0 10px;border:1px solid var(--line2);border-radius:8px;
+  background:var(--panel);color:var(--t1);font-size:13px;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.in:hover{border-color:var(--line3)}
+.in:focus{outline:none;border-color:var(--blue);box-shadow:var(--ring)}
+
+/* ---------- Main Page ---------- */
+.page{padding:20px 24px 84px;max-width:1280px;width:100%;margin:0 auto}
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.ptitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:20px;font-weight:600;line-height:28px}
+.pdesc{font-size:13px;color:var(--t3);margin-top:4px}
+.phead-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.enable-pill{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:500;color:var(--t2)}
+
+/* ---------- Structured KPI Summary Strip (app.css .kpis) ---------- */
+.kpis{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);
+  margin-bottom:16px;overflow:hidden;
+}
+@media(max-width:780px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{padding:12px 16px;border-left:1px solid var(--line);min-width:0}
+.kpi:first-child{border-left:0}
+.kpi .k{font-size:12px;color:var(--t3)}
+.kpi .v{font-size:14px;font-weight:600;color:var(--t1);margin-top:3px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .d{font-size:12px;color:var(--t3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Page-Level Tabs (cleanly separated from module cards) ---------- */
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-bottom:16px;height:40px;align-items:flex-end}
+.tabs button{
+  border:0;background:none;height:40px;padding:0;color:var(--t2);font-size:13px;font-weight:500;
+  border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;
+}
+.tabs button:hover{color:var(--t1)}
+.tabs button.on{color:var(--blue-a);border-bottom-color:var(--blue);font-weight:600}
+
+/* ---------- 2-Col Workspace: Left Modular Stack + Right Sticky Preview ---------- */
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:18px;align-items:start}
+@media(max-width:1120px){
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  .side{position:static!important;max-height:none!important}
+}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh)}
+
+/* ---------- Independent Structured Module Cards ---------- */
+.mod{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);overflow:hidden}
+.mod-h{
+  padding:13px 18px;border-bottom:1px solid var(--line);background:var(--soft);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.mod-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--t1)}
+.mod-num{
+  width:20px;height:20px;border-radius:6px;background:var(--blue-w);color:var(--blue-a);
+  font-size:11px;font-weight:700;display:grid;place-items:center;flex:none;
+}
+.mod-sub{font-size:12px;color:var(--t3);font-weight:400}
+.mod-b{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+
+.fgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fgrid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:720px){.fgrid2,.fgrid3,.fgrid4{grid-template-columns:1fr}}
+
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:12px;font-weight:600;color:var(--t2);display:flex;align-items:center;gap:6px}
+.field label code{font-weight:400;color:var(--t3);font-size:11px}
+.field .help{font-size:12px;color:var(--t3)}
+
+/* 4-col compact action selector cards */
+.act-card{
+  text-align:left;padding:10px 11px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);
+  display:flex;flex-direction:column;gap:3px;transition:border-color .12s,background .12s,box-shadow .12s;
+}
+.act-card:hover{background:var(--soft);border-color:var(--line3)}
+.act-card.on{border-color:var(--blue);background:var(--blue-w);box-shadow:0 0 0 1px var(--blue)}
+.act-card b{font-size:13px;color:var(--t1);white-space:nowrap}
+.act-card.on b{color:var(--blue-a)}
+.act-card code{font-size:11px;color:var(--t3)}
+.act-card small{font-size:11px;color:var(--t3);line-height:1.4;margin-top:2px}
+
+/* sub-panel inside module */
+.subbox{
+  padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+}
+@media(max-width:680px){.subbox{grid-template-columns:1fr}}
+
+.switch-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);
+}
+.switch-row b{display:block;font-size:13px;font-weight:500;color:var(--t1)}
+.switch-row small{display:block;font-size:12px;color:var(--t3)}
+
+/* tables */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;color:var(--t3);font-size:12px;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--soft);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.p-sel{height:28px;padding:0 8px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);font-size:12px;color:var(--t1)}
+
+details{border:1px solid var(--line);border-radius:10px;background:var(--soft);overflow:hidden}
+summary{cursor:pointer;padding:10px 14px;font-weight:500;color:var(--t1);list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:13px}
+summary::-webkit-details-marker{display:none}
+.chev{display:inline-block;transition:transform .16s;color:var(--t3);margin-right:6px}
+details[open] .chev{transform:rotate(90deg)}
+.det-body{background:var(--panel);border-top:1px solid var(--line);padding:12px 14px}
+pre{margin:0;background:#F6F7F9;border:1px solid var(--line);border-radius:8px;padding:12px;font:12px/1.6 var(--mono);color:#2A3242;overflow-x:auto;white-space:pre}
+
+/* ---------- Right Sticky Preview Panel ---------- */
+.side{position:sticky;top:64px;max-height:calc(100vh - 84px);overflow:auto;padding:16px}
+.side-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.side-subbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:12px;color:var(--t3)}
+.canvas{
+  min-height:240px;padding:18px;border-radius:10px;border:1px solid var(--line);
+  background:radial-gradient(circle,#E3E6EC 1px,transparent 1px) 0 0/16px 16px,#F7F8FA;
+  display:flex;flex-direction:column;justify-content:center;gap:12px;transition:background .2s;
+}
+.canvas.dark{background:radial-gradient(circle,#2C3240 1px,transparent 1px) 0 0/16px 16px,#151922;border-color:#2C3240}
+.scene[hidden]{display:none!important}
+.slot-scene{display:flex;flex-direction:column;gap:10px}
+
+.chat{display:flex;flex-direction:column;gap:10px}
+.bub-u{align-self:flex-end;background:var(--blue);color:#fff;padding:7px 12px;border-radius:12px 12px 2px 12px;font-size:12px;max-width:84%}
+.bub-a{display:flex;gap:8px;align-items:flex-start}
+.ava{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#6E4BD8,#3E63DD);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;flex:none}
+.bub-a .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.bub-a .txt{background:#fff;border:1px solid var(--line);padding:8px 11px;border-radius:2px 12px 12px 12px;font-size:12px}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mcard .h{padding:10px 12px 3px;font-weight:600;font-size:13px}
+.mcard .b{padding:0 12px 10px;color:var(--t3);font-size:12px}
+.mcard .f{display:flex;justify-content:flex-end;gap:8px;padding:9px 12px;border-top:1px solid var(--line)}
+.canvas.dark .bub-a .txt,.canvas.dark .mcard{background:#232836;border-color:#333A4A;color:#E6E9F0}
+.canvas.dark .mcard .b{color:#98A2B3}.canvas.dark .mcard .f{border-color:#333A4A}
+
+.dm{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border-radius:7px;border:1px solid var(--line3);background:#fff;color:var(--t1);font-size:13px;font-weight:500;white-space:nowrap}
+.dm.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.dm.dashed{border-style:dashed}
+.dm.text{border-color:transparent;background:transparent}
+.dm.link{border-color:transparent;background:transparent;color:var(--blue-a);padding:0 4px}
+.dm.danger{color:var(--red-s);border-color:var(--red-b)}
+.dm.primary.danger{background:var(--red-s);border-color:var(--red-s);color:#fff}
+.dm.sm{height:26px;padding:0 10px;font-size:12px}
+.dm.lg{height:38px;padding:0 18px;font-size:14px}
+.dm.round{border-radius:999px}
+.dm.block{width:100%}
+.dm.dis{opacity:.48;cursor:not-allowed}
+.spin{width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rt .8s linear infinite;display:inline-block}
+@keyframes rt{to{transform:rotate(360deg)}}
+.canvas.dark .dm{background:#232836;border-color:#3A4255;color:#E6E9F0}
+.canvas.dark .dm.primary{background:#5B7BEA;border-color:#5B7BEA;color:#fff}
+.canvas.dark .dm.text,.canvas.dark .dm.link{background:transparent;border-color:transparent}
+.canvas.dark .dm.link{color:#8FA8FF}
+.canvas.dark .dm.danger{color:#F08A90;border-color:#6B3036}
+.canvas.dark .dm.primary.danger{background:#D9464E;border-color:#D9464E;color:#fff}
+
+.gallery{display:flex;flex-direction:column;gap:12px}
+.g-row{display:flex;flex-direction:column;gap:6px}
+.g-row .glbl{font-size:11px;color:var(--t3);font-weight:500}
+.canvas.dark .g-row .glbl{color:#98A2B3}
+.g-items{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.ev-panel{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft)}
+.ev-head{padding:8px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;color:var(--t2)}
+.ev-body{padding:10px 12px;font-size:12px;color:var(--t3);background:var(--panel)}
+.ev-body .ok{color:var(--green);font-weight:600}
+
+/* Savebar & Toast & Modals */
+.savebar{
+  position:fixed;left:212px;right:0;bottom:0;z-index:25;padding:12px 24px;
+  background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 -4px 16px rgba(16,24,40,.06);
+}
+@media(max-width:1024px){.savebar{left:0}}
+.savebar-l{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--t2)}
+.savebar .dot{width:8px;height:8px;border-radius:50%;background:var(--amber-s)}
+.savebar-r{display:flex;align-items:center;gap:8px}
+
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:80;background:var(--t1);color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;box-shadow:var(--sh2);display:flex;align-items:center;gap:8px}
+.mask{position:fixed;inset:0;z-index:50;background:rgba(21,25,34,.36);display:flex;justify-content:flex-end}
+.drawer{width:min(660px,96vw);height:100vh;background:var(--panel);box-shadow:var(--sh2);display:flex;flex-direction:column}
+.drawer-h{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.drawer-b{flex:1;overflow-y:auto;padding:18px 20px 28px;display:flex;flex-direction:column;gap:18px}
+.flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fstep{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--soft);display:flex;flex-direction:column;gap:2px}
+.fstep b{font-size:12px}.fstep span{font-size:12px;color:var(--t3)}.fstep code{color:var(--blue-a)}
+
+.modal-mask{position:fixed;inset:0;z-index:60;background:rgba(21,25,34,.36);display:flex;align-items:flex-start;justify-content:center;padding:10vh 16px}
+.modal{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh2);overflow:hidden}
+.modal-in{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.modal-in input{border:0;outline:none;flex:1;font-size:14px;background:transparent;color:var(--t1)}
+.modal-list{max-height:320px;overflow-y:auto;padding:6px}
+.m-item{width:100%;border:0;background:none;text-align:left;padding:9px 10px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.m-item:hover,.m-item.on{background:var(--blue-w)}
+.m-item b{font-size:13px;color:var(--t1);display:block}
+.m-item small{font-size:12px;color:var(--t3)}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- 左侧：控制台主导航 -->
+  <nav class="tree" aria-label="主导航">
+    <a class="brand" href="../#/home">
+      <span class="mark">智</span>
+      <div><b>智能交互助手</b><small>配置端</small></div>
+    </a>
+    <a class="tcard" href="../#/chat">
+      <div style="flex:1;min-width:0"><b>对话体验台</b><small>在真实会话中测试组件</small></div>
+      <span class="tgo">↗</span>
+    </a>
+    <div class="tp">组件资产</div>
+    <button class="tc on" type="button"><span>内置组件库</span><span class="cnt">74</span></button>
+    <button class="tc" type="button"><span>自定义组件</span><span class="cnt">12</span></button>
+    <button class="tc" type="button"><span>风格主题</span></button>
+    <div class="tp">Agent 能力</div>
+    <button class="tc" type="button"><span>授权动作清单</span></button>
+    <button class="tc" type="button"><span>调用日志</span></button>
+    <div class="tree-foot">
+      <span class="me">H</span>
+      <div style="min-width:0"><div style="font-size:13px;font-weight:500">工作区管理员</div><div style="font-size:12px;color:var(--t3)">v1.0.0</div></div>
+    </div>
+  </nav>
+
+  <div class="view">
+    <!-- 顶栏：方案 C 面包屑切换器 + ⌘K -->
+    <header class="topbar">
+      <div class="crumb">
+        <span>内置组件库</span><span class="sep">/</span>
+        <span>基础 UI</span><span class="sep">/</span>
+        <button class="switcher" id="open-cmdk" type="button">
+          <span>Button 按钮</span><code>basic.button</code><span>▾</span>
+        </button>
+        <div class="nav-arrows">
+          <button type="button" title="上一个组件" id="prev-c">‹</button>
+          <button type="button" title="下一个组件" id="next-c">›</button>
+        </div>
+      </div>
+      <div class="top-acts">
+        <button class="cmdk-btn" id="open-cmdk-2" type="button">
+          <span>⌕ 切换组件…</span><span class="kbd">⌘K</span>
+        </button>
+        <button class="btn s" id="open-code-drawer" type="button">&lt;/&gt; 协议与代码</button>
+        <a class="btn s" href="../builtin-contract-design/?component=basic.button">‹ 原版</a>
+      </div>
+    </header>
+
+    <main class="page">
+      <!-- 页头 -->
+      <div class="phead">
+        <div>
+          <h1 class="ptitle">Button 按钮 <span class="tag blue">内置</span><span class="tag green" id="status-tag">已启用</span></h1>
+          <p class="pdesc">对话中的操作入口组件 · <code>basic.button</code> · v1.0.0</p>
+        </div>
+        <div class="phead-r">
+          <div class="enable-pill">
+            <span>允许 Agent 调用</span>
+            <button class="sw on" id="sw-enable" type="button" role="switch" aria-checked="true" aria-label="允许 Agent 调用"></button>
+          </div>
+          <button class="btn p" id="btn-save-top" type="button">保存配置</button>
+        </div>
+      </div>
+
+      <!-- 结构化 4 维概览条（一眼看清组件能力结构） -->
+      <section class="kpis" aria-label="组件配置概览">
+        <div class="kpi">
+          <div class="k">当前默认行为</div>
+          <div class="v" id="kpi-action">执行业务动作 <code style="color:var(--t3);font-weight:400">action</code></div>
+          <div class="d" id="kpi-target">绑定：save-settings</div>
+        </div>
+        <div class="kpi">
+          <div class="k">默认视觉层级</div>
+          <div class="v" id="kpi-style">蓝色主按钮 · 标准</div>
+          <div class="d">其余 18 项样式跟随主题</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Agent 填写边界</div>
+          <div class="v">2 项自由 · 4 项受限</div>
+          <div class="d">加载与禁用由系统托管</div>
+        </div>
+        <div class="kpi">
+          <div class="k">点击回传事件</div>
+          <div class="v"><code>onClick</code> <span class="tag blue">按应用策略</span></div>
+          <div class="d">支持放入 21 个容器插槽</div>
+        </div>
+      </section>
+
+      <!-- 页面级 Tab（与下方独立模块化卡片分离） -->
+      <nav class="tabs" role="tablist">
+        <button class="on" data-tab="basic" role="tab" aria-selected="true">基础配置</button>
+        <button data-tab="ai" role="tab" aria-selected="false">AI 权限与规则</button>
+        <button data-tab="slots" role="tab" aria-selected="false">摆放与组合</button>
+      </nav>
+
+      <!-- 双栏工作区：左独立模块化卡片堆叠 + 右 Sticky 预览 -->
+      <div class="workspace">
+        <!-- ==================== Tab 1：基础配置（4 张独立结构化模块卡） ==================== -->
+        <div class="stack" id="pane-basic">
+          <!-- 模块 1：显示内容 -->
+          <section class="mod">
+            <div class="mod-h">
+              <div class="mod-title"><span class="mod-num">1</span>显示内容 <span class="mod-sub">按钮文案与图标</span></div>
+              <span class="tag green">AI 可自由生成文案</span>
+            </div>
+            <div class="mod-b">
+              <div class="fgrid2">
+                <div class="field">
+                  <label for="f-label">示例文案 <code>label</code> <span class="tag red">必填</span></label>
+                  <input class="in" id="f-label" type="text" value="保存设置">
+                  <span class="help">动词开头 2–6 字，对话中由 Agent 按场景生成</span>
+                </div>
+                <div class="field">
+                  <label for="f-icon">附带图标 <code>icon</code></label>
+                  <select class="in" id="f-icon">
+                    <option value="">不显示图标</option>
+                    <option value="✓">确认图标 (check)</option>
+                    <option value="↗">外链图标 (external)</option>
+                    <option value="＋">新建图标 (plus)</option>
+                  </select>
+                  <span class="help">仅限平台图标白名单</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 模块 2：点击行为与回传 -->
+          <section class="mod">
+            <div class="mod-h">
+              <div class="mod-title"><span class="mod-num">2</span>点击行为与回传 <span class="mod-sub">actionType</span></div>
+              <span class="tag blue">仅限白名单 / 授权动作</span>
+            </div>
+            <div class="mod-b">
+              <div class="fgrid4" id="action-choices">
+                <button class="act-card on" type="button" data-act="action">
+                  <b>执行动作</b><code>action</code><small>调用已授权业务动作</small>
+                </button>
+                <button class="act-card" type="button" data-act="navigate">
+                  <b>打开网页</b><code>navigate</code><small>站内路由或可信链接</small>
+                </button>
+                <button class="act-card" type="button" data-act="submit">
+                  <b>提交表单</b><code>submit</code><small>校验并提交所在表单</small>
+                </button>
+                <button class="act-card" type="button" data-act="reset">
+                  <b>清空表单</b><code>reset</code><small>重置所在表单输入</small>
+                </button>
+              </div>
+
+              <!-- 仅选 action 时显示 -->
+              <div class="subbox" id="action-extra-action">
+                <div class="field">
+                  <label for="f-action-id">授权动作 <code>actionId</code></label>
+                  <select class="in mono" id="f-action-id">
+                    <option value="save-settings">save-settings · 保存通知设置</option>
+                    <option value="confirm-order">confirm-order · 确认订单</option>
+                    <option value="delete-item">delete-item · 删除记录</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f-forward">事件回传策略 <code>onClick</code></label>
+                  <select class="in" id="f-forward">
+                    <option value="app" selected>由接入应用决定（默认）</option>
+                    <option value="always">始终回传点击结果给 Agent</option>
+                    <option value="never">仅本地执行，不回传</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- 仅选 navigate 时显示 -->
+              <div class="subbox" id="action-extra-nav" hidden>
+                <div class="field">
+                  <label for="f-href">跳转地址 <code>href</code></label>
+                  <input class="in mono" id="f-href" type="text" value="/orders/123">
+                </div>
+                <div class="field">
+                  <label for="f-target">打开方式 <code>target</code></label>
+                  <select class="in" id="f-target">
+                    <option value="_self">当前页打开 (_self)</option>
+                    <option value="_blank">新窗口打开 (_blank)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 模块 3：默认视觉样式 -->
+          <section class="mod">
+            <div class="mod-h">
+              <div class="mod-title"><span class="mod-num">3</span>默认视觉样式 <span class="mod-sub">variant · size · shape</span></div>
+              <span class="tag gray">颜色与字体跟随主题</span>
+            </div>
+            <div class="mod-b">
+              <div class="field">
+                <label>按钮主次层级 <code>variant</code></label>
+                <div>
+                  <div class="seg" id="f-variant-seg">
+                    <button class="on" type="button" data-v="primary">主按钮</button>
+                    <button type="button" data-v="default">普通按钮</button>
+                    <button type="button" data-v="dashed">虚线框</button>
+                    <button type="button" data-v="text">纯文字</button>
+                    <button type="button" data-v="link">链接</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="fgrid2">
+                <div class="field">
+                  <label for="f-size">按钮尺寸 <code>size</code></label>
+                  <select class="in" id="f-size">
+                    <option value="sm">小号 (small)</option>
+                    <option value="md" selected>标准 (medium)</option>
+                    <option value="lg">大号 (large)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f-shape">圆角形状 <code>shape</code></label>
+                  <select class="in" id="f-shape">
+                    <option value="default" selected>常规圆角 (default)</option>
+                    <option value="round">胶囊圆角 (round)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="fgrid2">
+                <div class="switch-row">
+                  <div><b>危险警示（红色）</b><small>删除等不可逆操作开启</small></div>
+                  <button class="sw" id="sw-danger" type="button" role="switch" aria-checked="false"></button>
+                </div>
+                <div class="switch-row">
+                  <div><b>撑满整行宽度</b><small>按钮宽度占满父容器</small></div>
+                  <button class="sw" id="sw-block" type="button" role="switch" aria-checked="false"></button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 模块 4：运行时状态托管 -->
+          <section class="mod">
+            <div class="mod-h">
+              <div class="mod-title"><span class="mod-num">4</span>运行时状态托管 <span class="mod-sub">loading · disabled</span></div>
+              <span class="tag amber">系统自动控制</span>
+            </div>
+            <div class="mod-b">
+              <div class="fgrid2">
+                <div class="switch-row">
+                  <div><b>执行中自动加载态</b><small>点击后显示转圈并防连点，完成恢复</small></div>
+                  <span class="tag amber">自动</span>
+                </div>
+                <div class="switch-row">
+                  <div><b>无权限 / 失效自动禁用</b><small>置灰且不触发点击事件</small></div>
+                  <span class="tag amber">自动</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== Tab 2：AI 权限与规则（2 张独立模块卡） ==================== -->
+        <div class="stack" id="pane-ai" hidden>
+          <section class="mod">
+            <div class="mod-h">
+              <div class="mod-title"><span class="mod-num">1</span>Agent 字段填写权限</div>
+              <span class="tag violet">对所有 Agent 生效</span>
+            </div>
+            <div class="mod-b" style="padding:0">
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th style="padding-left:18px;width:170px">配置项</th><th>权限策略</th><th style="padding-right:18px">约束范围</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td style="padding-left:18px"><b>按钮文案</b> <code style="color:var(--t3)">label</code></td>
+                      <td><select class="p-sel js-dirty"><option selected>AI 可自己填写</option><option>固定使用默认文案</option></select></td>
+                      <td style="padding-right:18px;color:var(--t3)">2–6 字动词短语，必填</td>
+                    </tr>
+                    <tr>
+                      <td style="padding-left:18px"><b>点击行为</b> <code style="color:var(--t3)">actionType</code></td>
+                      <td><select class="p-sel js-dirty"><option selected>仅限枚举选择</option><option>锁定为「执行动作」</option></select></td>
+                      <td style="padding-right:18px;color:var(--t3)">action / navigate / submit / reset</td>
+                    </tr>
+                    <tr>
+                      <td style="padding-left:18px"><b>授权动作</b> <code style="color:var(--t3)">actionId</code></td>
+                      <td><span class="tag blue">仅限授权清单</span></td>
+                      <td style="padding-right:18px;color:var(--t3)">由应用「授权动作清单」注入</td>
+                    </tr>
+                    <tr>
+                      <td style="padding-left:18px"><b>跳转网址</b> <code style="color:var(--t3)">href</code></td>
+                      <td><span class="tag blue">仅限可信域名</span></td>
+                      <td style="padding-right:18px;color:var(--t3)">站内路由或白名单 HTTPS</td>
+                    </tr>
+                    <tr>
+                      <td style="padding-left:18px"><b>按钮外观</b> <code style="color:var(--t3)">variant / size</code></td>
+                      <td><select class="p-sel js-dirty"><option selected>仅限预设样式</option><option>锁定当前默认样式</option></select></td>
+                      <td style="padding-right:18px;color:var(--t3)">18 项自由样式跟随主题</td>
+                    </tr>
+                    <tr>
+                      <td style="padding-left:18px"><b>加载与禁用</b> <code style="color:var(--t3)">loading / disabled</code></td>
+                      <td><span class="tag amber">系统锁定</span></td>
+                      <td style="padding-right:18px;color:var(--t3)">Agent 不可修改</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section class="mod">
+            <div class="mod-h">
+              <div class="mod-title"><span class="mod-num">2</span>调用约束与安全红线</div>
+              <span class="tag gray">同步至 Prompt 与渲染校验</span>
+            </div>
+            <div class="mod-b">
+              <div class="switch-row">
+                <div><b>同一操作区最多 1 个主按钮</b><small>模型输出多个 primary 时，宿主自动将多余按钮降为普通按钮</small></div>
+                <button class="sw on js-sw" type="button" role="switch" aria-checked="true"></button>
+              </div>
+              <div class="switch-row">
+                <div><b>未授权动作自动拦截</b><small>actionId 不在授权清单时不渲染，并通知 Agent</small></div>
+                <button class="sw on js-sw" type="button" role="switch" aria-checked="true"></button>
+              </div>
+              <div class="switch-row">
+                <div><b>危险操作二次确认</b><small>开启红色警示（danger）时，点击后由宿主弹出确认框</small></div>
+                <button class="sw on js-sw" type="button" role="switch" aria-checked="true"></button>
+              </div>
+              <details>
+                <summary><span><span class="chev">▸</span>查看自动生成的 Agent 提示词</span><span class="tag gray">只读</span></summary>
+                <div class="det-body">
+<pre>组件：Button（basic.button）
+使用时机：需要用户主动确认、保存、跳转或提交表单，且存在授权动作或可信链接时使用；纯展示信息请直接回复文本。
+安全约束：禁止编造未授权 actionId；禁止输出 loading / disabled；同一操作区最多 1 个 primary 主按钮。</pre>
+                </div>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== Tab 3：摆放与组合（2 张独立模块卡） ==================== -->
+        <div class="stack" id="pane-slots" hidden>
+          <section class="mod">
+            <div class="mod-h">
+              <div class="mod-title"><span class="mod-num">1</span>嵌套规则</div>
+              <span class="tag gray">原子组件 · 无子插槽</span>
+            </div>
+            <div class="mod-b">
+              <div class="switch-row">
+                <div><b>不支持嵌套子组件</b><small>按钮内仅包含文字与可选图标；并排放多个按钮时请使用横向容器 <code>Space</code> 包裹</small></div>
+                <code class="tag gray">mode: none</code>
+              </div>
+            </div>
+          </section>
+
+          <section class="mod">
+            <div class="mod-h">
+              <div class="mod-title"><span class="mod-num">2</span>允许放入的容器位置</div>
+              <span class="tag blue">21 个插槽</span>
+            </div>
+            <div class="mod-b" style="padding:0">
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th style="padding-left:18px;width:110px">场景</th><th>支持的容器插槽</th><th style="padding-right:18px">推荐样式</th></tr></thead>
+                  <tbody>
+                    <tr><td style="padding-left:18px"><b>底部操作区</b></td><td><code>Card.footer</code> <code>Form.footer</code> <code>Modal.footer</code> <code>Drawer.footer</code></td><td style="padding-right:18px">主按钮，表单内选「提交表单」</td></tr>
+                    <tr><td style="padding-left:18px"><b>右上角附加</b></td><td><code>Card.headerExtra</code> <code>Tabs.tabBarExtra</code> <code>Alert.actionSlot</code></td><td style="padding-right:18px">小号 + 纯文字/链接</td></tr>
+                    <tr><td style="padding-left:18px"><b>列表工具栏</b></td><td><code>Table.toolbar</code> <code>ProTable.toolbar</code></td><td style="padding-right:18px">多按钮用 Space 包裹</td></tr>
+                    <tr><td style="padding-left:18px"><b>浮层触发器</b></td><td><code>Dropdown.trigger</code> <code>Popover.trigger</code> <code>Popconfirm.trigger</code></td><td style="padding-right:18px">点击由外层浮层接管</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== 右栏：Sticky 实时预览台 ==================== -->
+        <aside class="card side" aria-label="实时预览">
+          <div class="side-h">
+            <div class="seg s" id="sc-seg">
+              <button class="on" data-sc="chat" type="button">对话预览</button>
+              <button data-sc="gallery" type="button">样式一览</button>
+              <button data-sc="slot" type="button">容器效果</button>
+            </div>
+            <div class="seg s" id="th-seg">
+              <button class="on" data-th="light" type="button">浅色</button>
+              <button data-th="dark" type="button">深色</button>
+            </div>
+          </div>
+
+          <div class="side-subbar">
+            <span>运行时状态模拟</span>
+            <div class="seg s" id="st-seg">
+              <button class="on" data-st="ok" type="button">可用</button>
+              <button data-st="loading" type="button">加载中</button>
+              <button data-st="dis" type="button">禁用</button>
+            </div>
+          </div>
+
+          <div class="canvas" id="canvas">
+            <div class="scene chat" data-scene="chat">
+              <div class="bub-u">帮我把通知改成只接收订单消息</div>
+              <div class="bub-a">
+                <span class="ava">AI</span>
+                <div class="body">
+                  <div class="txt">好的，已为你准备好新的通知设置，确认后生效：</div>
+                  <div class="mcard">
+                    <div class="h">通知设置</div>
+                    <div class="b">仅接收：订单状态变化 · 关闭：营销消息</div>
+                    <div class="f">
+                      <button class="dm" id="cancel-demo" type="button">取消</button>
+                      <button class="dm primary" id="live-btn" type="button">保存设置</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="scene gallery" data-scene="gallery" hidden>
+              <div class="g-row">
+                <span class="glbl">主次层级（variant）</span>
+                <div class="g-items">
+                  <button class="dm primary" type="button">主按钮</button>
+                  <button class="dm" type="button">普通按钮</button>
+                  <button class="dm dashed" type="button">虚线框</button>
+                  <button class="dm text" type="button">纯文字</button>
+                  <button class="dm link" type="button">链接</button>
+                </div>
+              </div>
+              <div class="g-row">
+                <span class="glbl">危险警示（danger）</span>
+                <div class="g-items">
+                  <button class="dm primary danger" type="button">删除主按钮</button>
+                  <button class="dm danger" type="button">删除次按钮</button>
+                  <button class="dm text danger" type="button">文字删除</button>
+                </div>
+              </div>
+              <div class="g-row">
+                <span class="glbl">尺寸与圆角</span>
+                <div class="g-items">
+                  <button class="dm primary sm" type="button">小号</button>
+                  <button class="dm primary" type="button">标准</button>
+                  <button class="dm primary lg" type="button">大号</button>
+                  <button class="dm primary round" type="button">胶囊圆角</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="scene slot-scene" data-scene="slot" hidden>
+              <div class="mcard">
+                <div class="h">Modal.footer · 删除确认</div>
+                <div class="b">删除后不可恢复，确定继续？</div>
+                <div class="f">
+                  <button class="dm sm" type="button">取消</button>
+                  <button class="dm sm primary danger" type="button">确认删除</button>
+                </div>
+              </div>
+              <div class="mcard">
+                <div class="f" style="border-top:0;justify-content:space-between;align-items:center">
+                  <span style="font-weight:600;font-size:12px">Table.toolbar · 订单列表</span>
+                  <span style="display:flex;gap:6px">
+                    <button class="dm sm" type="button">导出</button>
+                    <button class="dm sm primary" type="button">新建</button>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ev-panel">
+            <div class="ev-head">
+              <span>事件输出（onClick）</span>
+              <span id="ev-time" style="font-weight:400;color:var(--t3)">等待交互</span>
+            </div>
+            <div class="ev-body" id="ev-body">点击上方预览中的按钮测试回传载荷</div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 未保存提示条 -->
+<div class="savebar" id="savebar" hidden>
+  <div class="savebar-l"><span class="dot"></span><span>当前配置有未保存的更改</span></div>
+  <div class="savebar-r">
+    <button class="btn s" id="btn-discard" type="button">放弃修改</button>
+    <button class="btn s p" id="btn-save-bar" type="button">保存配置</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast" hidden><span>✓</span><span id="toast-msg">配置已保存并同步至 Agent</span></div>
+
+<!-- 协议与代码抽屉 -->
+<div class="mask" id="code-drawer-mask" hidden>
+  <div class="drawer" role="dialog" aria-label="调用协议与接入代码">
+    <div class="drawer-h">
+      <h3>调用协议与接入代码 <span class="tag blue">schema 1.0</span></h3>
+      <button class="btn s" id="close-code-drawer" type="button">关闭 ✕</button>
+    </div>
+    <div class="drawer-b">
+      <div class="flow">
+        <div class="fstep"><b>① 模型输出</b><span>Agent 生成调用</span><code>params_schema</code></div>
+        <div class="fstep"><b>② 宿主校验注入</b><span>校验权限与状态</span><code>host_context</code></div>
+        <div class="fstep"><b>③ 用户点击</b><span>触发交互事件</span><code>onClick</code></div>
+        <div class="fstep"><b>④ 执行与回传</b><span>返回执行结果</span><code>event_envelope</code></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <b style="font-size:13px">params_schema（实时同步）</b>
+          <button class="btn s js-copy" data-target="cp-schema" type="button">复制</button>
+        </div>
+        <pre id="cp-schema"></pre>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <b style="font-size:13px">前端接入代码</b>
+          <button class="btn s js-copy" data-target="cp-js" type="button">复制</button>
+        </div>
+        <pre id="cp-js"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ⌘K 组件切换浮层 -->
+<div class="modal-mask" id="cmdk-mask" hidden>
+  <div class="modal" role="dialog" aria-label="切换内置组件">
+    <div class="modal-in">
+      <span>⌕</span>
+      <input id="cmdk-q" type="text" placeholder="搜索 74 个内置组件（名称或 ID）…">
+      <span class="kbd">ESC</span>
+    </div>
+    <div class="modal-list" id="cmdk-list"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const COMPONENTS = [
+  { id: 'basic.button', name: 'Button 按钮', cat: '基础 UI', desc: '触发业务动作、跳转链接或提交表单', current: true },
+  { id: 'basic.form', name: 'Form 表单', cat: '数据录入', desc: '一次收集、校验并回传多个字段', href: '../builtin-contract-design/?component=basic.form' },
+  { id: 'basic.card', name: 'Card 卡片', cat: '数据展示', desc: '承载标题、摘要与底部操作区的通用容器', href: '../builtin-contract-design/?component=basic.card' },
+  { id: 'basic.input', name: 'Input 输入框', cat: '数据录入', desc: '单行文本输入控件', href: '../builtin-contract-design/?component=basic.input' },
+  { id: 'feedback.modal', name: 'Modal 对话框', cat: '反馈', desc: '高风险操作前的二次确认弹窗', href: '../builtin-contract-design/?component=feedback.modal' }
+];
+
+const defaults = {
+  enabled: true, label: '保存设置', icon: '', actionType: 'action',
+  actionId: 'save-settings', href: '/orders/123', target: '_self',
+  variant: 'primary', size: 'md', shape: 'default', danger: false, block: false, status: 'ok'
+};
+const state = { ...defaults };
+
+const actNames = { action: '执行业务动作', navigate: '打开网页', submit: '提交表单', reset: '清空表单' };
+const varNames = { primary: '蓝色主按钮', default: '白底普通按钮', dashed: '虚线框按钮', text: '纯文字按钮', link: '链接按钮' };
+const sizeNames = { sm: '小号', md: '标准', lg: '大号' };
+
+function markDirty(dirty = true) { $('savebar').hidden = !dirty; }
+function showToast(msg) {
+  $('toast-msg').textContent = msg;
+  $('toast').hidden = false;
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => { $('toast').hidden = true; }, 2200);
+}
+
+function renderAll() {
+  $('sw-enable').classList.toggle('on', state.enabled);
+  $('sw-enable').setAttribute('aria-checked', String(state.enabled));
+  $('status-tag').textContent = state.enabled ? '已启用' : '已停用';
+  $('status-tag').className = 'tag ' + (state.enabled ? 'green' : 'gray');
+
+  // 同步 KPI 概览条
+  $('kpi-action').innerHTML = `${actNames[state.actionType]} <code style="color:var(--t3);font-weight:400">${state.actionType}</code>`;
+  $('kpi-target').textContent = state.actionType === 'action' ? `绑定：${state.actionId}` : state.actionType === 'navigate' ? `目标：${state.href}` : '作用于所在表单';
+  $('kpi-style').textContent = `${state.danger ? '红色' : ''}${varNames[state.variant]} · ${sizeNames[state.size]}`;
+
+  document.querySelectorAll('#action-choices .act-card').forEach(c => c.classList.toggle('on', c.dataset.act === state.actionType));
+  $('action-extra-action').hidden = state.actionType !== 'action';
+  $('action-extra-nav').hidden = state.actionType !== 'navigate';
+
+  document.querySelectorAll('#f-variant-seg button').forEach(b => b.classList.toggle('on', b.dataset.v === state.variant));
+  $('sw-danger').classList.toggle('on', state.danger);
+  $('sw-block').classList.toggle('on', state.block);
+
+  // 右侧预览按钮
+  const btn = $('live-btn');
+  let cls = 'dm';
+  if (state.variant !== 'default') cls += ' ' + state.variant;
+  if (state.size === 'sm') cls += ' sm';
+  if (state.size === 'lg') cls += ' lg';
+  if (state.shape === 'round') cls += ' round';
+  if (state.danger) cls += ' danger';
+  if (state.block) cls += ' block';
+  if (state.status !== 'ok' || !state.enabled) cls += ' dis';
+  btn.className = cls;
+  btn.innerHTML = (state.status === 'loading' ? '<i class="spin"></i>' : '') + (state.icon ? `<span>${state.icon}</span>` : '') + `<span>${state.label || '按钮'}</span>`;
+  $('cancel-demo').style.display = state.block ? 'none' : '';
+
+  const propsObj = {
+    label: state.label,
+    ...(state.icon ? { icon: state.icon } : {}),
+    actionType: state.actionType,
+    ...(state.actionType === 'action' ? { actionId: state.actionId } : {}),
+    ...(state.actionType === 'navigate' ? { href: state.href, target: state.target } : {}),
+    variant: state.variant,
+    size: state.size === 'sm' ? 'small' : state.size === 'lg' ? 'large' : 'medium',
+    shape: state.shape,
+    danger: state.danger,
+    block: state.block
+  };
+  $('cp-schema').textContent = JSON.stringify({ componentId: 'basic.button', schemaVersion: '1.0', props: propsObj }, null, 2);
+  $('cp-js').textContent = `import { mountConfiguredButton } from "./console/builtin-components/button.mjs";\n\nawait mountConfiguredButton(container, ${JSON.stringify(propsObj, null, 2)}, {\n  onAction: async (payload) => api.run(payload)\n});`;
+}
+
+$('sw-enable').onclick = () => { state.enabled = !state.enabled; renderAll(); markDirty(); };
+$('f-label').oninput = e => { state.label = e.target.value; renderAll(); markDirty(); };
+$('f-icon').onchange = e => { state.icon = e.target.value; renderAll(); markDirty(); };
+document.querySelectorAll('#action-choices .act-card').forEach(c => c.onclick = () => { state.actionType = c.dataset.act; renderAll(); markDirty(); });
+$('f-action-id').onchange = e => { state.actionId = e.target.value; renderAll(); markDirty(); };
+$('f-forward').onchange = () => markDirty();
+$('f-href').oninput = e => { state.href = e.target.value; renderAll(); markDirty(); };
+$('f-target').onchange = e => { state.target = e.target.value; renderAll(); markDirty(); };
+document.querySelectorAll('#f-variant-seg button').forEach(b => b.onclick = () => { state.variant = b.dataset.v; renderAll(); markDirty(); });
+$('f-size').onchange = e => { state.size = e.target.value; renderAll(); markDirty(); };
+$('f-shape').onchange = e => { state.shape = e.target.value; renderAll(); markDirty(); };
+$('sw-danger').onclick = () => { state.danger = !state.danger; renderAll(); markDirty(); };
+$('sw-block').onclick = () => { state.block = !state.block; renderAll(); markDirty(); };
+document.querySelectorAll('.js-dirty').forEach(el => el.onchange = () => markDirty());
+document.querySelectorAll('.js-sw').forEach(sw => sw.onclick = () => {
+  const on = !sw.classList.contains('on');
+  sw.classList.toggle('on', on);
+  sw.setAttribute('aria-checked', String(on));
+  markDirty();
+});
+
+function doSave() { markDirty(false); showToast('Button 按钮配置已保存并同步至 Agent'); }
+$('btn-save-top').onclick = doSave;
+$('btn-save-bar').onclick = doSave;
+$('btn-discard').onclick = () => {
+  Object.assign(state, defaults);
+  $('f-label').value = state.label;
+  $('f-icon').value = state.icon;
+  $('f-action-id').value = state.actionId;
+  $('f-href').value = state.href;
+  $('f-target').value = state.target;
+  $('f-size').value = state.size;
+  $('f-shape').value = state.shape;
+  renderAll();
+  markDirty(false);
+  showToast('已恢复为上次保存的配置');
+};
+
+$('live-btn').onclick = () => {
+  if (state.status !== 'ok' || !state.enabled) return;
+  const payload = state.actionType === 'action'
+    ? { actionType: 'action', actionId: state.actionId }
+    : state.actionType === 'navigate'
+      ? { actionType: 'navigate', href: state.href, target: state.target }
+      : { actionType: state.actionType };
+  $('ev-time').textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  $('ev-body').innerHTML = `<span class="ok">onClick</span> · <code>${JSON.stringify(payload)}</code>`;
+};
+$('cancel-demo').onclick = () => {
+  $('ev-time').textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  $('ev-body').innerHTML = `<span class="ok">onClick</span> · <code>{"actionType":"action","actionId":"cancel"}</code>`;
+};
+
+const bindSeg = (id, cb) => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b));
+  cb(b);
+});
+bindSeg('sc-seg', b => document.querySelectorAll('.scene').forEach(s => s.hidden = s.dataset.scene !== b.dataset.sc));
+bindSeg('st-seg', b => { state.status = b.dataset.st; renderAll(); });
+bindSeg('th-seg', b => $('canvas').classList.toggle('dark', b.dataset.th === 'dark'));
+
+function activateTab(name) {
+  if (name === 'code') { $('code-drawer-mask').hidden = false; return; }
+  if (name === 'overview' || name === 'props' || name === 'events') name = 'basic';
+  const btn = document.querySelector(`.tabs button[data-tab="${name}"]`) || document.querySelector('.tabs button[data-tab="basic"]');
+  document.querySelectorAll('.tabs button').forEach(x => {
+    const on = x === btn;
+    x.classList.toggle('on', on);
+    x.setAttribute('aria-selected', String(on));
+  });
+  ['basic', 'ai', 'slots'].forEach(k => $('pane-' + k).hidden = k !== btn.dataset.tab);
+  if (btn.dataset.tab === 'slots') document.querySelector('#sc-seg [data-sc="slot"]').click();
+  else document.querySelector('#sc-seg [data-sc="chat"]').click();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => activateTab(b.dataset.tab));
+
+$('open-code-drawer').onclick = () => { $('code-drawer-mask').hidden = false; };
+$('close-code-drawer').onclick = () => { $('code-drawer-mask').hidden = true; };
+$('code-drawer-mask').onclick = e => { if (e.target === $('code-drawer-mask')) $('code-drawer-mask').hidden = true; };
+document.querySelectorAll('.js-copy').forEach(btn => btn.onclick = async () => {
+  try { await navigator.clipboard.writeText($(btn.dataset.target).textContent); btn.textContent = '已复制'; setTimeout(() => btn.textContent = '复制', 1400); } catch {}
+});
+
+function renderCmdk(q = '') {
+  const term = q.trim().toLowerCase();
+  const list = COMPONENTS.filter(c => !term || c.name.toLowerCase().includes(term) || c.id.toLowerCase().includes(term));
+  $('cmdk-list').innerHTML = list.map(c => `
+    <button type="button" class="m-item ${c.current ? 'on' : ''}" data-href="${c.href || ''}">
+      <div><b>${c.name} <code style="font-weight:400;color:var(--t3)">${c.id}</code></b><small>${c.desc}</small></div>
+      <span class="tag gray">${c.cat}</span>
+    </button>`).join('') || '<div style="padding:20px;text-align:center;color:var(--t3)">未找到匹配组件</div>';
+  $('cmdk-list').querySelectorAll('.m-item').forEach(it => it.onclick = () => {
+    if (it.dataset.href) location.href = it.dataset.href;
+    else $('cmdk-mask').hidden = true;
+  });
+}
+function openCmdk() { $('cmdk-mask').hidden = false; renderCmdk(); setTimeout(() => $('cmdk-q').focus(), 20); }
+$('open-cmdk').onclick = openCmdk;
+$('open-cmdk-2').onclick = openCmdk;
+$('prev-c').onclick = openCmdk;
+$('next-c').onclick = openCmdk;
+$('cmdk-mask').onclick = e => { if (e.target === $('cmdk-mask')) $('cmdk-mask').hidden = true; };
+$('cmdk-q').oninput = e => renderCmdk(e.target.value);
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('cmdk-mask').hidden ? openCmdk() : ($('cmdk-mask').hidden = true); }
+  if (e.key === 'Escape') { $('cmdk-mask').hidden = true; $('code-drawer-mask').hidden = true; }
+});
+
+renderAll();
+activateTab(location.hash.slice(1) || 'basic');
+</script>
+</body>
+</html>

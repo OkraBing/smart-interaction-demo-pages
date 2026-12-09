@@ -1,0 +1,3241 @@
+import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-12';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-6';
+import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
+
+const styleGroups = ['appearance', 'layout'];
+const buttonId = 'basic.button';
+const hrefFor = id => '#/builtin/' + encodeURIComponent(id);
+const runtimeMetrics = ['渲染成功', '曝光', '点击', '动作结果'];
+const canvasTabs = [
+  ['preview', '组件预览'],
+  ['tool_schema', '工具调用 JSON']
+];
+// 不交给 AI 选用、只作为其他组件的子组件出现的内置组件。catalog.json 不记这一项，在这里维护。
+const subOnlyReasons = {context: '对话里不适用', complex: '交互复杂，只作子组件'};
+const subOnlyComponents = {
+  'basic.modal': 'context',
+  'basic.drawer': 'context',
+  'basic.affix': 'context',
+  'basic.watermark': 'context',
+  'basic.tour': 'context',
+  'basic.floatbutton': 'context',
+  'basic.layout': 'context',
+  'basic.splitter': 'context',
+  'basic.anchor': 'context',
+  'basic.message': 'context',
+  'basic.notification': 'context',
+  'basic.editableprotable': 'complex'
+};
+const groupLabels = {'复合业务组件': '高级组件'};
+const groupLabel = name => groupLabels[name] || name;
+const isComposite = component => component.metadata.kind === 'composite';
+const isSubOnly = component => Object.hasOwn(subOnlyComponents, component.metadata.component_id);
+const aiSelection = component => isSubOnly(component)
+  ? {selectable: false, reason: subOnlyReasons[subOnlyComponents[component.metadata.component_id]]}
+  : {selectable: true, reason: null};
+const buttonEventModes = {
+  action: '业务动作',
+  navigate: '链接跳转',
+  'submit / reset': '提交或重置表单'
+};
+const buttonStyleLabels = {
+  variant: {primary: '主按钮', default: '次按钮', dashed: '虚线按钮', text: '文字按钮', link: '链接按钮'},
+  shape: {default: '默认', round: '圆角', circle: '圆形'}
+};
+
+const aiCanSet = field => ['Allow', 'Restricted'].includes(field.ai_access?.access);
+const propertyOptions = field => field.enum?.length ? field.enum : field.type === 'boolean' ? [false, true] : [];
+const propertyRange = field => field.constraints ? field.constraints + (field.unit ? ' ' + field.unit : '') : null;
+const propertyLimits = field => [...new Set([propertyRange(field), field.ai_access?.constraints]
+  .filter(limit => limit && !(field.enum?.length && limit.startsWith('仅允许在可选枚举'))))];
+const componentProperties = component => Object.assign({}, ...Object.values(component.props_schema));
+const aiUsageLabels = {generate: 'AI 填写内容', host: '仅运行时', runtime: '仅运行时', hidden: '内容固化'};
+
+function childComponents(schema) {
+  if (schema.mode === 'free') return schema.children?.allowed_components || [];
+  if (schema.mode === 'slots') return (schema.slots || []).flatMap(slot => slot.allowed_components || []);
+  return [];
+}
+
+function isUnset(value) {
+  return value === undefined || value === null || value === '';
+}
+
+function buttonClickPayload({actionType, actionId, href, target}) {
+  if (actionType === 'action') return {actionId};
+  if (actionType === 'navigate') return {href: validButtonHref(href), target};
+  return {htmlType: actionType};
+}
+
+function aiUsage(component) {
+  const mode = component.ai_metadata.usage_mode;
+  return aiUsageLabels[mode] ?? (Object.values(componentProperties(component)).some(aiCanSet) ? aiUsageLabels.generate : aiUsageLabels.hidden);
+}
+
+// catalog.json 里的 Allow / Restricted / Deny / Runtime Only 只在显示时换成四个档位。
+const accessMeta = {
+  Allow: ['AI 自由', 'tag-allow'],
+  Restricted: ['限范围', 'tag-restricted'],
+  'Runtime Only': ['仅运行时', 'tag-runtime'],
+  Deny: ['固定值', 'tag-deny']
+};
+const themeTier = ['跟随主题', 'tag-theme'];
+const tierOrder = ['Allow', 'Restricted', 'Deny', 'Runtime Only', 'theme'];
+const tierKey = field => field.managed_by === 'theme' ? 'theme' : field.ai_access?.access;
+const tierMeta = key => key === 'theme' ? themeTier : accessMeta[key];
+
+function tierTag(key) {
+  const meta = tierMeta(key);
+  return meta ? el('span.tag.setting-tag.' + meta[1], {}, meta[0]) : el('span.muted', {}, '未配置');
+}
+
+function permissionScope(field) {
+  if (!aiCanSet(field)) return el('span.muted', {}, '—');
+  const values = propertyOptions(field);
+  const limits = propertyLimits(field).filter(limit => !limit.startsWith('允许 AI 按任务上下文生成或填写'));
+  return values.length || limits.length ? el('div', {}, [
+    values.length ? el('code', {}, values.join(' | ')) : null,
+    ...limits.map(limit => el('div', {}, limit))
+  ]) : el('span.muted', {}, '—');
+}
+
+// 中文按约 1.5 字符 / token、其余按约 4 字符 / token 粗估。
+function estimateTokens(text) {
+  const wide = (text.match(/[⺀-鿿豈-﫿＀-￯]/g) || []).length;
+  return Math.ceil(wide / 1.5 + (text.length - wide) / 4);
+}
+
+function readableTable(columns, rows, caption) {
+  const grid = table(columns, rows, {dense: true, flush: true, caption});
+  grid.tabIndex = 0;
+  grid.setAttribute('role', 'region');
+  grid.setAttribute('aria-label', caption);
+  return grid;
+}
+
+function styleFallbackLabel(field) {
+  if (field.managed_by === 'theme') return '跟随主题';
+  const description = field.description || '';
+  if (description.includes('跟随主题')) return '跟随主题';
+  if (description.includes('继承父级文字颜色')) return '继承父级文字颜色';
+  if (description.includes('留空同列间距')) return '与列间距一致';
+  if (field.tier !== 'free_style') return '未设置';
+  if (field.name === 'opacity') return '1';
+  if (field.name === 'width' || field.name === 'height') return '自适应';
+  return '组件默认';
+}
+
+function componentSelectionSections(component, byId) {
+  const {not_use_cases, similar_components} = component.ai_metadata;
+  return [
+    ['不适用场景', not_use_cases],
+    ['相似组件区分', similar_components]
+  ].filter(([, rules]) => rules?.length).map(([label, rules]) => [label, rules.map(rule => {
+    if (typeof rule === 'string') return rule;
+    const alternatives = (rule.alternatives || []).map(id => ({
+      id, name: byId.get(id)?.metadata.name || id, selectable: !Object.hasOwn(subOnlyComponents, id)
+    }));
+    return {...rule, alternatives};
+  })]);
+}
+
+// 给模型的说明里不推荐「仅作子组件」的组件：替代项只剩这类组件时，「不适用场景」保留场景，「相似组件区分」整条去掉。
+function modelSelectionSections(sections) {
+  return sections.map(([label, rules]) => [label, rules.flatMap(rule => {
+    if (typeof rule === 'string' || !rule.alternatives.length) return [rule];
+    const alternatives = rule.alternatives.filter(alternative => alternative.selectable);
+    if (alternatives.length) return [{...rule, alternatives}];
+    return label === '不适用场景' ? [{...rule, alternatives, note: null}] : [];
+  })]).filter(([, rules]) => rules.length);
+}
+
+function selectionRuleContent(rule, renderComponent = ({name}) => name) {
+  if (typeof rule === 'string') return [rule];
+  const {scenario, alternatives, note} = rule;
+  if (!alternatives.length) return [scenario, '时勿用'];
+  return [scenario, '时用 ', ...alternatives.flatMap((alternative, index) => [
+    index ? ' 或 ' : null, renderComponent(alternative)
+  ]), note ? '（' + note + '）' : null];
+}
+
+const { projectRows, buttonDemoAction, demoConfiguration } = (() => {
+const options = (...items) => items.map(([key, label]) => ({key, label}));
+const actions = (...items) => items.map(([actionId, label]) => ({actionId, label}));
+const cityOptions = options(['shanghai', '上海'], ['hangzhou', '杭州'], ['nanjing', '南京']);
+const planOptions = options(['basic', '基础版'], ['pro', '专业版']);
+const regionTree = [{key: 'zhejiang', label: '浙江', children: [{key: 'hangzhou', label: '杭州'}, {key: 'ningbo', label: '宁波'}]}];
+const imageAsset = '/app/img/logo.svg';
+const appointment = '2026-12-10';
+const dateControl = {mode: 'date', minDate: '2026-12-01', maxDate: '2026-12-31', allowClear: true};
+const nameField = {key: 'name', label: '姓名', type: 'text', placeholder: '请输入姓名', required: true};
+const dateField = {key: 'date', label: '预约日期', type: 'date', minDate: '2026-12-01', maxDate: '2026-12-31', required: true};
+const queryFields = [{key: 'keyword', label: '项目名称', type: 'search', placeholder: '搜索项目'}];
+const projectColumns = [{key: 'name', label: '项目', sortable: true}, {key: 'status', label: '状态'}];
+const projectRows = [{id: 'p1', name: '客户门户', status: '进行中'}, {id: 'p2', name: '预约平台', status: '已完成'}];
+const detailItems = [{key: 'plan', label: '当前套餐', value: '专业版'}, {key: 'seats', label: '席位数量', value: 12}];
+const tasks = [
+  {id: 'task-1', title: '完善组件配置', description: '核对当前值与自由样式预览'},
+  {id: 'task-2', title: '验收发布', description: '检查 AI 调用权限及组合插槽'}
+];
+const navItems = [{key: 'overview', label: '概览', actionId: 'show-overview'}, {key: 'reports', label: '报表', actionId: 'show-reports'}];
+const timelineItems = [
+  {key: 'created', title: '已创建预约', time: '2026-12-06 10:00'},
+  {key: 'confirmed', title: '已确认时间', time: '2026-12-06 11:30'}
+];
+
+const buttonDemoAction = {actionId: 'save-settings', label: '保存设置'};
+
+const demos = {
+  Button: {
+    label: '保存设置', icon: '', variant: 'primary', actionType: 'action',
+    actionId: buttonDemoAction.actionId, href: '', target: '_self', loading: false
+  },
+  FloatButton: {label: '回到顶部', icon: 'up', actionId: 'back-to-top'},
+  Icon: {icon: 'check', label: '已完成', decorative: false},
+  Typography: {text: '请核对预约日期与联系方式。', maxLines: 2},
+  Divider: {label: '预约信息'},
+  Flex: {direction: 'row', gap: 'sm'},
+  Grid: {columns: 2, gap: 'md'},
+  Layout: {bordered: true},
+  Masonry: {columns: 2, gap: 'md'},
+  Space: {direction: 'row', gap: 'sm'},
+  Splitter: {direction: 'horizontal', initialRatio: 0.5},
+  Anchor: {title: '页面章节', activeKey: 'overview', items: [{key: 'overview', label: '概览', targetId: 'overview-section'}, {key: 'details', label: '详情', targetId: 'details-section'}]},
+  Breadcrumb: {items: [{key: 'workspace', label: '工作台'}, {key: 'projects', label: '项目管理'}, {key: 'project', label: '客户门户'}]},
+  Dropdown: {triggerLabel: '更多操作', actions: actions(['copy', '复制'], ['archive', '归档'])},
+  Menu: {items: navItems, selectedKey: 'overview'},
+  Pagination: {page: 2, pageSize: 10, hasMore: true, total: 42},
+  Steps: {items: [{key: 'submitted', title: '提交申请', status: 'finish'}, {key: 'review', title: '审核中', status: 'process'}, {key: 'done', title: '完成', status: 'wait'}], currentKey: 'review'},
+  Tabs: {activeKey: 'overview', tabs: [{key: 'overview', label: '概览'}, {key: 'detail', label: '详情'}]},
+  AutoComplete: {label: '城市搜索', value: '上', options: cityOptions},
+  Cascader: {label: '所在地区', nodes: regionTree, value: ['zhejiang', 'hangzhou']},
+  Checkbox: {label: '覆盖城市', mode: 'group', options: cityOptions, value: ['shanghai'], maxSelected: 2},
+  ColorPicker: {label: '主题色', value: '#3e63dd', presets: ['#3e63dd', '#0b6b44', '#b02a32']},
+  DatePicker: {label: '预约日期', ...dateControl, value: appointment},
+  Form: {title: '预约登记', fields: [nameField, dateField], initialValues: {name: '林然', date: appointment}},
+  Input: {label: '项目名称', placeholder: '请输入项目名称', value: '客户门户', maxLength: 40},
+  InputNumber: {label: '席位数量', value: 12, min: 1, max: 100, precision: 0, unit: '席'},
+  Mentions: {label: '协作说明', value: '请 @林然 确认项目进度', options: options(['linran', '林然'], ['liujing', '刘静'])},
+  Radio: {label: '版本套餐', options: planOptions, value: 'pro'},
+  Rate: {label: '服务评分', labels: ['很不满意', '不满意', '一般', '满意', '很满意'], value: 4},
+  Select: {label: '目标城市', options: cityOptions, value: 'shanghai'},
+  Slider: {label: '完成进度阈值', value: 60, min: 0, max: 100, unit: '%', marks: [{value: 0, label: '起点'}, {value: 50, label: '一半'}, {value: 100, label: '完成'}]},
+  Switch: {label: '接收状态通知', checked: true},
+  TimePicker: {label: '提醒时间', value: '09:30', stepMinutes: 15},
+  Transfer: {label: '分配城市', options: cityOptions, targetKeys: ['shanghai']},
+  TreeSelect: {label: '所属区域', nodes: regionTree, value: 'hangzhou'},
+  Upload: {label: '资质附件', accept: ['application/pdf', 'image/png'], maxBytes: 5242880},
+  Avatar: {name: '林然', src: imageAsset},
+  Badge: {label: '待处理', count: 8, tone: 'info'},
+  Calendar: {month: '2026-12', items: [{key: 'appointment', title: '项目同步', time: appointment}]},
+  Card: {title: '项目摘要', subtitle: '官网智能客服', coverImage: {src: imageAsset, alt: '项目标志'}, actions: actions(['view', '查看详情'])},
+  Carousel: {activeIndex: 0},
+  Collapse: {panels: [{key: 'requirements', label: '申请条件'}], openKeys: ['requirements']},
+  Descriptions: {title: '基础信息', items: detailItems},
+  Empty: {title: '暂无预约记录', description: '创建预约后，将在此处展示。', action: {actionId: 'new-appointment', label: '创建预约'}},
+  Image: {alt: '智能交互助手标志', caption: '产品标识示意图', src: imageAsset},
+  Listy: {title: '任务清单', maxHeight: '240px', items: tasks},
+  Popover: {title: '变更须知'},
+  QRCode: {label: '预约核销二维码', helperText: '请出示给现场工作人员扫码', value: 'https://example.com/appointments/10'},
+  Segmented: {options: options(['week', '本周'], ['month', '本月']), value: 'week'},
+  Statistic: {label: '本周活跃用户', value: 1284, unit: '人', precision: 0, delta: 42, trend: 'up', trendTone: 'positive'},
+  Table: {title: '项目列表', columns: projectColumns, rows: projectRows, pagination: {page: 1, pageSize: 10, total: 2}},
+  Tag: {label: '已通过', tone: 'success'},
+  Timeline: {title: '办理进度', items: timelineItems, activeKey: 'confirmed'},
+  Tooltip: {text: '保存后设置将应用到当前产品。'},
+  Tour: {steps: [{key: 'save', targetId: 'save-settings', title: '保存设置', description: '完成修改后点击保存。'}], startKey: 'save'},
+  Tree: {nodes: regionTree, expandedKeys: ['zhejiang'], checkedKeys: ['hangzhou']},
+  Alert: {title: '请确认预约时间', description: '预约最多可提前 30 天。', tone: 'info'},
+  Drawer: {open: true, title: '预约详情'},
+  Message: {text: '设置已保存', tone: 'success', dedupeKey: 'settings-saved'},
+  Modal: {open: true, title: '确认提交', confirmLabel: '确认提交', confirmActionId: 'submit-request'},
+  Notification: {title: '导出已完成', description: '项目报表已生成。', tone: 'success', action: {actionId: 'view-report', label: '查看报表'}},
+  Popconfirm: {title: '确定归档该项目？', confirmActionId: 'archive-project'},
+  Progress: {label: '文件上传', value: 64},
+  Result: {title: '预约成功', description: '请在预约日携带有效证件。', status: 'success', actions: actions(['view-appointment', '查看预约'])},
+  Skeleton: {loading: true, rows: 3},
+  Spin: {label: '正在加载预约详情', active: true},
+  Watermark: {text: '内部资料'},
+  Affix: {position: 'top', offset: 0},
+  BorderBeam: {active: true, tone: 'accent'},
+  ProForm: {title: '预约立项单', sections: [{key: 'appointment', title: '预约信息', fields: [nameField, dateField]}], initialValues: {name: '林然', date: appointment}},
+  ProTable: {title: '项目高级查询', columns: projectColumns, queryFields, dataSourceRef: 'project-list'},
+  ProDescriptions: {title: '套餐详情', items: detailItems, actions: actions(['manage-plan', '管理套餐'])},
+  ProList: {title: '高级任务列表', items: tasks, dataSourceRef: 'task-list', rowActions: actions(['open-task', '打开']), queryFields},
+  EditableProTable: {
+    title: '项目里程碑编辑',
+    columns: [
+      {key: 'name', label: '项目', editorType: 'text', required: true},
+      {key: 'status', label: '状态', editorType: 'select', options: options(['active', '进行中'], ['done', '已完成'])}
+    ],
+    rows: projectRows,
+    editableKeys: ['p1']
+  },
+  EntityDetailCard: {
+    title: '订单详情 · #OD20261208',
+    subtitle: '2026-12-08 14:20 下单',
+    statusLabel: '已发货',
+    statusTone: 'success',
+    items: [
+      {key: 'product', label: '商品名称', value: '无线降噪耳机 Pro × 1'},
+      {key: 'amount', label: '实付金额', value: '¥ 1,299.00'},
+      {key: 'logistics', label: '最新物流', value: '上海浦东转运中心 · 派送中'}
+    ],
+    notice: '预计明日 14:00 前送达，签收后 7 天内支持无理由退换。',
+    actions: [
+      {actionId: 'view_logistics', label: '查看物流'},
+      {actionId: 'apply_refund', label: '申请售后'}
+    ]
+  },
+  ActionConfirmCard: {
+    title: '确认取消订单并原路退款？',
+    riskNotice: '取消后订单将立即关闭，已使用的满减优惠券不予退回。',
+    rows: [
+      {key: 'orderNo', label: '订单编号', value: 'OD20261208'},
+      {key: 'refundAmount', label: '预计退回', value: '¥ 1,299.00（1–3 个工作日）'}
+    ],
+    danger: true,
+    confirmLabel: '确认取消并退款',
+    cancelLabel: '再看看',
+    actionId: 'refund_order'
+  },
+  ClarifyCard: {
+    title: '先确认两个偏好',
+    description: '选好团队规模与预算区间后，为您直接匹配最合适的部署方案',
+    submitLabel: '确认提交',
+    skipLabel: '跳过，直接推荐',
+    groups: [
+      {key: 'teamSize', label: '团队规模', options: ['10 人以内', '10–50 人', '50–200 人']},
+      {key: 'features', label: '重点诉求（可多选）', multiple: true, options: ['私有化部署', 'SSO 单点登录', '自定义组件']}
+    ]
+  },
+  PlanSelectCard: {
+    title: '符合条件的 3 个套餐方案',
+    description: '按 10–50 人团队规模筛选',
+    recommend: '标准版',
+    items: [
+      {name: '基础版', price: '¥9,800', unit: '/年', features: ['10 坐席额度', '内置组件库全量可用']},
+      {name: '标准版', price: '¥19,800', unit: '/年', features: ['30 坐席额度', '支持派生与组合组件', '7×12 专属支持']},
+      {name: '企业版', price: '¥39,800', unit: '/年', features: ['不限坐席', '私有化沙箱代码组件', '7×24 SLA 保障']}
+    ]
+  }
+};
+
+function demoConfiguration(component) {
+  const configuration = {};
+  for (const fields of Object.values(component.props_schema)) {
+    for (const field of Object.values(fields)) {
+      if (Object.hasOwn(field, 'default')) configuration[field.name] = field.default;
+    }
+  }
+  const styleFields = new Set(styleGroups.flatMap(group => Object.keys(component.props_schema[group] || {})));
+  for (const [key, value] of Object.entries(demos[component.metadata.name] || {})) {
+    if (!styleFields.has(key)) configuration[key] = value;
+  }
+  return structuredClone(configuration);
+}
+  return { projectRows, buttonDemoAction, demoConfiguration };
+})();
+const { applyFreeStyles, renderDemo } = (() => {
+const logo = siteUrl('app/img/logo.svg');
+const row = (...content) => el('div.demo-row', {}, content.flat().filter(Boolean));
+const stack = (...content) => el('div.demo-stack', {}, content.flat().filter(Boolean));
+const caption = value => value ? el('span.demo-caption', {}, String(value)) : null;
+const labelOf = item => item?.label ?? item?.title ?? item?.name ?? item?.key ?? '';
+const valueOf = value => Array.isArray(value) ? value.join(' / ') : String(value ?? '');
+const image = (src, alt) => src === '/app/img/logo.svg'
+  ? el('img.demo-image', {src: logo, alt: alt || ''})
+  : src ? el('img.demo-image', {src, alt: alt || ''}) : caption(alt);
+
+const shadowMap = {
+  none: 'none',
+  sm: '0 1px 2px rgba(16, 24, 40, 0.08)',
+  md: '0 6px 18px -4px rgba(16, 24, 40, 0.14)',
+  lg: '0 16px 36px -8px rgba(16, 24, 40, 0.22)'
+};
+const weightMap = {normal: '400', medium: '500', semibold: '600', bold: '700'};
+const sizePresets = new Set(['small', 'medium', 'large']);
+
+function applyFreeStyles(node, p = {}) {
+  if (!node || !p) return node;
+  const s = node.style;
+  if (p.backgroundColor) s.backgroundColor = p.backgroundColor;
+  if (p.textColor || p.color) s.color = p.textColor || p.color;
+  if (p.borderColor) s.borderColor = p.borderColor;
+  if (p.borderWidth != null && p.borderWidth !== '') {
+    s.borderWidth = p.borderWidth + 'px';
+    if (!p.borderStyle) s.borderStyle = 'solid';
+  }
+  if (p.borderStyle) s.borderStyle = p.borderStyle;
+  if (p.borderRadius != null && p.borderRadius !== '') s.borderRadius = p.borderRadius + 'px';
+  if (p.boxShadow) s.boxShadow = shadowMap[p.boxShadow] || p.boxShadow;
+  if (p.opacity != null && p.opacity !== '') s.opacity = String(p.opacity);
+  if (p.fontSize != null && p.fontSize !== '') s.fontSize = p.fontSize + 'px';
+  if (p.fontWeight) s.fontWeight = weightMap[p.fontWeight] || p.fontWeight;
+  if (p.lineHeight != null && p.lineHeight !== '') s.lineHeight = String(p.lineHeight);
+  if (p.textAlign) s.textAlign = p.textAlign;
+  if (p.width && !sizePresets.has(p.width)) s.width = p.width;
+  if (p.height) s.height = p.height;
+  if (p.maxWidth) s.maxWidth = p.maxWidth;
+  if (p.maxHeight) s.maxHeight = p.maxHeight;
+  if (p.padding) s.padding = p.padding;
+  if (p.margin) s.margin = p.margin;
+  return node;
+}
+
+function fieldWrap(p, control) {
+  if (!p.label && !p.helperText) return control;
+  return stack(
+    p.label ? el('strong.demo-field-label', {}, [p.label, p.required ? el('em', {style: 'color:var(--red);font-style:normal'}, ' *') : null]) : null,
+    control,
+    p.helperText ? caption(p.helperText) : null
+  );
+}
+
+function actionButton(label, callback, disabled = false) {
+  return el('button.btn', {type: 'button', disabled, onclick: callback}, label);
+}
+
+function optionList(items = [], value, callback, type = 'radio', disabled = false) {
+  const selected = new Set(Array.isArray(value) ? value : [value]);
+  return stack(items.map(item => el('label.demo-option', {}, [
+    el('input', {
+      type, name: 'preview-option', checked: selected.has(item.key), disabled: disabled || !!item.disabled,
+      onchange: event => {
+        if (type === 'radio') return callback(item.key);
+        if (event.currentTarget.checked) selected.add(item.key);
+        else selected.delete(item.key);
+        callback([...selected]);
+      }
+    }),
+    labelOf(item)
+  ])));
+}
+
+function picker(items = [], value, callback, multiple = false, disabled = false) {
+  const selected = new Set(Array.isArray(value) ? value : [value]);
+  return el('select.in.demo-input', {
+    'aria-label': '预览选项', multiple, disabled: Boolean(disabled),
+    onchange: event => callback(multiple
+      ? Array.from(event.currentTarget.selectedOptions, item => item.value) : event.currentTarget.value)
+  }, items.map(item => el('option', {value: item.key, selected: selected.has(item.key), disabled: !!item.disabled}, labelOf(item))));
+}
+
+function inputControl(p, emit, type = 'text') {
+  const inputType = type === 'text' ? (p.inputType || 'text') : type;
+  const control = el(p.multiline && type === 'text' ? 'textarea.in.demo-input' : 'input.in.demo-input', {
+    type: p.multiline ? null : inputType,
+    rows: p.multiline ? (p.rows || 3) : null,
+    value: valueOf(p.value ?? p.defaultValue ?? ''),
+    placeholder: p.placeholder || '',
+    'aria-label': p.label || p.placeholder || '预览输入',
+    maxlength: p.maxLength,
+    min: p.min,
+    max: p.max,
+    step: p.step,
+    disabled: Boolean(p.disabled),
+    readonly: Boolean(p.readOnly),
+    onchange: event => emit('change', {value: type === 'number' ? event.currentTarget.valueAsNumber : event.currentTarget.value})
+  });
+  return fieldWrap(p, row(p.prefix ? caption(p.prefix) : null, control, caption(p.suffix || p.unit)));
+}
+
+function tree(items = [], expanded = []) {
+  return el('ul.demo-tree', {}, items.map(item => el('li', {}, item.children?.length
+    ? el('details', {open: expanded.includes(item.key)}, [el('summary', {}, item.label), tree(item.children, expanded)])
+    : item.label)));
+}
+
+function flattenTree(items = []) {
+  return items.flatMap(item => item.children?.length ? (item ? [item, ...flattenTree(item.children)] : []) : [item]);
+}
+
+function cascaderOptions(items = [], parent = []) {
+  return items.flatMap(item => {
+    const path = [...parent, item.key];
+    return [{...item, key: JSON.stringify(path)}, ...cascaderOptions(item.children, path)];
+  });
+}
+
+function dataTable(columns = [], items = []) {
+  return table(columns.map(c => ({key: c.key, label: c.label, render: item => valueOf(item[c.key])})),
+    items, {dense: true, flush: true, caption: '预览数据'});
+}
+
+function tablePreview(props, rows = props.rows) {
+  const node = dataTable(props.columns, rows);
+  const showHeader = props.showHeader !== false;
+  node.classList.add('demo-data-table');
+  node.classList.toggle('is-bordered', props.bordered === true);
+  node.classList.toggle('is-striped', props.striped === true);
+  node.classList.toggle('has-sticky-header', showHeader && props.stickyHeader === true && Boolean(props.maxHeight));
+  node.querySelector('thead').hidden = !showHeader;
+  if (props.maxHeight) node.style.maxHeight = props.maxHeight;
+  return node;
+}
+
+function descriptionList(items = [], emptyText = '—') {
+  return el('dl.catalog-info', {}, items.flatMap(item => [
+    el('dt', {}, item.label),
+    el('dd', {}, valueOf(item.value ?? emptyText) || emptyText)
+  ]));
+}
+
+function displayItems(items = []) {
+  return stack(items.map(item => el('div.demo-item', {}, [
+    el('strong', {}, labelOf(item)),
+    caption(item.description || item.time)
+  ])));
+}
+
+function actionsBar(items = [], emit, eventName = 'action') {
+  return row((items || []).filter(Boolean).map(item =>
+    actionButton(item.label, () => emit(eventName, {actionId: item.actionId}))));
+}
+
+function periodContent(items = [], index = 0, emit) {
+  if (!items.length) return caption('请为轮播添加子组件');
+  const panel = el('div.demo-item', {});
+  const show = next => {
+    index = Math.max(0, Math.min(next, items.length - 1));
+    panel.replaceChildren(renderRef(items[index], emit));
+  };
+  show(index);
+  return stack(panel, row(
+    actionButton('上一项', () => { show(index - 1); emit('change', {index}); }),
+    actionButton('下一项', () => { show(index + 1); emit('change', {index}); })
+  ));
+}
+
+function tabsDemo(tabs = [], panelSlots = {}, activeKey, emit) {
+  const content = el('div.demo-item', {});
+  const show = entry => {
+    if (!entry) return;
+    const slotNode = panelSlots[entry.key] || entry.content;
+    content.replaceChildren(slotNode ? renderRef(slotNode, emit) : caption(entry.label + ' 内容插槽'));
+  };
+  show(tabs.find(item => item.key === activeKey) || tabs[0]);
+  return stack(
+    row(tabs.map(item => actionButton(item.label, () => { show(item); emit('tabChange', {key: item.key}); }, item.disabled))),
+    content
+  );
+}
+
+function renderRef(ref, emit, depth = 0) {
+  if (!ref || typeof ref !== 'object') return null;
+  if (Array.isArray(ref)) return stack(ref.map(item => renderRef(item, emit, depth + 1)));
+  if (depth > 5) return caption(ref.componentId);
+  const p = ref.props || {};
+  switch (ref.componentId) {
+    case 'Typography': return el('p.demo-text', {}, p.text || '');
+    case 'Button': return actionButton(p.label || '按钮', () => emit('onClick', {actionId: p.actionId}));
+    case 'Tag': return el('span.tag.blue', {}, p.label || '标签');
+    case 'Statistic': return stack(caption(p.label), el('strong.demo-number', {}, valueOf(p.value)));
+    case 'Descriptions': return descriptionList(p.items || []);
+    case 'Table': return dataTable(p.columns || [], p.rows || []);
+    case 'Alert': return stack(el('strong', {}, p.title || ''), caption(p.description));
+    case 'Card':
+      return el('div.demo-item', {}, [el('strong', {}, p.title || ''), ...(p.content || []).map(item => renderRef(item, emit, depth + 1))]);
+    default: return caption(p.label || p.title || p.text || ref.componentId);
+  }
+}
+
+function references(items = [], emit, direction = 'row') {
+  const arr = Array.isArray(items) ? items : [items];
+  return (direction === 'column' ? stack : row)(arr.map(item => renderRef(item, emit)));
+}
+
+const demoGaps = {none: 0, xs: 4, sm: 8, md: 12, lg: 20};
+
+function flowDemo(props, emit, slots) {
+  const node = references(slots.children, emit);
+  const align = {start: 'flex-start', end: 'flex-end'};
+  const justify = {...align, spaceBetween: 'space-between', spaceAround: 'space-around'};
+  Object.assign(node.style, {
+    flexDirection: ({rowReverse: 'row-reverse', columnReverse: 'column-reverse'})[props.direction] || props.direction || 'row',
+    flexWrap: props.wrap === false ? 'nowrap' : 'wrap',
+    gap: (demoGaps[props.gap] ?? 8) + 'px',
+    alignItems: align[props.align] || props.align || 'stretch',
+    justifyContent: justify[props.justify] || props.justify || 'flex-start'
+  });
+  return node;
+}
+
+function overlay(p, emit, slots, dismissEvent) {
+  const bodyRef = slots.body || p.content;
+  const content = el('div.demo-item', {hidden: p.open === false}, [
+    el('strong', {}, p.title || ''),
+    p.subtitle ? caption(p.subtitle) : null,
+    renderRef(bodyRef, emit),
+    p.showFooter === false ? null : row(
+      p.confirmLabel ? actionButton(p.confirmLabel, () => emit('confirm', {actionId: p.confirmActionId})) : null,
+      p.closable === false ? null : actionButton(p.cancelLabel || '关闭', () => {
+        content.hidden = true;
+        emit(dismissEvent, {reason: 'cancel'});
+      })
+    )
+  ]);
+  return stack(actionButton('打开', () => { content.hidden = false; }), content);
+}
+
+function qrCodeDemo(p, emit) {
+  const size = Math.max(80, Math.min(220, Number(p.size) || 128));
+  const fg = p.color || '#151922';
+  const bg = p.backgroundColor || '#ffffff';
+  const box = el('div.demo-item', {
+    style: `display:inline-grid;place-items:center;width:${size}px;height:${size}px;background:${bg};border:${p.bordered === false ? '0' : '1px solid var(--line)'};position:relative`
+  }, [
+    el('div', {
+      style: `width:74%;height:74%;background:repeating-conic-gradient(${fg} 0% 25%, transparent 0% 50%) 50% / 14px 14px;opacity:${p.expired ? '0.2' : '0.9'}`
+    })
+  ]);
+  return stack(
+    el('strong', {}, p.label || '二维码'),
+    box,
+    caption(p.helperText || p.value),
+    p.expired && p.refreshable !== false ? actionButton('已过期，点击刷新', () => emit('refresh', {resourceId: p.id || 'preview-qrcode'})) : null
+  );
+}
+
+const renderers = {
+  FloatButton: (p, emit) => el('button.btn.demo-float', {
+    type: 'button', 'data-variant': p.variant, 'data-shape': p.shape, disabled: Boolean(p.disabled),
+    'aria-label': p.label, onclick: () => emit('press', {actionId: p.actionId})
+  }, [p.icon ? I(p.icon) : p.label, p.badgeCount ? el('span.demo-float-count', {}, p.badgeCount) : null]),
+  Icon: p => el('span.demo-icon', {
+    role: p.decorative ? null : 'img', 'aria-label': p.decorative ? null : p.label,
+    style: p.color ? {color: p.color} : null
+  }, I(p.icon || p.iconId || 'check')),
+  Typography: (p, emit) => el('div.demo-stack.demo-typography', {'data-tone': p.tone, 'data-variant': p.variant}, [
+    el('p.demo-text', {
+      style: p.ellipsis && p.maxLines ? 'display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:' + Math.max(1, p.maxLines) : null
+    }, p.text),
+    p.copyable ? actionButton('复制文本', () => emit('copy', {textId: p.id || 'preview-text'})) : null
+  ]),
+  Divider: p => el('div.demo-divider', {
+    class: p.dashed ? 'is-dashed' : '', 'data-direction': p.direction,
+    style: '--demo-divider-thickness:' + (Number(p.thickness) || 1) + 'px'
+  }, p.label),
+  Flex: flowDemo,
+  Grid: (p, emit, s) => el('div', {style: `display:grid;grid-template-columns:repeat(${Math.max(1, p.columns || 2)},minmax(0,1fr));column-gap:${demoGaps[p.gap] ?? 8}px;row-gap:${demoGaps[p.rowGap] ?? demoGaps[p.gap] ?? 8}px`},
+    (s.children || []).map(item => renderRef(item, emit))),
+  Layout: (p, emit, s) => stack(row(renderRef(s.main, emit), renderRef(s.aside, emit)), renderRef(s.footer, emit)),
+  Masonry: (p, emit, s) => references(s.children, emit),
+  Space: flowDemo,
+  Splitter: (p, emit, s) => el('div.demo-row.demo-splitter', {'data-direction': p.direction}, [
+    ...[s.first, s.second].filter(Boolean).map(pane => el('div.demo-item', {}, renderRef(pane, emit)))
+  ]),
+  Anchor: (p, emit) => stack(
+    p.title ? el('strong', {}, p.title) : null,
+    row((p.items || []).map(item => actionButton(item.label, () => emit('navigate', {key: item.key}))))
+  ),
+  Breadcrumb: p => el('p.demo-text', {}, (p.items || []).slice(p.showRoot === false ? 1 : 0).map(labelOf).join(` ${p.separator || '/'} `)),
+  Dropdown: (p, emit) => el('details.demo-pop.demo-dropdown', {
+    'data-variant': p.variant,
+    ontoggle: event => emit('openChange', {open: event.currentTarget.open})
+  }, [
+    el('summary.btn', {}, p.triggerLabel || '下拉操作'),
+    actionsBar(p.actions || p.items, emit, 'select')
+  ]),
+  Menu: (p, emit) => el('div.demo-menu', {'data-variant': p.variant},
+    optionList(p.items, p.selectedKey, key => emit('select', {key}))),
+  Pagination: (p, emit) => {
+    const pages = Math.max(1, Math.ceil((p.total || 10) / Math.max(1, p.pageSize || 10)));
+    let page = Math.max(1, Math.min(p.page || 1, pages));
+    const summary = caption(page + ' / ' + pages);
+    const move = delta => {
+      page = Math.max(1, Math.min(page + delta, pages));
+      summary.textContent = page + ' / ' + pages;
+      emit('pageChange', {page, pageSize: p.pageSize});
+    };
+    return row(actionButton('上一页', () => move(-1), p.disabled), summary, actionButton('下一页', () => move(1), p.disabled));
+  },
+  Steps: (p, emit) => optionList((p.items || []).map(item => ({...item, label: item.title})), p.currentKey,
+    key => emit('stepSelect', {key}), 'radio', !p.selectable),
+  Tabs: (p, emit, s) => el('div.demo-tabs', {'data-variant': p.variant},
+    tabsDemo(p.tabs || p.items || [], s.tabPanel || {}, p.activeKey, emit)),
+  AutoComplete: (p, emit) => stack(inputControl(p, emit), picker(p.options, p.value, value => emit('change', {value}), false, p.disabled)),
+  Cascader: (p, emit) => fieldWrap(p, picker(
+    cascaderOptions(p.nodes || p.options), JSON.stringify(p.value),
+    value => emit('change', {paths: [JSON.parse(value)]}), false, p.disabled
+  )),
+  Checkbox: (p, emit) => p.mode === 'single'
+    ? optionList([{key: 'checked', label: p.label || '确认勾选'}], p.checked ? ['checked'] : [], sel => emit('change', {checked: sel.length > 0}), 'checkbox', p.disabled)
+    : fieldWrap(p, optionList(p.options, p.value, value => emit('change', {checkedKeys: value}), 'checkbox', p.disabled)),
+  ColorPicker: (p, emit) => fieldWrap(p, row(el('input', {
+    type: 'color', disabled: Boolean(p.disabled),
+    value: /^#[0-9a-f]{6}$/i.test(p.value || p.defaultValue) ? (p.value || p.defaultValue) : '#3e63dd',
+    'aria-label': p.label || '预览颜色',
+    oninput: event => emit('change', {value: event.currentTarget.value})
+  }), p.showText === false ? null : caption(p.value || p.defaultValue))),
+  Input: (p, emit) => inputControl(p, emit),
+  InputNumber: (p, emit) => inputControl(p, emit, 'number'),
+  Mentions: (p, emit) => inputControl(p, emit),
+  Radio: (p, emit) => el('div.demo-radio', {'data-variant': p.variant},
+    fieldWrap(p, optionList(p.options, p.value, value => emit('change', {key: value}), 'radio', p.disabled))),
+  Rate: (p, emit) => fieldWrap(p, row(Array.from({length: Math.max(1, p.count || 5)}, (_, index) => {
+    const labelText = p.labels?.[index] || `${index + 1} 分`;
+    return el('button.btn', {
+      type: 'button', 'aria-label': labelText, disabled: Boolean(p.disabled || p.readOnly),
+      onclick: () => emit('change', {score: index + 1})
+    }, el('span.demo-rating-icon', {class: index < (p.value ?? 0) ? 'is-filled' : ''},
+      ({heart: '♥', thumb: '👍'})[p.icon] || '★'));
+  }))),
+  Select: (p, emit) => fieldWrap(p, picker(p.options, p.value, value => emit('change', {keys: value}), p.multiple, p.disabled)),
+  Slider: (p, emit) => fieldWrap(p, row(el('input', {
+    type: 'range', 'aria-label': p.label || '预览滑块', disabled: Boolean(p.disabled),
+    min: p.min ?? 0, max: p.max ?? 100,
+    value: Array.isArray(p.value) ? p.value[0] : (p.value ?? 0),
+    step: p.step ?? 1,
+    oninput: event => emit('change', {value: event.currentTarget.valueAsNumber})
+  }), caption((p.value ?? 0) + (p.unit || '')))),
+  Switch: (p, emit) => optionList([{key: 'on', label: p.label}], p.checked ? ['on'] : [],
+    selected => emit('change', {checked: selected.length > 0}), 'checkbox', p.disabled || p.loading),
+  TimePicker: (p, emit) => inputControl({...p, step: (p.stepMinutes || 1) * 60}, emit, 'time'),
+  Transfer: (p, emit) => {
+    let previous = new Set(p.targetKeys);
+    return fieldWrap(p, optionList(p.options || p.items, p.targetKeys, targetKeys => {
+      const next = new Set(targetKeys);
+      const added = targetKeys.filter(key => !previous.has(key));
+      const movedKeys = added.length ? added : [...previous].filter(key => !next.has(key));
+      previous = next;
+      emit('change', {targetKeys, movedKeys, direction: added.length ? 'right' : 'left'});
+    }, 'checkbox', p.disabled));
+  },
+  TreeSelect: (p, emit) => fieldWrap(p, picker(flattenTree(p.nodes), p.value, value => emit('change', {keys: value}), p.multiple, p.disabled)),
+  Upload: (p, emit) => {
+    let fileSequence = 0;
+    return fieldWrap(p, stack(el('input', {
+      type: 'file', accept: (p.accept || []).join(','), multiple: p.multiple, disabled: Boolean(p.disabled),
+      'aria-label': p.label || '选择文件',
+      onchange: event => {
+        for (const {name, size} of event.currentTarget.files) {
+          emit('uploadComplete', {fileId: 'preview-file-' + (++fileSequence), name, size});
+        }
+      }
+    }), caption('仅记录文件名和大小。')));
+  },
+  Avatar: p => el('div.demo-row.demo-avatar', {'data-shape': p.shape}, [image(p.src, p.alt || p.name), caption(p.name)]),
+  Badge: p => row(caption(p.label), el('div.demo-badge', {'data-tone': p.tone}, p.mode === 'dot' || p.mode === 'status'
+    ? row(el('span.demo-status-dot', {'aria-label': p.mode === 'dot' ? '有更新' : null, role: p.mode === 'dot' ? 'img' : null}),
+      p.mode === 'status' ? caption((optionTitles[p.tone] || p.tone || '中性').split(' (')[0]) : null)
+    : el('span.tag', {}, p.count > (p.maxCount || 99) ? (p.maxCount || 99) + '+' : String(p.count ?? 0)))),
+  Calendar: p => stack(el('strong', {}, p.month), displayItems(p.items)),
+  Card: (p, emit, s) => el('div.sample.demo-stack.demo-card', {'data-variant': p.variant}, [
+    row(el('strong', {}, p.title), p.subtitle ? caption(p.subtitle) : null, renderRef(s.headerExtra, emit)),
+    image(p.coverImage?.src, p.coverImage?.alt),
+    references(s.body, emit, 'column'),
+    actionsBar(p.actions, emit)
+  ]),
+  Carousel: (p, emit, s) => periodContent(s.children || [], p.activeIndex, emit),
+  Collapse: (p, emit, s) => el('div.demo-stack.demo-collapse', {'data-variant': p.variant}, (p.panels || p.items || []).map(item => el('details.demo-pop', {open: (p.openKeys || []).includes(item.key)}, [
+    el('summary', {}, item.label),
+    renderRef(s.panel?.[item.key] || item.content, emit)
+  ]))),
+  Descriptions: p => stack(p.title ? el('strong', {}, p.title) : null, descriptionList(p.items, p.emptyText)),
+  Empty: (p, emit) => stack(el('strong', {}, p.title), caption(p.description), p.action ? actionsBar([p.action], emit) : null),
+  Image: p => stack(image(p.src, p.alt), caption(p.caption)),
+  Listy: p => el('div.demo-stack.demo-list', {'data-variant': p.variant, 'data-density': p.density}, [
+    p.title ? el('strong', {}, p.title) : null,
+    el('div.demo-scroll', {style: p.maxHeight ? 'max-height:' + p.maxHeight : null}, displayItems(p.items))
+  ]),
+  Popover: (p, emit, s) => el('details.demo-pop', {open: Boolean(p.defaultOpen)}, [
+    el('summary', {}, s.trigger?.props?.label || '点击展开气泡'),
+    p.title ? el('strong', {}, p.title) : null,
+    renderRef(s.content, emit)
+  ]),
+  QRCode: qrCodeDemo,
+  Segmented: (p, emit) => optionList(p.options, p.value, value => emit('change', {key: value}), 'radio', p.disabled),
+  Statistic: p => stack(
+    caption(p.label),
+    row(p.prefix ? caption(p.prefix) : null, el('strong.demo-number', {}, Number(p.value ?? 0).toFixed(Math.max(0, Math.min(p.precision ?? 0, 6)))), caption(p.unit || p.suffix)),
+    p.delta != null ? caption((p.trend === 'up' ? '↑ ' : p.trend === 'down' ? '↓ ' : '') + '变化 ' + (p.deltaText || p.delta)) : null,
+    caption(p.helperText)
+  ),
+  Table: p => stack(p.title ? el('strong', {}, p.title) : null, tablePreview(p)),
+  Tag: (p, emit) => row(
+    el('span.tag.demo-tag', {'data-tone': p.tone, 'data-variant': p.variant, 'data-round': String(Boolean(p.round))}, [p.label, p.closable ? el('button', {
+      type: 'button', style: 'border:0;background:none;margin-left:4px;cursor:pointer',
+      onclick: () => emit('remove', {tagId: p.id || 'preview-tag'})
+    }, '×') : null])
+  ),
+  Timeline: p => stack(
+    p.title ? el('strong', {}, p.title) : null,
+    displayItems(p.order === 'asc' ? p.items : [...(p.items || [])].reverse())
+  ),
+  Tooltip: (p, emit, s) => el('span.demo-tooltip', {title: p.text}, [renderRef(s.trigger, emit), caption('（提示：' + p.text + '）')]),
+  Tour: p => displayItems(p.steps),
+  Tree: p => tree(p.nodes, p.expandedKeys),
+  Alert: (p, emit) => el('div.demo-alert', {role: 'status', 'data-tone': p.tone, 'data-variant': p.variant}, [
+    row(p.showIcon ? I(p.tone === 'success' ? 'check' : 'info') : null, el('strong', {}, p.title), p.closable ? actionButton('关闭', () => emit('dismiss', {alertId: p.id || 'preview-alert'})) : null),
+    caption(p.description),
+    p.action ? actionsBar([p.action], emit) : null
+  ]),
+  Drawer: (p, emit, slots) => overlay(p, emit, slots, 'close'),
+  Message: p => el('div.demo-alert', {role: 'status', 'data-tone': p.tone}, p.text),
+  Modal: (p, emit, slots) => overlay(p, emit, slots, 'cancel'),
+  Notification: (p, emit) => el('div.demo-alert.demo-stack', {'data-tone': p.tone}, [el('strong', {}, p.title), caption(p.description), p.action ? actionsBar([p.action], emit) : null]),
+  Popconfirm: (p, emit, s) => el('details.demo-pop', {}, [
+    el('summary', {}, s.trigger?.props?.label || '点击操作'),
+    caption(p.title),
+    row(actionButton(p.confirmLabel || '确认', () => emit('confirm', {actionId: p.confirmActionId})))
+  ]),
+  Progress: p => stack(
+    caption(p.label),
+    el('progress', {value: p.mode === 'indeterminate' ? null : (p.value ?? 0), max: 100, 'aria-label': p.label}),
+    p.showInfo === false ? null : caption(p.mode === 'indeterminate' ? '处理中…' : (p.value ?? 0) + '%'),
+    caption(p.helperText)
+  ),
+  Result: (p, emit) => stack(el('strong', {}, p.title), caption(p.description), actionsBar(p.actions, emit)),
+  Skeleton: (p, emit, s) => p.loading ? el('div.demo-skeleton', {'aria-label': '内容加载中'},
+    Array.from({length: Math.max(1, Math.min(p.rows || 3, 8))}, () => el('span', {}))) : renderRef(s.content, emit),
+  Spin: p => el('div.demo-loading', {role: 'status'}, p.active ? (p.label || '加载中…') : '加载完成'),
+  Watermark: (p, emit, s) => el('div.demo-watermark', {}, [renderRef(s.content, emit), caption('水印：' + p.text)]),
+  Affix: (p, emit, s) => stack(caption(`滚动固定（${p.position || 'top'}）`), renderRef(s.content, emit)),
+  BorderBeam: (p, emit, s) => el('div.demo-item', {class: p.active ? 'demo-item demo-highlight' : 'demo-item'}, renderRef(s.target, emit)),
+  ProTable: (p, emit) => stack(
+    p.title ? el('strong', {}, p.title) : null,
+    p.searchable === false ? null : row((p.queryFields || []).map(field => el('input.in.demo-input', {
+      type: 'search', 'aria-label': field.label, placeholder: field.placeholder || field.label,
+      onchange: event => emit('query', {filters: {[field.key]: event.currentTarget.value}})
+    }))),
+    tablePreview(p, (p.rows?.length ? p.rows : projectRows).slice(0, Math.max(1, p.pageSize || 20)))
+  ),
+  ProDescriptions: (p, emit) => stack(
+    el('strong', {}, p.title),
+    caption(p.subtitle),
+    descriptionList(p.items, p.emptyText),
+    actionsBar(p.actions, emit)
+  ),
+  ProList: (p, emit) => el('div.demo-stack.demo-list', {'data-variant': p.variant, 'data-density': p.density}, [
+    p.title ? el('strong', {}, p.title) : null,
+    displayItems(p.items),
+    actionsBar(p.rowActions, emit)
+  ]),
+  EditableProTable: p => stack(p.title ? el('strong', {}, p.title) : null, tablePreview(p)),
+  EntityDetailCard: (p, emit) => el('div.demo-item.demo-stack.demo-card', {'data-variant': 'outlined'}, [
+    el('div.demo-row', {style: 'justify-content:space-between;align-items:flex-start'}, [
+      el('div', {}, [
+        el('strong', {}, p.title || '对象详情'),
+        p.subtitle ? el('div.demo-caption', {}, p.subtitle) : null
+      ]),
+      p.statusLabel ? el('span.tag.demo-tag', {'data-tone': p.statusTone || 'success', 'data-round': 'true'}, p.statusLabel) : null
+    ]),
+    descriptionList(p.items, '暂无字段明细'),
+    p.notice ? el('div.demo-alert', {role: 'note', 'data-tone': 'warning'}, p.notice) : null,
+    (p.actions || []).length ? el('div.demo-row', {style: 'justify-content:flex-end;padding-top:4px'}, (p.actions || []).map((act, idx) =>
+      el('button.btn.s' + (idx === 0 ? '.p' : ''), {
+        type: 'button', disabled: Boolean(p.disabled),
+        onclick: () => emit('action', {actionId: act.actionId, label: act.label})
+      }, act.label || act.actionId)
+    )) : null
+  ]),
+  ActionConfirmCard: (p, emit) => el('div.demo-item.demo-stack.demo-card', {'data-variant': 'outlined'}, [
+    el('strong', {}, p.title || '确认执行操作？'),
+    p.riskNotice ? el('div.demo-alert', {role: 'alert', 'data-tone': p.danger !== false ? 'danger' : 'warning'}, p.riskNotice) : null,
+    descriptionList(p.rows, '暂无核对项'),
+    el('div.demo-row', {style: 'justify-content:flex-end;padding-top:4px'}, [
+      el('button.btn.s', {
+        type: 'button', disabled: Boolean(p.disabled),
+        onclick: () => emit('cancel', {reason: 'user_cancelled'})
+      }, p.cancelLabel || '再看看'),
+      el('button.btn.s' + (p.danger !== false ? '.d' : '.p'), {
+        type: 'button', disabled: Boolean(p.disabled),
+        style: p.danger !== false ? 'background:var(--red);border-color:var(--red);color:#fff' : null,
+        onclick: () => emit('confirm', {actionId: p.actionId || 'confirm_action', confirmed: true})
+      }, p.confirmLabel || '确认执行')
+    ])
+  ]),
+  ClarifyCard: (p, emit) => {
+    const picked = Object.fromEntries((p.groups || []).map((g, i) => [g.key || 'g' + i, g.multiple ? [g.options?.[0]].filter(Boolean) : (g.options?.[0] || '')]));
+    const root = el('div.demo-item.demo-stack.demo-card', {'data-variant': 'outlined'});
+    const draw = () => {
+      root.replaceChildren(
+        el('div', {}, [
+          el('strong', {}, p.title || '需求澄清'),
+          p.description ? el('div.demo-caption', {}, p.description) : null
+        ]),
+        ...(p.groups || []).map((g, idx) => {
+          const k = g.key || 'g' + idx;
+          return el('div.demo-stack', {style: 'gap:4px'}, [
+            el('span.demo-caption', {style: 'font-weight:600;color:var(--t1)'}, g.label),
+            el('div.demo-row', {}, (g.options || []).map(opt => {
+              const on = g.multiple ? (picked[k] || []).includes(opt) : picked[k] === opt;
+              return el('button.btn.s' + (on ? '.p' : ''), {
+                type: 'button', disabled: Boolean(p.disabled), 'aria-pressed': String(on),
+                onclick: () => {
+                  if (g.multiple) {
+                    const cur = picked[k] || [];
+                    picked[k] = cur.includes(opt) ? cur.filter(v => v !== opt) : [...cur, opt];
+                  } else {
+                    picked[k] = opt;
+                  }
+                  draw();
+                }
+              }, opt);
+            }))
+          ]);
+        }),
+        el('div.demo-row', {style: 'justify-content:space-between;padding-top:4px'}, [
+          el('button.btn.s.p', {
+            type: 'button', disabled: Boolean(p.disabled),
+            onclick: () => emit('submit', {selections: structuredClone(picked)})
+          }, p.submitLabel || '确认提交'),
+          el('button.btn.s', {
+            type: 'button', disabled: Boolean(p.disabled),
+            onclick: () => emit('skip', {})
+          }, p.skipLabel || '跳过')
+        ])
+      );
+    };
+    draw();
+    return root;
+  },
+  PlanSelectCard: (p, emit) => {
+    const items = p.items || [];
+    let current = p.recommend || items[0]?.name || '';
+    const root = el('div.demo-item.demo-stack.demo-card', {'data-variant': 'outlined'});
+    const draw = () => {
+      root.replaceChildren(
+        el('div', {}, [
+          el('strong', {}, p.title || '方案比选'),
+          p.description ? el('div.demo-caption', {}, p.description) : null
+        ]),
+        el('div.demo-stack', {}, items.map(item => {
+          const active = item.name === current;
+          return el('button.demo-item', {
+            type: 'button', disabled: Boolean(p.disabled),
+            'aria-pressed': String(active),
+            style: 'text-align:left;cursor:pointer;' + (active ? 'border-color:var(--blue);background:var(--blue-w)' : ''),
+            onclick: () => { current = item.name; draw(); }
+          }, [
+            el('div.demo-row', {style: 'justify-content:space-between'}, [
+              el('strong', {style: 'margin:0'}, [
+                item.name,
+                item.name === p.recommend ? el('span.tag.demo-tag', {'data-tone': 'info', style: 'margin-left:6px'}, '推荐') : null
+              ]),
+              item.price ? el('span', {style: 'font-weight:600;color:var(--blue-a)'}, item.price + (item.unit || '')) : null
+            ]),
+            (item.features || []).length ? el('div.demo-caption', {style: 'margin-top:4px'}, (item.features || []).join(' · ')) : null
+          ]);
+        })),
+        el('div.demo-row', {style: 'justify-content:space-between;padding-top:4px'}, [
+          el('button.btn.s.p', {
+            type: 'button', disabled: Boolean(p.disabled) || !current,
+            onclick: () => emit('submit', {name: current})
+          }, current ? '选择' + current : '选择方案'),
+          el('button.btn.s', {
+            type: 'button', disabled: Boolean(p.disabled),
+            onclick: () => emit('skip', {})
+          }, '都不合适')
+        ])
+      );
+    };
+    draw();
+    return root;
+  }
+};
+
+function renderDemo(name, props, emit, defaultComposition = {}) {
+  const rendered = renderers[name]?.(props, emit, defaultComposition) ?? null;
+  return rendered ? applyFreeStyles(applyDemoAppearance(rendered, props), props) : null;
+}
+  return { applyFreeStyles, renderDemo };
+})();
+
+function applyDemoAppearance(node, props) {
+  if (['small', 'medium', 'large'].includes(props.size)) node.dataset.demoSize = props.size;
+  if (props.bordered === false) node.classList.add('demo-unbordered');
+  return node;
+}
+
+const { renderTrialParams, optionTitles, isFieldVisible } = (() => {
+
+const nestedLabels = {
+  key: '键', id: '编号', label: '名称', title: '标题', subtitle: '副标题', description: '说明',
+  componentId: '组件', props: '组件配置', required: '必填', readOnly: '只读',
+  disabled: '禁用', targetId: '目标锚点', actionId: '动作标识', content: '内容', children: '子节点',
+  editorType: '编辑控件类型', sortable: '允许排序', value: '值', src: '资源地址', alt: '替代文字',
+  time: '时间', status: '状态', minDate: '最早日期', maxDate: '最晚日期',
+  placeholder: '占位提示', text: '文本', tone: '色调', mode: '模式', format: '格式',
+  width: '宽度', align: '对齐', span: '跨列数', icon: '图标', badge: '角标', tag: '标签',
+  allowClear: '允许清空', page: '页码', pageSize: '每页数量', total: '总数',
+  name: '名称', date: '日期', fields: '字段列表', options: '候选项', danger: '危险操作'
+};
+
+const optionTitles = {
+  primary: '主样式 (primary)', default: '默认 (default)', dashed: '虚线 (dashed)',
+  text: '纯文本 (text)', link: '链接 (link)', subtle: '柔和浅底 (subtle)',
+  solid: '实心填充 (solid)', outlined: '描边 (outlined)', elevated: '悬浮投影 (elevated)',
+  filled: '浅底填充 (filled)', borderless: '无边框 (borderless)', ghost: '透明无框 (ghost)',
+  light: '浅色 (light)', dark: '深色 (dark)',
+  small: '小 (small)', medium: '中 (medium)', large: '大 (large)',
+  none: '无 (none)', xs: '极小 (xs)', sm: '小 (sm)', md: '中 (md)', lg: '大 (lg)',
+  circle: '圆形 (circle)', round: '胶囊圆角 (round)', square: '方形 (square)',
+  line: '线条型 (line)', card: '卡片型 (card)', pill: '胶囊分段 (pill)',
+  dot: '圆点型 (dot)', navigation: '导航条型 (navigation)', dashboard: '仪表盘 (dashboard)',
+  divided: '分割线行 (divided)', plain: '纯文本/极简 (plain)', markdown: 'Markdown', code: '代码块 (code)',
+  compact: '紧凑 (compact)', comfortable: '舒展 (comfortable)',
+  h1: '一级标题 (h1)', h2: '二级标题 (h2)', h3: '三级标题 (h3)', h4: '四级标题 (h4)',
+  body: '正文 (body)', caption: '辅助小字 (caption)', quote: '引用块 (quote)',
+  neutral: '中性 (neutral)', info: '信息 (info)', success: '成功 (success)',
+  warning: '警告 (warning)', danger: '危险/错误 (danger)', error: '失败/错误 (error)',
+  brand: '品牌色 (brand)', accent: '强调色 (accent)', processing: '处理中 (processing)',
+  secondary: '次要文本 (secondary)', loading: '加载中 (loading)',
+  running: '运行中 (running)', paused: '已暂停 (paused)',
+  up: '上升 ↑ (up)', down: '下降 ↓ (down)',
+  auto: '自动判断 (auto)', positive: '正向积极 (positive)', negative: '负向警示 (negative)',
+  start: '起始/靠左 (start)', center: '居中 (center)', end: '末尾/靠右 (end)',
+  left: '靠左 (left)', right: '靠右 (right)', alternate: '左右交替 (alternate)',
+  top: '顶部 (top)', bottom: '底部 (bottom)',
+  topStart: '左上 (topStart)', topEnd: '右上 (topEnd)',
+  bottomStart: '左下 (bottomStart)', bottomEnd: '右下 (bottomEnd)',
+  spaceBetween: '两端对齐 (spaceBetween)', spaceAround: '均匀分布 (spaceAround)',
+  stretch: '拉伸占满 (stretch)', baseline: '基线对齐 (baseline)',
+  row: '横向排列 (row)', column: '纵向排列 (column)',
+  rowReverse: '横向反向 (rowReverse)', columnReverse: '纵向反向 (columnReverse)',
+  horizontal: '水平横向 (horizontal)', vertical: '垂直纵向 (vertical)', inline: '行内内嵌 (inline)',
+  action: '执行业务动作 (action)', navigate: '跳转链接 (navigate)',
+  submit: '提交表单 (submit)', reset: '重置表单 (reset)',
+  _self: '当前页 (_self)', _blank: '新标签页 (_blank)',
+  click: '点击触发 (click)', hover: '悬停触发 (hover)', focus: '聚焦触发 (focus)',
+  onSubmit: '提交时校验 (onSubmit)', onBlur: '失焦时校验 (onBlur)', onChange: '变更即校验 (onChange)',
+  date: '单日 (date)', range: '起止范围 (range)', month: '月份 (month)',
+  year: '年份 (year)', week: '按周 (week)', agenda: '日程列表 (agenda)', time: '单时间点 (time)',
+  single: '单选/单项 (single)', multiple: '多选 (multiple)', group: '多选项组 (group)',
+  checkbox: '复选框联动 (checkbox)', cell: '单元格即改 (cell)',
+  grouped: '分组表单 (grouped)', steps: '分步向导 (steps)',
+  numbered: '完整页码 (numbered)', simple: '极简翻页 (simple)', cursor: '游标上下页 (cursor)',
+  count: '数字计数 (count)', status: '语义状态点 (status)',
+  determinate: '确定百分比 (determinate)', indeterminate: '不确定循环等待 (indeterminate)',
+  contain: '完整包含 (contain)', cover: '裁切铺满 (cover)', fill: '拉伸填充 (fill)', scaleDown: '缩小适应 (scaleDown)',
+  dotted: '点状线 (dotted)',
+  normal: '常规 400 (normal)', semibold: '半粗 600 (semibold)', bold: '加粗 700 (bold)',
+  password: '密码 (password)', email: '邮箱 (email)', tel: '手机号/电话 (tel)', url: '网址 (url)', search: '搜索词 (search)',
+  picture: '缩略图列表 (picture)', pictureCard: '照片墙网格 (pictureCard)',
+  avatarText: '头像加段落 (avatarText)', table: '数据表格 (table)',
+  star: '星形 (star)', heart: '爱心 (heart)', thumb: '点赞 (thumb)',
+  asc: '时间正序 (asc)', desc: '时间倒序 (desc)',
+  header: '整行标题可点 (header)', icon: '仅箭头图标可点 (icon)', disabled: '禁止折叠 (disabled)'
+};
+
+const iconChoices = [
+  ['', '无图标'], ['check', '勾选 (check)'], ['plus', '添加 (plus)'], ['search', '搜索 (search)'],
+  ['right', '向右 (right)'], ['left', '向左 (left)'], ['up', '向上 (up)'], ['down', '向下 (down)'],
+  ['refresh', '刷新 (refresh)'], ['link', '链接 (link)'], ['layers', '图层 (layers)'],
+  ['book', '文档 (book)'], ['help', '说明 (help)']
+];
+
+const dateInputs = {date: 'date', DateValue: 'date', TimeValue: 'time', YearMonth: 'month'};
+const numberTypes = new Set(['int', 'number', 'NumberOrRange']);
+const colorPattern = /^#[0-9a-f]{6}$/i;
+
+function row(field, content, id, defaultLabel) {
+  const isProp = typeof field === 'object' && field !== null;
+  const labelText = isProp ? field.label : String(field);
+  const hint = isProp ? field.description : null;
+  const badges = [];
+  if (isProp && field.name) badges.push(el('code.setting-prop-key', {}, field.name));
+  if (isProp && field.required) badges.push(el('span.tag.setting-tag.tag-req', {}, '必填'));
+  if (isProp && field.ai_access?.access) {
+    const [text, cls] = accessMeta[field.ai_access.access] || [field.ai_access.access, ''];
+    badges.push(el('span.tag.setting-tag.' + cls, {title: field.ai_access.constraints || ''}, text));
+  }
+  return el('div.setting-row', {}, [
+    el('div.setting-copy', {}, [
+      el('div.setting-title-line', {}, [
+        id ? el('label', {for: id}, labelText) : el('strong', {}, labelText),
+        ...badges
+      ]),
+      hint ? el('p.setting-hint', {}, hint) : null,
+      defaultLabel ? el('p.setting-hint.style-field-default', {}, ['默认值 ', defaultLabel]) : null
+    ]),
+    el('div.setting-value', {}, content)
+  ]);
+}
+
+function choiceEditor(field, id, choices, active, change, inline) {
+  if (inline) {
+    return {element: el('div.setting-choices', {role: 'radiogroup', 'aria-label': field.label}, choices.map(([key, label]) =>
+      el('label.setting-choice', {title: label}, [
+        el('input', {
+          type: 'radio', name: id, value: key, checked: key === active,
+          onchange: event => { if (event.currentTarget.checked) change(key); }
+        }),
+        el('span', {}, label.replace(/ \([^()]+\)$/, ''))
+      ])
+    ))};
+  }
+
+  const select = el('select.in', {
+    id,
+    onchange: event => change(event.currentTarget.value)
+  }, choices.map(([key, label]) => el('option', {value: key}, label)));
+  select.value = active;
+  return {element: select, id};
+}
+
+function scalarEditor(field, id, value, change, inline) {
+  if (field.control === '图标选择器') {
+    const choices = iconChoices.some(([k]) => k === (value ?? ''))
+      ? iconChoices
+      : [...iconChoices, [value, value]];
+    return choiceEditor(field, id, field.required ? choices.slice(1) : choices,
+      value ?? (field.required ? 'check' : ''), change, inline);
+  }
+
+  if (field.enum?.length) {
+    const allowEmpty = !field.required && isUnset(field.default);
+    const labels = field.prop_id?.startsWith('basic.button.') ? buttonStyleLabels[field.name] : null;
+    const fieldLabels = field.name === 'borderStyle' ? {solid: '实线', dashed: '虚线', dotted: '点线'}
+      : field.name === 'fontWeight' ? {medium: '中等 500'} : null;
+    const emptyLabel = styleFallbackLabel(field);
+    const choices = [
+      ...(allowEmpty ? [['', emptyLabel]] : []),
+      ...field.enum.map(option => [option, labels?.[option] || fieldLabels?.[option] || optionTitles[option] || option])
+    ];
+    return choiceEditor(field, id, choices, value ?? (allowEmpty ? '' : field.enum[0]),
+      next => change(allowEmpty && next === '' ? null : next), inline);
+  }
+
+  if (field.type === 'boolean' || typeof value === 'boolean') {
+    const initial = Boolean(value);
+    if (inline) {
+      return choiceEditor(field, id, [['false', '关闭'], ['true', '开启']], String(initial),
+        next => change(next === 'true'), inline);
+    }
+    const state = el('span', {}, initial ? '开启' : '关闭');
+    const input = el('input', {
+      id, type: 'checkbox', checked: initial,
+      onchange: event => {
+        state.textContent = event.currentTarget.checked ? '开启' : '关闭';
+        change(event.currentTarget.checked);
+      }
+    });
+    return {element: el('div.setting-check', {}, [input, state]), id};
+  }
+
+  if (field.type === 'Color') {
+    const validColor = typeof value === 'string' && colorPattern.test(value);
+    const fallback = styleFallbackLabel(field);
+    const code = el('code', {}, validColor ? value.toUpperCase() : fallback);
+    const swatch = el('span.setting-swatch', {'data-inherited': String(!validColor)});
+    const input = el('input', {
+      id, type: 'color', value: validColor ? value : '#000000',
+      oninput: event => {
+        const next = event.currentTarget.value;
+        swatch.dataset.inherited = 'false';
+        code.textContent = next.toUpperCase();
+        reset.disabled = false;
+        change(next);
+      }
+    });
+    const reset = el('button.btn.s', {
+      type: 'button',
+      disabled: !validColor,
+      onclick: () => {
+        input.value = '#000000';
+        swatch.dataset.inherited = 'true';
+        code.textContent = fallback;
+        reset.disabled = true;
+        change(null);
+      }
+    }, '恢复');
+    swatch.append(input);
+    return {element: el('div.setting-inline.setting-color', {}, [swatch, code, reset]), id};
+  }
+
+  const isNumber = (typeof value === 'number' || numberTypes.has(field.type)) && !Array.isArray(value);
+  const type = isNumber ? 'number' : dateInputs[field.type] || 'text';
+  const range = isNumber ? field.constraints?.match(/^(-?\d+(?:\.\d+)?)\s*–\s*(-?\d+(?:\.\d+)?)$/) : null;
+  const lowerLimit = isNumber ? field.constraints?.match(/^>=\s*(-?\d+(?:\.\d+)?)$/) : null;
+  let current = value;
+  const placeholder = field.placeholder || (field.required ? '必填' : styleFallbackLabel(field));
+  const input = el('input.in', {
+    id, type,
+    value: Array.isArray(value) ? value.join(' ~ ') : (value ?? ''),
+    placeholder,
+    required: Boolean(field.required),
+    ...(isNumber ? {step: field.type === 'int' ? 1 : 'any', min: range?.[1] ?? lowerLimit?.[1], max: range?.[2]} : {}),
+    oninput: event => {
+      const target = event.currentTarget;
+      target.setAttribute('aria-invalid', String(!target.validity.valid));
+      if (!target.validity.valid) return;
+      if (isNumber) {
+        if (target.value === '') {
+          if (field.required) return;
+          current = null;
+          change(null);
+          return;
+        }
+        current = target.valueAsNumber;
+        change(current);
+      } else {
+        current = target.value || (type === 'text' && field.required ? '' : (target.value === '' ? (field.tier === 'free_style' ? null : '') : target.value));
+        change(current);
+      }
+    },
+    onblur: event => {
+      event.currentTarget.value = current ?? '';
+      event.currentTarget.removeAttribute('aria-invalid');
+    }
+  });
+  return {
+    element: field.unit ? el('div.setting-inline', {}, [input, el('span', {}, field.unit)]) : input,
+    id
+  };
+}
+
+function fieldEditor(field, path, value, change, inline) {
+  if (value && typeof value === 'object') {
+    const isList = Array.isArray(value);
+    const count = isList ? value.length : Object.keys(value).length;
+    const summary = isList ? '展开编辑 ' + count + ' 项' : (count ? '展开配置（' + count + ' 个字段）' : '空对象 {}');
+    const content = Object.entries(value).map(([key, child]) => {
+      const label = isList
+        ? (child?.label || child?.title || child?.name || '第 ' + (Number(key) + 1) + ' 项')
+        : (nestedLabels[key] || key);
+      const itemType = isList ? field.type?.replace(/\[(?:\d+)?\]$/, '') : null;
+      const item = fieldEditor({type: itemType}, path + '-' + key, child, next => {
+        value[key] = next;
+        change(value);
+      }, inline);
+      return row(label, item.element, item.id);
+    });
+    const nested = el('div.setting-nested', {}, content.length ? content : [el('span.muted', {}, '暂无条目')]);
+    return {element: inline ? nested : el('details.setting-details', {}, [el('summary', {}, summary), nested])};
+  }
+  if ((field.type?.endsWith('[]') || field.type === 'Record' || field.type === 'object' || field.type === 'Action' || field.type === 'ImageRef') && isUnset(value)) {
+    return {element: el('span.muted', {}, '未配置（可在组件模板中传入 JSON）')};
+  }
+  return scalarEditor(field, path, value, change, inline);
+}
+
+function isFieldVisible(field, config) {
+  const cond = field.visible_when;
+  if (!cond) return true;
+  if (cond === '已选择图标') return Boolean(config.icon);
+  const match = cond.match(/^(\w+)\s*=\s*(\w+)$/);
+  if (match) {
+    const [, key, expected] = match;
+    const actual = config[key];
+    if (expected === 'true') return Boolean(actual) === true;
+    if (expected === 'false') return Boolean(actual) === false;
+    return String(actual ?? '') === expected;
+  }
+  return true;
+}
+
+function previewFieldEditor(field, component, preview, onChange, inline = false) {
+  return fieldEditor(field, 'setting-' + component.metadata.name + '-' + field.name, preview.configuration[field.name], value => {
+    if (value === null || value === undefined) delete preview.configuration[field.name];
+    else preview.configuration[field.name] = value;
+    preview.update(field.name);
+    onChange?.(field.name);
+  }, inline);
+}
+
+function renderTrialParams(component, preview, onEdit) {
+  const rowEntries = [];
+  const syncVisibility = () => {
+    for (const {field, node} of rowEntries) {
+      const {configuration} = preview;
+      const hiddenTableHeader = component.metadata.name === 'Table' &&
+        field.name === 'stickyHeader' && configuration.showHeader === false;
+      node.hidden = hiddenTableHeader || !isFieldVisible(field, configuration);
+    }
+  };
+  const fields = styleGroups.flatMap(group => Object.values(component.props_schema[group] || {}))
+    .filter(field => field.managed_by !== 'theme');
+  if (!fields.length) return null;
+
+  for (const field of fields) {
+    const editor = previewFieldEditor(field, component, preview, name => {
+      syncVisibility();
+      onEdit?.(name);
+    }, true);
+    rowEntries.push({field, node: el('div.trial-row', {}, [
+      el('div.trial-label', {}, [
+        editor.id ? el('label', {for: editor.id}, field.label) : el('strong', {}, field.label),
+        el('code', {}, field.name)
+      ]),
+      el('div.setting-value', {}, [
+        editor.element,
+        field.constraints ? el('p.setting-hint', {}, propertyRange(field)) : null
+      ])
+    ])});
+  }
+
+  syncVisibility();
+  return el('section.section.trial-params', {'aria-label': '试用参数'}, [
+    el('h2.panel-title', {}, ['试用参数', el('small', {}, '只影响预览')]),
+    el('div.trial-list', {}, rowEntries.map(entry => entry.node))
+  ]);
+}
+  return { renderTrialParams, optionTitles, isFieldVisible };
+})();
+const { createPreview } = (() => {
+function title(text) {
+  return el('h2.panel-title', {}, text);
+}
+
+function eventOutput() {
+  const output = el('pre', {'aria-live': 'polite'});
+  const element = el('section.section', {hidden: true}, [title('最近一次事件'), output]);
+  return {
+    element,
+    emit(name, payload) {
+      element.hidden = false;
+      output.replaceChildren(el('span.key', {}, name + '\n'), JSON.stringify(payload, null, 2));
+    }
+  };
+}
+
+function formatDate(year, month, day) {
+  return [year, month + 1, day].map(value => String(value).padStart(2, '0')).join('-');
+}
+
+function datePreview(props, emit) {
+  const wrap = content => applyFreeStyles(el('div.sample', {}, [
+    props.label ? el('strong.sample-title', {}, props.label) : null,
+    content,
+    props.helperText ? el('p.setting-hint', {}, props.helperText) : null
+  ]), props);
+
+  if (props.mode === 'range') {
+    const inputs = ['开始日期', '结束日期'].map(name => el('input.in', {
+      type: 'date', 'aria-label': name, min: props.minDate, max: props.maxDate, disabled: Boolean(props.disabled)
+    }));
+    const values = Array.isArray(props.value) ? props.value : [props.value, props.value];
+    inputs.forEach((input, index) => {
+      input.value = values[index] ?? '';
+      input.addEventListener('change', () => {
+        const [start, end] = inputs.map(field => field.value);
+        if (start && end && start <= end && inputs.every(field => field.validity.valid)) {
+          emit('change', {value: [start, end]});
+        }
+      });
+    });
+    return wrap(el('div.demo-stack', {}, inputs));
+  }
+  let value = props.value;
+  const focusDate = typeof value === 'string' && value ? value : props.minDate || props.maxDate;
+  const today = new Date();
+  const [initialYear, initialMonth] = focusDate?.split('-').map(Number) || [today.getFullYear(), today.getMonth() + 1];
+  let year = initialYear;
+  let month = initialMonth - 1;
+
+  const placeholderText = props.placeholder || '选择日期';
+  const valueLabel = el('span', {}, value || placeholderText);
+  const calendar = el('div.calendar', {id: 'date-demo-calendar'});
+  const trigger = el('button.btn.date-trigger', {
+    type: 'button', 'aria-expanded': 'true', 'aria-controls': calendar.id, disabled: Boolean(props.disabled),
+    onclick: () => {
+      calendar.hidden = !calendar.hidden;
+      trigger.setAttribute('aria-expanded', String(!calendar.hidden));
+      emit('openChange', {open: !calendar.hidden});
+    }
+  }, [valueLabel, I('down')]);
+  const clearButton = el('button.btn', {
+    type: 'button', disabled: !value || Boolean(props.disabled), onclick: () => select(null)
+  }, '清空');
+
+  function select(next) {
+    if (props.readOnly || props.disabled) return;
+    value = next;
+    valueLabel.textContent = next || placeholderText;
+    clearButton.disabled = !next;
+    markDays();
+    emit('change', {value: next});
+  }
+
+  function markDays() {
+    calendar.querySelectorAll('[data-value]').forEach(button => {
+      const active = button.dataset.value === value;
+      button.classList.toggle('on', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function renderCalendar() {
+    const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+    const total = new Date(year, month + 1, 0).getDate();
+    const monthControl = (offset, label, icon) => {
+      const next = new Date(year, month + offset, 1);
+      const nextYear = next.getFullYear();
+      const nextMonth = next.getMonth();
+      const earliest = formatDate(nextYear, nextMonth, 1);
+      const latest = formatDate(nextYear, nextMonth, new Date(nextYear, nextMonth + 1, 0).getDate());
+      return el('button.ib.s', {
+        type: 'button', 'aria-label': label,
+        disabled: Boolean(props.disabled || (props.minDate && latest < props.minDate) || (props.maxDate && earliest > props.maxDate)),
+        onclick: () => {
+          year = nextYear;
+          month = nextMonth;
+          renderCalendar();
+          const control = calendar.querySelector('[aria-label="' + label + '"]');
+          const firstDay = calendar.querySelector('[data-value]:not([disabled])');
+          (control.disabled ? firstDay : control)?.focus();
+        }
+      }, I(icon));
+    };
+    const days = Array.from({length: total}, (_, index) => {
+      const day = index + 1;
+      const date = formatDate(year, month, day);
+      return el('button.dp-cd', {
+        type: 'button', 'data-value': date, 'aria-label': date,
+        disabled: Boolean(props.disabled || (props.minDate && date < props.minDate) || (props.maxDate && date > props.maxDate)),
+        onclick: () => select(date)
+      }, String(day));
+    });
+    calendar.replaceChildren(
+      el('div.dp-ch', {}, [
+        monthControl(-1, '上个月', 'left'),
+        el('b', {'aria-live': 'polite'}, year + ' 年 ' + (month + 1) + ' 月'),
+        monthControl(1, '下个月', 'right')
+      ]),
+      el('div.dp-cw', {'aria-hidden': 'true'}, Array.from('一二三四五六日', day => el('span', {}, day))),
+      el('div.dp-cg', {}, [...Array.from({length: firstWeekday}, () => el('span', {})), ...days])
+    );
+    markDays();
+  }
+
+  renderCalendar();
+  return wrap(el('div', {}, [
+    el('div.date-controls', {}, [trigger, props.allowClear ? clearButton : null]),
+    calendar
+  ]));
+}
+
+function formPreview(props, emit, draft, emitChanges) {
+  const fields = props.fields || (props.sections || []).flatMap(section => section.fields || []);
+  const initialValues = props.initialValues || {};
+  const controls = new Map();
+  const issues = [];
+
+  const buildField = field => {
+    const refProps = field.controlRef?.props || field;
+    const ftype = field.type || (field.controlRef?.componentId === 'Select' ? 'select' : field.controlRef?.componentId === 'DatePicker' ? 'date' : 'text');
+    const value = Object.hasOwn(draft, field.key) ? draft[field.key] : initialValues[field.key];
+    const name = 'demo-field-' + (controls.size + 1);
+    const attributes = {
+      class: 'in', name, required: Boolean(field.required), disabled: Boolean(props.disabled),
+      onchange: event => {
+        const value = event.currentTarget.value;
+        draft[field.key] = value;
+        if (emitChanges) emit('change', {fieldId: field.key, value});
+      },
+      oninput: event => { draft[field.key] = event.currentTarget.value; }
+    };
+    const control = ftype === 'select'
+      ? el('select', attributes, (refProps.options || []).map(option => el('option', {value: option.key, selected: value === option.key}, option.label)))
+      : el('input', {
+        ...attributes,
+        type: ftype === 'date' ? 'date' : 'text',
+        value: value ?? '',
+        placeholder: refProps.placeholder || '',
+        min: refProps.minDate,
+        max: refProps.maxDate
+      });
+    controls.set(control, field.key);
+    return el('label.form-field', {}, [
+      el('span', {}, [field.label, (field.required && props.requiredMark !== false) ? el('em', {'aria-hidden': 'true'}, ' *') : null]),
+      control
+    ]);
+  };
+
+  const groups = props.fields
+    ? fields.map(buildField)
+    : (props.sections || []).map(section => el('fieldset.demo-form-group', {}, [
+      el('legend', {}, section.title), ...section.fields.map(buildField)
+    ]));
+
+  const formNode = el('form.sample', {
+    onsubmit: event => {
+      event.preventDefault();
+      const values = new FormData(event.currentTarget);
+      emit('submit', {values: Object.fromEntries([...controls]
+        .filter(([control]) => values.has(control.name))
+        .map(([control, key]) => [key, values.get(control.name)]))});
+    },
+    onreset: event => {
+      event.preventDefault();
+      for (const k of Object.keys(draft)) delete draft[k];
+      for (const [control, key] of controls) {
+        if (control.tagName === 'SELECT' && initialValues[key] == null) control.selectedIndex = 0;
+        else control.value = initialValues[key] ?? '';
+      }
+      emit('reset', {values: initialValues});
+    }
+  }, [
+    props.title ? el('strong.sample-title', {}, props.title) : null,
+    props.description ? el('p.setting-hint', {}, props.description) : null,
+    ...groups,
+    el('div.sample-footer.demo-row', {}, [
+      el('button.btn.p', {type: 'submit', disabled: Boolean(props.disabled)}, props.submitLabel || '提交'),
+      props.showReset ? el('button.btn', {type: 'reset', disabled: Boolean(props.disabled)}, props.resetLabel || '重置') : null
+    ])
+  ]);
+  formNode.addEventListener('invalid', ({target}) => {
+    if (!issues.length) {
+      queueMicrotask(() => emit('validationFailed', {issues: issues.splice(0)}));
+    }
+    issues.push({fieldId: controls.get(target), message: target.validationMessage});
+  }, true);
+  return applyFreeStyles(formNode, props);
+}
+
+function buttonPreview(component, onConfigurationChange) {
+  const configuration = demoConfiguration(component);
+  configuration.state = configuration.loading ? 'loading' : configuration.disabled ? 'disabled' : 'ready';
+  const output = eventOutput();
+  const stage = el('div.stage.button-stage');
+  let syncCanvas;
+  const stateControls = el('div.seg.s.button-preview-states', {role: 'group', 'aria-label': '预览状态'},
+    [['ready', '可用'], ['loading', '加载中'], ['disabled', '禁用']].map(([value, text]) => el('button', {
+      type: 'button', 'data-state': value,
+      onclick: () => {
+        configuration.state = value;
+        configuration.loading = value === 'loading';
+        configuration.disabled = value === 'disabled';
+        update();
+      }
+    }, text)));
+  function update(changedField) {
+    if (changedField === 'loading') configuration.state = configuration.loading ? 'loading' : (configuration.disabled ? 'disabled' : 'ready');
+    else if (changedField === 'disabled') configuration.state = configuration.disabled ? 'disabled' : (configuration.loading ? 'loading' : 'ready');
+
+    const {state} = configuration;
+    for (const control of stateControls.children) {
+      const active = control.dataset.state === state;
+      control.classList.toggle('on', active);
+      control.setAttribute('aria-pressed', String(active));
+    }
+    stage.replaceChildren(renderInteractive(configuration));
+    syncCanvas?.();
+    onConfigurationChange(configuration);
+  }
+
+  function renderInteractive(props) {
+    const {state, actionType} = props;
+    const button = createButton(props, {
+      onAction: payload => output.emit('onClick', payload)
+    });
+    button.setState(state);
+    if (['navigate', 'submit', 'reset'].includes(actionType)) {
+      button.element.addEventListener('click', event => {
+        event.preventDefault();
+        if (button.element.disabled || button.element.getAttribute('aria-disabled') === 'true') return;
+        output.emit('onClick', buttonClickPayload(props));
+      });
+    }
+    return button.element;
+  }
+
+  update();
+  return {
+    configuration,
+    update,
+    mount({controls, stage: host, events}) {
+      controls.replaceChildren(stateControls);
+      host.replaceChildren(stage);
+      events.replaceChildren(output.element);
+    },
+    renderInteractive,
+    onUpdate(callback) { syncCanvas = callback; }
+  };
+}
+
+function createPreview(component, onConfigurationChange) {
+  const name = component.metadata.name;
+  if (name === 'Button') return buttonPreview(component, onConfigurationChange);
+  const configuration = demoConfiguration(component);
+  const defaultComp = component.composition_schema?.default_composition || {};
+  const output = eventOutput();
+  const stage = el('div.stage');
+  let draft = {};
+
+  function renderSample(props, emit = () => {}, values = {}) {
+    if (name === 'DatePicker') return applyDemoAppearance(datePreview(props, emit), props);
+    if (name === 'Form' || name === 'ProForm') return applyDemoAppearance(formPreview(props, emit, values, name === 'Form'), props);
+    return renderDemo(name, props, emit, defaultComp);
+  }
+
+  function update(field) {
+    if (field === 'initialValues') draft = {};
+    stage.replaceChildren(renderSample(configuration, output.emit, draft) ||
+      el('p.catalog-copy', {}, component.assessment?.scenario || component.metadata.description));
+    onConfigurationChange(configuration);
+  }
+
+  update();
+  return {configuration, update, element: el('div', {}, [stage, output.element])};
+}
+  return { createPreview };
+})();
+const { modulesFor, renderDefinition, createButtonStyleCanvas, buildGeneratedPrompt } = (() => {
+const baseModules = [
+  ['overview', '概览'],
+  ['props', '属性与授权'],
+  ['ai_usage', 'AI 使用说明'],
+  ['events', '事件与回传']
+];
+const compositeModules = [...baseModules, ['composition', '组合']];
+const modulesFor = component => isComposite(component) ? compositeModules : baseModules;
+const propGroupLabels = {
+  basic: '基础属性', appearance: '外观属性', layout: '布局属性',
+  interaction: '交互属性', data: '数据属性', advanced: '高级属性'
+};
+
+const code = value => el('code', {}, value);
+const title = (label, meta) => el('h2.panel-title', {}, [label, meta ? el('small', {}, meta) : null]);
+const missing = (label = '—') => el('span.muted', {}, label);
+const json = value => el('pre', {}, JSON.stringify(value, null, 2));
+
+function inlineCode(text) {
+  return String(text).split(/`([^`]+)`/).map((part, index) => index % 2 ? code(part) : part);
+}
+
+function list(fields) {
+  return el('dl.catalog-info', {}, fields.flatMap(([label, value]) =>
+    [el('dt', {}, label), el('dd', {}, value ?? missing())]));
+}
+
+function section(label, ...content) {
+  return el('section.section', {}, [title(label), ...content]);
+}
+
+function disclosure(label, content) {
+  return el('details.section.builtin-disclosure', {}, [el('summary', {}, label), content]);
+}
+
+function column(key, label, render, w) {
+  return {key, label, render, w};
+}
+
+function propertyDefault(field) {
+  if (field.managed_by === 'theme') return missing(styleFallbackLabel(field));
+  if (!Object.hasOwn(field, 'default') || field.default === null) return missing('无');
+  const value = field.default;
+  return code(typeof value === 'string' && value !== '' ? value : JSON.stringify(value));
+}
+
+function createButtonStyleCanvas(preview, theme) {
+  const variants = Object.entries(buttonStyleLabels.variant);
+  const samples = [];
+  const row = (label, options) => el('tr', {role: 'row'}, [
+    el('th', {scope: 'row', role: 'rowheader'}, label),
+    ...options.map(props => {
+      const cell = el('td', {role: 'cell'});
+      samples.push({cell, props});
+      return cell;
+    }),
+    ...Array.from({length: variants.length - options.length}, () => el('td', {'aria-hidden': 'true'}))
+  ]);
+  const matrix = el('div.button-matrix-scroll', {}, el('table.button-matrix', {role: 'table', 'aria-label': '全部按钮样式'}, [
+    el('thead', {}, el('tr', {}, [
+      el('th', {scope: 'col'}, '样式'),
+      ...variants.map(([variant]) => el('th', {scope: 'col'}, variant))
+    ])),
+    el('tbody', {role: 'rowgroup'}, [
+      row('常规', variants.map(([variant, label]) => ({variant, label}))),
+      row('危险', variants.map(([variant]) => ({variant, danger: true, label: '删除'}))),
+      row('尺寸', [['small', '小'], ['medium', '中'], ['large', '大']].map(([size, label]) =>
+        ({size, label: label + ' ' + size}))),
+      row('形状', [['default', '默认'], ['round', '圆角'], ['circle', '+']].map(([shape, label]) => ({shape, label})))
+    ])
+  ]));
+  const hosts = {controls: el('div'), stage: el('div'), events: el('div.button-canvas-events')};
+  const contextTitle = el('p.button-context-title');
+  const context = el('div.button-canvas-context', {hidden: true}, [contextTitle, hosts.stage]);
+  const surface = el('div.button-canvas-surface', {}, [matrix, context]);
+
+  function segmented(label, options, initial, onSelect) {
+    const controls = el('div.seg.s', {role: 'group', 'aria-label': label});
+    for (const [value, text] of options) {
+      const button = el('button', {type: 'button', 'aria-pressed': String(value === initial)}, text);
+      button.classList.toggle('on', value === initial);
+      button.onclick = () => {
+        for (const control of controls.children) {
+          control.classList.toggle('on', control === button);
+          control.setAttribute('aria-pressed', String(control === button));
+        }
+        onSelect(value);
+      };
+      controls.append(button);
+    }
+    return controls;
+  }
+
+  const modes = segmented('展示方式', [['chat', '对话中'], ['all', '全部样式'], ['container', '放入容器']], 'all', mode => {
+    matrix.hidden = mode !== 'all';
+    context.hidden = mode === 'all';
+    context.dataset.mode = mode;
+    contextTitle.textContent = mode === 'chat' ? '设置已修改。确认保存吗？' : '设置';
+  });
+  const themes = segmented('预览主题', [['light', '浅色'], ['dark', '深色']], 'light', mode => {
+    surface.classList.toggle('button-canvas-dark', mode === 'dark');
+  });
+  const element = applyStyle(el('div.button-style-board', {}, [
+    el('div.button-canvas-toolbar', {}, [modes, el('div.button-canvas-tools', {}, [hosts.controls, themes])]),
+    surface,
+    el('div.button-canvas-footer', {}, [
+      el('p.button-canvas-hint', {}, ['最近事件', el('span', {}, '点击可用按钮，查看 onClick 载荷')]),
+      hosts.events
+    ])
+  ]), theme?.tokens);
+  preview.onUpdate(sync);
+  sync();
+  return {
+    element,
+    hosts,
+    // 「全部样式」固定列出各种样式，不随试用参数变化；改参数时切到「对话中」，才能看到效果。
+    showContext() {
+      if (!matrix.hidden) modes.firstElementChild.click();
+    }
+  };
+
+  function sync() {
+    for (const {cell, props} of samples) {
+      const button = preview.renderInteractive({
+        ...preview.configuration, variant: 'primary', size: 'medium', shape: 'default', danger: false,
+        block: false, icon: '', autoInsertSpace: false, ...props
+      });
+      if (props.shape === 'circle') button.setAttribute('aria-label', '圆形按钮');
+      if (props.danger) button.setAttribute('aria-label', buttonStyleLabels.variant[props.variant] + '：删除');
+      cell.replaceChildren(button);
+    }
+  }
+}
+
+function defined(value) {
+  if (Array.isArray(value)) return value.length > 0;
+  if (value && typeof value === 'object') return Object.keys(value).length > 0;
+  return value !== null && value !== undefined && value !== '';
+}
+
+function modelContent(value) {
+  if (!defined(value)) return el('p.catalog-copy', {}, missing('按组件配置自动生效'));
+  if (typeof value === 'string') return el('p.catalog-copy', {}, inlineCode(value));
+  if (Array.isArray(value) && value.every(item => typeof item === 'string')) {
+    return el('ul.catalog-bullets', {}, value.map(item => el('li', {}, inlineCode(item))));
+  }
+  return json(value);
+}
+
+const styleGuidanceTitle = 'AI 选用说明';
+
+const overviewExamples = {
+  Button: {
+    scenario: '适合让用户确认一项明确操作，例如确认后保存设置，或点击查看订单详情。',
+    pairing: '用于提交或重置表单时，将按钮放在表单的底部操作区。'
+  },
+  Form: {
+    scenario: '适合一次收集多项信息，例如预约时填写姓名和上门日期，再一起提交。',
+    pairing: '搭配输入框、日期选择器等控件收集字段，需要自定义操作时在底部放按钮。'
+  },
+  DatePicker: {
+    scenario: '适合让用户选定或更改日期，例如改约上门时间，或选择查询的起止日期。',
+    pairing: '日期需和姓名等字段一起提交时，将日期选择器放入表单。'
+  },
+  Table: {
+    scenario: '用户要比较或勾选多条订单时，选表格。',
+    pairing: '需要筛选订单时，在表格工具栏搭配搜索框或筛选控件。'
+  }
+};
+
+function componentOverviewFields(component) {
+  const {metadata, assessment, ai_metadata: ai} = component;
+  const example = overviewExamples[metadata.name];
+  const scenario = example?.scenario || ai.selection_rules?.description || ai.use_cases?.[0] || assessment?.scenario;
+  return [
+    ['组件用途', metadata.description],
+    ...(scenario && scenario !== metadata.description ? [['适用场景', scenario]] : []),
+    ...(example?.pairing ? [['搭配规则', example.pairing]] : [])
+  ];
+}
+
+function buildGeneratedPrompt(component, selectionSections, tool) {
+  const {name, component_id: id} = component.metadata;
+  const overview = componentOverviewFields(component).map(([label, value]) => '- ' + label + '：' + value);
+  const scope = component.ai_metadata.selection_rules?.scope;
+  const selection = modelSelectionSections(selectionSections).map(([label, rules]) => [
+    '### ' + label, ...rules.map(rule => '- ' + selectionRuleContent(rule).join(''))
+  ].join('\n'));
+  const guidance = [scope, ...selection].filter(Boolean);
+  const sections = [
+    '# ' + name + '（' + id + '）',
+    ['## 组件概述', ...overview].join('\n'),
+    guidance.length ? ['## ' + styleGuidanceTitle, ...guidance].join('\n\n') : null
+  ].filter(Boolean);
+  if (!tool) return sections.join('\n\n');
+
+  const {properties, required} = tool.function.parameters;
+  const parameters = Object.entries(properties).map(([key, schema]) => {
+    const values = schema.enum?.map(value => '`' + String(value) + '`').join(' | ');
+    return '- `' + key + '`（' + (required.includes(key) ? '必填' : '可选') + '）' + [
+      schema.description?.replaceAll('\n', ' '),
+      values ? '可选值 ' + values : null,
+      Object.hasOwn(schema, 'default') ? '默认值 `' + JSON.stringify(schema.default) + '`' : null
+    ].filter(Boolean).join(' ');
+  });
+  return [
+    ...sections,
+    ['## 调用参数', '使用 `' + tool.function.name + '`，仅传下列字段。省略可选样式时使用组件默认值。', ...parameters].join('\n')
+  ].join('\n\n');
+}
+
+// ---- 概览 ----
+
+function componentChips(names, byId) {
+  return el('div.component-chips', {}, [...new Set(names)].map(name => {
+    const target = byId.get(name);
+    if (!target) return el('span.tag', {}, name);
+    const {component_id: id, display_name: label, name: key} = target.metadata;
+    return el('a.tag', {href: hrefFor(id)}, [label, label === key ? null : code(key)]);
+  }));
+}
+
+function slotCapacity(slot) {
+  if (slot.cardinality !== 'multiple') return '1 个';
+  const {min_children: min, max_children: max} = slot;
+  if (max != null) return (min ?? 0) + '–' + max + ' 个';
+  return min ? '至少 ' + min + ' 个' : '多个';
+}
+
+function slotTable(schema, byId) {
+  if (!schema.slots?.length) return null;
+  const grid = readableTable([
+    column('slot_id', '插槽标识', slot => code(slot.slot_id), '14%'),
+    column('name', '名称', slot => slot.name, '15%'),
+    column('required', '必填', slot => slot.required ? '是' : '否', '7%'),
+    column('cardinality', '容量', slotCapacity, '11%'),
+    column('allowed_components', '可放的子组件', slot => slot.allowed_components?.length
+      ? componentChips(slot.allowed_components, byId) : missing('不限'), '31%'),
+    column('description', '说明', slot => slot.description || missing(), '22%')
+  ], schema.slots, '插槽定义');
+  grid.classList.add('slot-table');
+  return grid;
+}
+
+function compositionRows(schema) {
+  if (schema.mode === 'free') {
+    const rules = schema.children || {};
+    const min = rules.min_children ?? 1;
+    return [
+      ['组合方式', [code('free'), ' · 子组件按顺序自由排列']],
+      ['子组件数量', rules.max_children == null ? '至少 ' + min + ' 个，不设上限' : min + '–' + rules.max_children + ' 个'],
+      ['重复放同一种组件', rules.allow_duplicates === false ? '不允许' : '允许']
+    ];
+  }
+  if (schema.mode === 'slots') {
+    return [
+      ['组合方式', [code('slots'), ' · 子组件放进指定插槽']],
+      ['插槽数量', (schema.slots || []).length + ' 个']
+    ];
+  }
+  return [];
+}
+
+function overviewTab(component, {selectionSections, byId, parents}) {
+  const info = component.metadata;
+  const schema = component.composition_schema;
+  const rules = component.runtime_schema.render_rules;
+  const composite = isComposite(component);
+  const selection = aiSelection(component);
+  const componentLink = ({id, name, selectable}) => el('span', {}, [
+    el('a', {href: hrefFor(id)}, name), selectable ? null : '（仅作子组件）'
+  ]);
+  const selectionFields = selectionSections.map(([label, items]) =>
+    [label, el('ul.catalog-bullets', {}, items.map(rule => el('li', {}, selectionRuleContent(rule, componentLink))))]);
+  const fields = componentOverviewFields(component).map(([label, value]) => [label, modelContent(value)]);
+  const index = fields.findIndex(([label]) => label === '适用场景');
+  fields.splice(index === -1 ? fields.length : index + 1, 0, ...selectionFields);
+
+  const children = composite ? info.atomic_components || [] : childComponents(schema);
+  const slots = composite ? null : slotTable(schema, byId);
+  return el('div.component-overview', {}, [
+    el('section', {}, list(fields)),
+    el('section.section', {}, [
+      title('组合关系'),
+      list([
+        ['可放入的组件', parents.length
+          ? componentChips(parents.map(parent => parent.metadata.name), byId)
+          : missing(selection.selectable ? '直接出现在回答中' : '暂无')],
+        ...(schema.recommended_parents?.length ? [[
+          '常用位置', schema.recommended_parents.flatMap((parent, position) => [position ? '、' : null, code(parent)])
+        ]] : []),
+        ['可包含的子组件', children.length ? componentChips(children, byId)
+          : missing(schema.mode === 'none' ? '不含子组件' : '不限')],
+        ...(composite ? [] : compositionRows(schema)),
+        ...(defined(schema.usage) ? [['组合用法', modelContent(schema.usage)]] : [])
+      ]),
+      slots ? el('div.overview-slots', {}, [el('h3.panel-title', {}, '插槽定义'), slots]) : null,
+      !composite && defined(schema.default_composition)
+        ? el('details.builtin-disclosure.overview-default', {}, [el('summary', {}, '默认结构'), json(schema.default_composition)]) : null
+    ]),
+    section('渲染规则', list([
+      ['渲染位置与行为', [rules.placement ? code(rules.placement) : null, rules.placement ? ' · ' : null, rules.description]],
+      ...(rules.pending ? [['执行中防重复点击', rules.pending]] : []),
+      ...(rules.fallbacks?.length ? [['异常降级', modelContent(rules.fallbacks)]] : [])
+    ])),
+    section('基本信息', list([
+      ['组件名称', info.display_name === info.name ? info.display_name : [info.display_name, ' ', code(info.name)]],
+      ['组件 ID', code(info.component_id)],
+      ['版本', info.version],
+      ['形态', el('span.tag' + (composite ? '.blue' : ''), {}, composite ? '内置组合组件' : '基础组件')],
+      ['目录分组', groupLabel(info.sub_category)],
+      ['状态', info.status],
+      ['AI 可选用', selection.selectable ? '是' : '否 · ' + selection.reason],
+      ['AI 使用方式', el('span.tag.blue', {}, aiUsage(component))]
+    ])),
+    info.component_id === buttonId ? el('section.section', {'aria-labelledby': 'runtime-monitor-title'}, [
+      el('div.contract-heading', {}, [
+        el('h2.panel-title', {id: 'runtime-monitor-title'}, '运行监测'),
+        el('a.btn.s', {href: hrefFor(info.component_id) + '/monitor'}, '查看运行数据')
+      ]),
+      el('p.catalog-copy', {}, '可查看渲染成功、曝光、点击和动作结果。')
+    ]) : null
+  ]);
+}
+
+// ---- 属性与授权 ----
+
+function inputFields(component) {
+  const runtimeInputs = new Map(component.runtime_schema.inputs.map(field => [field.name, field]));
+  return Object.values(componentProperties(component)).map(field => ({
+    ...field,
+    input_id: runtimeInputs.get(field.name)?.input_id ?? field.prop_id,
+    sample: runtimeInputs.get(field.name)?.sample,
+    schema: field.type,
+    runtime_input: runtimeInputs.has(field.name)
+  }));
+}
+
+function inputSchema(component, fields, catalogTypes) {
+  const referencedTypes = new Set(fields.flatMap(field => field.schema.match(/\w+/g) || []));
+  for (const name of referencedTypes) {
+    for (const reference of catalogTypes[name]?.match(/\w+/g) || []) {
+      if (Object.hasOwn(catalogTypes, reference)) referencedTypes.add(reference);
+    }
+  }
+  return {
+    componentId: component.metadata.component_id,
+    params_schema: fields.map(field => ({
+      input_id: field.input_id,
+      name: field.name,
+      description: field.description,
+      schema: field.schema,
+      required: field.required,
+      constraints: field.constraints,
+      sample: field.sample ?? null,
+      ...(Object.hasOwn(field, 'default') && {default: field.default}),
+      ...(field.enum?.length && {enum: field.enum}),
+      ...(field.validation && {validation: field.validation}),
+      ...(field.visible_when && {visible_when: field.visible_when}),
+      ...(field.ai_access && {ai_access: field.ai_access})
+    })),
+    types: Object.fromEntries(Object.entries(catalogTypes).filter(([name]) => referencedTypes.has(name)))
+  };
+}
+
+// 最小调用示例只取核心输入：非样式分组里运行时接收或交给 AI 的字段。
+function callExample(component) {
+  const fields = inputFields(component)
+    .filter(field => !styleGroups.includes(field.group) && (field.runtime_input || aiCanSet(field)));
+  if (!fields.length) return null;
+  const sample = demoConfiguration(component);
+  const sampleFields = fields.filter(field => isFieldVisible(field, sample)
+    && (field.required || field.visible_when || field.name === 'actionType')
+    && Object.hasOwn(sample, field.name)
+    && (field.required || sample[field.name] !== ''));
+  return {
+    componentId: component.metadata.component_id,
+    props: Object.fromEntries(sampleFields.map(field => [field.name, sample[field.name]]))
+  };
+}
+
+const propertyColumns = [
+  column('name', '字段', field => [code(field.name), el('div.setting-hint', {}, field.label)], '19%'),
+  column('description', '说明', field => el('div', {}, [
+    field.description || missing(),
+    field.visible_when ? el('div.setting-hint', {}, ['生效条件 ', code(field.visible_when)]) : null
+  ]), '22%'),
+  column('type', '类型', field => code(field.type), '11%'),
+  column('required', '必填', field => field.required && !field.visible_when ? '是' : '否', '6%'),
+  column('default', '默认值', propertyDefault, '10%'),
+  column('tier', '档位', field => tierTag(tierKey(field)), '10%'),
+  column('range', '取值范围', permissionScope, '22%')
+];
+
+function propertiesTab(component, catalogTypes) {
+  const groups = Object.entries(component.props_schema)
+    .map(([group, fields]) => [group, Object.values(fields)])
+    .filter(([, fields]) => fields.length);
+  const all = groups.flatMap(([, fields]) => fields);
+  const schema = inputSchema(component, inputFields(component), catalogTypes);
+  return el('div.prop-tables', {}, [
+    el('div.contract-heading', {}, [
+      el('div.tier-summary', {}, [
+        el('span', {}, '共 ' + all.length + ' 个属性'),
+        ...tierOrder.map(key => [key, all.filter(field => tierKey(field) === key).length])
+          .filter(([, total]) => total)
+          .map(([key, total]) => el('span.tier-count', {}, [tierTag(key), total + ' 个']))
+      ]),
+      el('button.btn.s', {
+        type: 'button', onclick: () => copyText(JSON.stringify(schema, null, 2))
+      }, '复制属性定义')
+    ]),
+    ...groups.map(([group, fields]) => {
+      const label = propGroupLabels[group] || group;
+      const own = fields.filter(field => field.managed_by !== 'theme');
+      const themed = fields.filter(field => field.managed_by === 'theme');
+      return el('section.section.prop-group', {}, [
+        el('h3.panel-title', {}, [label, el('small', {}, fields.length + ' 项')]),
+        own.length ? readableTable(propertyColumns, own, label) : null,
+        themed.length ? el('details.theme-fold', {}, [
+          el('summary', {}, (own.length ? '其余 ' : '') + themed.length + ' 项跟随风格主题'),
+          readableTable(propertyColumns, themed, label + '（跟随风格主题）')
+        ]) : null
+      ]);
+    })
+  ]);
+}
+
+// ---- AI 使用说明 ----
+
+function callLimits(component) {
+  const fields = Object.values(componentProperties(component));
+  const open = fields.filter(aiCanSet);
+  const rules = component.ai_metadata.selection_rules || {};
+  const sentence = text => text.replace(/[。；;]?$/, '。');
+  const restricted = open.filter(field =>
+    field.ai_access.access === 'Restricted' && !field.enum?.length && field.ai_access.constraints);
+  const runtime = fields.filter(field => field.ai_access?.access === 'Runtime Only');
+  return [
+    rules.scope && rules.scope !== rules.description ? sentence(rules.scope) : null,
+    '只填写档位为「AI 自由」「限范围」的 ' + open.length + ' 个字段。',
+    ...restricted.map(field => '`' + field.name + '`：' + sentence(field.ai_access.constraints)),
+    runtime.length ? runtime.map(field => '`' + field.name + '`').join('、') + ' 由运行时决定。' : null
+  ].filter(Boolean);
+}
+
+function aiUsageTab(component, {selectionSections, tool}) {
+  const ai = component.ai_metadata;
+  const selection = aiSelection(component);
+  const when = [...new Set([...(ai.use_cases || []), ai.selection_rules?.description].filter(Boolean))];
+  const prompt = buildGeneratedPrompt(component, selectionSections, tool);
+  const example = callExample(component);
+  return el('div.ai-usage-tab', {}, [
+    selection.selectable ? null : el('p.sub-only-note', {}, [
+      el('span.tag.setting-tag.tag-deny', {}, '仅作子组件'),
+      '不进入 AI 候选：' + selection.reason + '。以下说明只在它作为子组件出现时生效。'
+    ]),
+    list([
+      ['何时使用', modelContent(when.length === 1 ? when[0] : when)],
+      ['调用限制', modelContent(callLimits(component))]
+    ]),
+    el('section.section', {}, el('div.agent-prompt-card', {}, [
+      el('div.contract-heading.agent-prompt-toolbar', {}, [
+        el('h2.panel-title', {}, ['模型 Prompt', el('small', {}, '平台维护 · 只读')]),
+        el('button.btn.s', {type: 'button', onclick: () => copyText(prompt)}, '复制 Prompt')
+      ]),
+      el('pre.agent-prompt', {tabindex: 0, 'aria-label': '模型 Prompt'}, code(prompt))
+    ])),
+    example ? section('最小调用示例', json(example)) : null
+  ]);
+}
+
+// ---- 事件与回传 ----
+
+function payloadFields(schema, modeLabels) {
+  const fields = (properties, required = Object.keys(properties)) => Object.entries(properties).flatMap(([name, type], index) => [
+    index ? '、' : null, code(name), '（' + type + (required.includes(name) ? '' : '，可选') + '）'
+  ]);
+  if (!schema) return missing('未定义');
+  if (schema.oneOf) return el('ul.catalog-bullets', {}, schema.oneOf.map((option, index) => {
+    const mode = schema.modes?.[index];
+    const label = modeLabels?.[mode];
+    return el('li', {}, [
+      mode ? el('div.setting-hint', {}, [label ? label + ' ' : null, code(mode)]) : null,
+      ...fields(option)
+    ]);
+  }));
+  const properties = schema.properties ?? Object.fromEntries((schema.keys ?? []).map(name => [name, '类型未定义']));
+  if (!Object.keys(properties).length) return '无载荷字段';
+  return el('span', {}, fields(properties, schema.required));
+}
+
+function eventTable({events: records = [], description, notes}, modeLabels) {
+  if (!records.length) return el('p.catalog-copy', {}, description || '无独立输出事件。');
+
+  const wide = records.some(event => event.propagation);
+  return el('div', {}, [
+    readableTable([
+      column('name', '事件名', event => code(event.name), wide ? '14%' : '20%'),
+      column('trigger', '触发条件', event => event.trigger || missing('未注明'), wide ? '22%' : '36%'),
+      column('payload', '载荷', event => payloadFields(event.payload_schema, modeLabels), wide ? '30%' : '44%'),
+      ...(wide ? [column('propagation', '事件上抛', event => event.propagation || missing('未声明'), '34%')] : [])
+    ], records, '事件'),
+    notes ? el('p.catalog-copy', {}, inlineCode(notes)) : null
+  ]);
+}
+
+function returnRows(records, modeLabels) {
+  return records.flatMap(event => {
+    const schema = event.payload_schema;
+    if (!schema) return [];
+    const variants = schema.oneOf
+      ? schema.oneOf.map((properties, index) => ({properties, mode: schema.modes?.[index]}))
+      : [{
+        properties: schema.properties ?? Object.fromEntries((schema.keys ?? []).map(name => [name, '类型未定义'])),
+        required: schema.required
+      }];
+    return variants.flatMap(({properties, required = Object.keys(properties), mode}) =>
+      Object.entries(properties).map(([name, type]) => ({
+        name, type, required: required.includes(name), event: event.name, mode, modeLabel: modeLabels?.[mode]
+      })));
+  });
+}
+
+function returnAccess({events: records = [], permissions = {}}) {
+  const groups = new Map();
+  for (const event of records) {
+    const permission = permissions[event.event_id] ?? permissions[event.name] ?? event.ai_access ?? permissions.default;
+    const key = JSON.stringify(permission ?? null);
+    if (!groups.has(key)) groups.set(key, {permission, events: []});
+    groups.get(key).events.push(event.name);
+  }
+  return [...groups.values()].map(({permission, events}) => [
+    groups.size === 1 ? '全部事件' : events.flatMap((name, index) => [index ? '、' : null, code(name)]),
+    el('div.prop-permission', {}, [
+      tierTag(permission?.access),
+      permission?.constraints ? el('span', {}, permission.constraints) : null
+    ])
+  ]);
+}
+
+function buttonEventExamples() {
+  const samples = [
+    {actionType: 'action', actionId: buttonDemoAction.actionId},
+    {actionType: 'navigate', href: '/settings', target: '_self'},
+    {actionType: 'submit'},
+    {actionType: 'reset'}
+  ];
+  return el('section.section.event-examples', {}, [
+    el('h4.panel-title', {}, '回传载荷示例'),
+    ...samples.map(sample => el('details.builtin-disclosure', {
+      name: 'button-event-example', open: sample.actionType === 'action'
+    }, [
+      el('summary', {}, [code(sample.actionType), ' · ', buttonEventModes[sample.actionType] ??
+        (sample.actionType === 'submit' ? '提交表单' : '重置表单')]),
+      el('pre', {tabindex: 0, 'aria-label': sample.actionType + ' 回传载荷'}, [
+        el('span.key', {}, 'onClick\n'), JSON.stringify(buttonClickPayload(sample), null, 2)
+      ])
+    ]))
+  ]);
+}
+
+function eventsTab(component, preview) {
+  const eventSchema = component.event_schema;
+  const records = eventSchema.events || [];
+  const isButton = component.metadata.component_id === buttonId;
+  const modeLabels = isButton ? buttonEventModes : undefined;
+  const form = ['Form', 'ProForm'].includes(component.metadata.name);
+  const rows = returnRows(records, modeLabels);
+  let formFields = null;
+  if (form) {
+    const {fields, sections} = preview.configuration;
+    const items = fields ?? sections?.flatMap(group => group.fields || []) ?? [];
+    formFields = items.length ? table([
+      column('key', '字段', field => code(field.key)),
+      column('label', '取值来源', field => field.label || field.key),
+      column('type', '类型', field => code(field.type === 'date' || field.controlRef?.componentId === 'DatePicker' ? '日期字符串' : 'string')),
+      column('required', '必填', field => field.required ? '是' : '否'),
+      column('ai_access', '提供给 AI', field => tierTag((field.ai_access ?? eventSchema.permissions?.submit)?.access))
+    ], items, {dense: true, flush: true, caption: '预览表单的回传字段'}) : el('p.catalog-copy', {}, '预览表单没有表单项。');
+  }
+
+  return el('div.contract-output', {}, [
+    el('section.contract-events', {'aria-labelledby': 'event-contract-title'}, [
+      el('div.contract-heading', {}, [
+        el('h2.panel-title', {id: 'event-contract-title'}, '事件'),
+        records.length ? el('button.btn.s', {
+          type: 'button',
+          onclick: () => copyText(JSON.stringify(eventSchema, null, 2))
+        }, '复制事件定义') : null
+      ]),
+      eventTable(eventSchema, modeLabels)
+    ]),
+    el('section.section', {'aria-labelledby': 'data-return-title'}, [
+      el('h2.panel-title', {id: 'data-return-title'}, '回传字段'),
+      rows.length ? readableTable([
+        column('name', '字段', row => code(row.name), '24%'),
+        column('type', '类型', row => code(row.type), '34%'),
+        column('required', '必填', row => row.required ? '是' : '否', '10%'),
+        column('event', '来源事件', row => [
+          code(row.event),
+          row.mode ? el('span.setting-hint', {}, [' ', row.modeLabel || row.mode]) : null
+        ], '32%')
+      ], rows, '回传字段') : el('p.catalog-copy', {}, '无回传字段。'),
+      rows.length ? el('div.return-access', {}, [
+        el('h3.panel-title', {}, '提供给 AI'),
+        list(returnAccess(eventSchema))
+      ]) : null,
+      isButton ? buttonEventExamples() : null,
+      form ? disclosure('预览表单的回传字段', el('div', {}, [
+        el('p.catalog-copy', {}, ['随表单项配置变化，通过 ', code('submit'), ' 的 ', code('values'), ' 回传。']),
+        formFields
+      ])) : null
+    ])
+  ]);
+}
+
+// ---- 组合（仅内置组合组件） ----
+
+function compositionTab(component, byId) {
+  const schema = component.composition_schema;
+  const parts = component.metadata.atomic_components || [];
+  return el('div.composition-tab', {}, [
+    list([
+      ...compositionRows(schema),
+      ...(parts.length ? [['包含的基础组件', componentChips(parts, byId)]] : []),
+      ...(defined(schema.usage) ? [['组合用法', modelContent(schema.usage)]] : [])
+    ]),
+    section('插槽定义', slotTable(schema, byId) || el('p.catalog-copy', {}, '没有插槽。')),
+    defined(schema.default_composition) ? section('默认结构', json(schema.default_composition)) : null
+  ]);
+}
+
+function renderDefinition(component, active, context) {
+  const renderers = {
+    overview: () => overviewTab(component, context),
+    props: () => propertiesTab(component, context.catalogTypes),
+    ai_usage: () => aiUsageTab(component, context),
+    events: () => eventsTab(component, context.preview),
+    composition: () => compositionTab(component, context.byId)
+  };
+  return renderers[active]();
+}
+  return { modulesFor, renderDefinition, createButtonStyleCanvas, buildGeneratedPrompt };
+})();
+
+function catalogFieldSchema(type, catalogTypes) {
+  if (type.endsWith('[]')) return {type: 'array', items: catalogFieldSchema(type.slice(0, -2), catalogTypes)};
+  const text = {type: 'string'};
+  const number = {type: 'number'};
+  const range = item => ({type: 'array', items: item, minItems: 2, maxItems: 2});
+  const date = {...text, format: 'date'};
+  const time = {...text, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$'};
+  const shapes = {
+    string: text, enum: text, Color: text, Url: text, Key: text, YearMonth: text,
+    boolean: {type: 'boolean'}, number, int: {type: 'integer'}, date,
+    DateValue: {anyOf: [date, range(date), {type: 'null'}]},
+    TimeValue: {anyOf: [time, range(time), {type: 'null'}]},
+    KeyOrKeys: {anyOf: [text, {type: 'array', items: text}]},
+    NumberOrRange: {anyOf: [number, range(number)]}
+  };
+  return {
+    ...(shapes[type] || {type: 'object'}),
+    ...(catalogTypes[type] && {description: catalogTypes[type]})
+  };
+}
+
+function tabsToolParameters(slots) {
+  const reference = slot => ({
+    type: 'object',
+    properties: {
+      componentId: {type: 'string', enum: slot.allowed_components},
+      props: {type: 'object', description: '子控件属性。数据绑定使用 { "binding": "数据路径" }。'}
+    },
+    required: ['componentId'],
+    additionalProperties: false
+  });
+  const panels = slots.find(slot => slot.slot_id === 'tabPanel');
+  const extra = slots.find(slot => slot.slot_id === 'tabBarExtra');
+  return {
+    type: 'object',
+    properties: {
+      tabs: {
+        type: 'array',
+        description: '按表单顺序排列的页签。页签标识必须唯一。',
+        minItems: 1,
+        items: {
+          type: 'object',
+          properties: {key: {type: 'string', minLength: 1}, label: {type: 'string', minLength: 1, maxLength: 24}},
+          required: ['key', 'label'],
+          additionalProperties: false
+        }
+      },
+      activeKey: {type: 'string', description: '默认页签标识，必须与 tabs 中的一项对应。'},
+      composition: {
+        type: 'object',
+        properties: {
+          tabPanel: {
+            type: 'object',
+            description: '按 tabs 的页签标识配置内容，每个页签对应一个根控件。',
+            minProperties: 1,
+            additionalProperties: reference(panels)
+          },
+          tabBarExtra: reference(extra)
+        },
+        required: ['tabPanel'],
+        additionalProperties: false
+      }
+    },
+    required: ['tabs', 'activeKey', 'composition'],
+    additionalProperties: false
+  };
+}
+
+// 数值范围写成 minimum / maximum，不只留在说明文字里。
+function numericLimits(field) {
+  if (!['int', 'number'].includes(field.type) || !field.constraints) return null;
+  const range = field.constraints.match(/^(-?\d+(?:\.\d+)?)\s*–\s*(-?\d+(?:\.\d+)?)$/);
+  if (range) return {minimum: Number(range[1]), maximum: Number(range[2])};
+  const lower = field.constraints.match(/^(>=?)\s*(-?\d+(?:\.\d+)?)$/);
+  if (!lower) return null;
+  return lower[1] === '>' ? {exclusiveMinimum: Number(lower[2])} : {minimum: Number(lower[2])};
+}
+
+function componentToolSchema(component, catalogTypes, selectionSections) {
+  const {metadata, ai_metadata: ai} = component;
+  const summary = modelSelectionSections(selectionSections).flatMap(([, rules]) => rules)
+    .filter(rule => rule.tool_summary)
+    .map(rule => selectionRuleContent(rule).join(''));
+  const scope = ai.selection_rules?.scope;
+  const guidance = [scope, ...summary].filter(Boolean).join('；');
+  const description = guidance ? metadata.description.replace(/。?$/, '。') + guidance + '。' : metadata.description;
+  const entries = [];
+  const required = [];
+  for (const field of Object.values(componentProperties(component)).filter(aiCanSet)) {
+    const shape = catalogFieldSchema(field.type, catalogTypes);
+    const values = propertyOptions(field);
+    const description = [...new Set([
+      field.description, shape.description, ...propertyLimits(field),
+      field.visible_when ? '生效条件：' + field.visible_when : null
+    ].filter(Boolean))].join('\n');
+    entries.push([field.name, {
+      ...shape,
+      ...numericLimits(field),
+      ...field.validation,
+      ...(description && {description}),
+      ...(values.length && {enum: values}),
+      ...(Object.hasOwn(field, 'default') && {default: field.default})
+    }]);
+    if (field.required && !field.visible_when) required.push(field.name);
+  }
+  const properties = Object.fromEntries(entries);
+  if (metadata.component_id === 'basic.tabs') {
+    const tabs = tabsToolParameters(component.composition_schema.slots);
+    for (const [name, schema] of Object.entries(tabs.properties)) {
+      properties[name] = {...properties[name], ...schema, description: properties[name]?.description || schema.description};
+    }
+    required.push(...tabs.required.filter(name => !required.includes(name)));
+  }
+  return {
+    type: 'function',
+    function: {
+      name: 'render_' + metadata.component_id.replace(/[^a-zA-Z0-9_-]/g, '_'),
+      description,
+      parameters: {type: 'object', properties, required, additionalProperties: false}
+    }
+  };
+}
+
+function modelToolCallExample(component, tool) {
+  const sample = demoConfiguration(component);
+  const fields = componentProperties(component);
+  const {name, parameters} = tool.function;
+  const args = {};
+  for (const key of Object.keys(parameters.properties)) {
+    if (key === 'composition') {
+      args[key] = component.composition_schema.default_composition;
+      continue;
+    }
+    const field = fields[key];
+    if (isFieldVisible(field, sample) && Object.hasOwn(sample, key) &&
+        (parameters.required.includes(key) || (!isUnset(sample[key]) &&
+          (field.visible_when || key === 'actionType' || !Object.is(sample[key], field.default))))) {
+      args[key] = sample[key];
+    }
+  }
+  return {id: 'call_example', type: tool.type, function: {name, arguments: JSON.stringify(args)}};
+}
+
+function previewCallPanel(component) {
+  const output = el('pre', {tabindex: 0, 'aria-label': '调用 JSON'});
+  const element = el('section.section.preview-call', {'aria-label': '预览调用 JSON'}, [
+    el('details.builtin-disclosure', {}, [el('summary', {}, '调用 JSON'), output]),
+    el('button.btn.s', {
+      type: 'button', 'aria-label': '复制调用 JSON', onclick: () => copyText(output.textContent)
+    }, '复制')
+  ]);
+  const fields = componentProperties(component);
+  const composition = component.composition_schema?.default_composition;
+  return {
+    element,
+    update(configuration) {
+      const props = Object.fromEntries(Object.entries(configuration).filter(([key, value]) =>
+        Object.hasOwn(fields, key) && isFieldVisible(fields[key], configuration) && !isUnset(value)));
+      output.textContent = JSON.stringify({
+        componentId: component.metadata.component_id,
+        props,
+        ...(composition && Object.keys(composition).length ? {composition} : {})
+      }, null, 2);
+    }
+  };
+}
+
+function renderComponentTabs(host, pane, options, active, select, focus) {
+  const bar = tabs(options, active, select);
+  bar.setAttribute('aria-label', host.getAttribute('aria-label'));
+  bar.querySelectorAll('[role="tab"]').forEach((button, index) => {
+    const key = options[index][0];
+    button.id = pane.id + '-tab-' + key;
+    button.tabIndex = key === active ? 0 : -1;
+    button.setAttribute('aria-controls', pane.id);
+    button.addEventListener('keydown', event => {
+      const targets = {
+        ArrowLeft: (index + options.length - 1) % options.length,
+        ArrowRight: (index + 1) % options.length,
+        Home: 0,
+        End: options.length - 1
+      };
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      select(options[targets[event.key]][0]);
+    });
+  });
+  host.replaceChildren(bar);
+  pane.setAttribute('aria-labelledby', pane.id + '-tab-' + active);
+  if (focus) bar.querySelector('[aria-selected="true"]')?.focus();
+}
+
+document.querySelector('style[data-page="builtin"]') || document.head.append(el('style', {'data-page': 'builtin', html: `
+.shell:has(> .view > .builtin-page) { min-width:0 }
+.shell:has(> .view > .builtin-page) > .tree { display:none }
+.page.builtin-page { padding:0; overflow:hidden; display:flex; min-height:0 }
+.builtin-page .directory { width:248px; flex:none; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; overflow:hidden; padding:16px 10px 0 }
+.builtin-page .directory-head { padding:0 8px 12px; flex:none; border-bottom:1px solid var(--line) }
+.builtin-page .directory-filter { margin-top:8px }
+.builtin-page .directory-filter-label { display:block; margin:0 0 3px 2px; color:var(--t3); font-size:var(--fs-12) }
+.builtin-page .directory-kind-filter { display:flex; flex-wrap:wrap; gap:2px; padding:2px; border-radius:var(--rc); background:var(--soft); border:1px solid var(--line) }
+.builtin-page .directory-kind-filter button { flex:1 1 auto; border:0; background:transparent; border-radius:calc(var(--rc) - 2px); padding:4px 5px; font:inherit; font-size:11.5px; color:var(--t2); cursor:pointer; white-space:nowrap }
+.builtin-page .directory-kind-filter button.on { background:var(--panel); color:var(--blue-a); font-weight:600; box-shadow:0 1px 2px rgba(15,23,42,.08) }
+.builtin-page .directory-kind-filter button:disabled { color:var(--t4); cursor:default }
+.builtin-page .comp-badge { flex:none; display:inline-flex; align-items:center; padding:0 5px; height:17px; border-radius:999px; background:var(--blue-w); color:var(--blue-a); font-size:10.5px; font-weight:600; font-style:normal }
+.builtin-page .sub-badge { background:var(--sunken); color:var(--t2); font-weight:500 }
+.builtin-page .component-row[aria-current=page] .sub-badge { background:var(--panel) }
+.builtin-page .detail-head-top { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px }
+.builtin-page .detail-actions { display:flex; flex-wrap:wrap; gap:8px }
+.builtin-page .directory-back { margin-bottom:8px }
+.builtin-page .directory-title strong { font-size:var(--fs-15) }
+.builtin-page .directory-title,.builtin-page .panel-title { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 8px }
+.builtin-page .directory-title { margin-bottom:10px }
+.builtin-page .directory-title #count { margin-left:auto }
+.builtin-page #directory-toggle { display:none }
+.builtin-page .directory-title small,.builtin-page .panel-title small,.builtin-page .id { color:var(--t3); font-size:var(--fs-12) }
+.builtin-page .search { position:relative }
+.builtin-page .search .i { position:absolute; top:8px; left:9px; color:var(--t3); pointer-events:none }
+.builtin-page .search .in { width:100%; padding-left:30px; font-size:var(--fs-13) }
+.builtin-page #groups { padding:10px 0 16px; flex:1; min-height:0; overflow:auto }
+.builtin-page .group-name,.builtin-page .component-row { font:inherit; width:100%; border:0; background:none; text-align:left; color:var(--t2); cursor:pointer; border-radius:var(--rc) }
+.builtin-page .group-name { display:flex; align-items:center; gap:7px; height:34px; padding:0 8px; font-size:var(--fs-13); font-weight:550 }
+.builtin-page .group-name .i { color:var(--t3); width:13px; height:13px }
+.builtin-page .group-name small { margin-left:auto; color:var(--t3); font-size:var(--fs-12); font-weight:400 }
+.builtin-page .items { padding:1px 0 6px 14px }
+.builtin-page .component-row { display:flex; align-items:center; gap:6px; padding:3px 8px; min-height:30px; font-size:var(--fs-13); text-decoration:none }
+.builtin-page .component-row .component-name,.builtin-page .component-row code { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.builtin-page .component-row .component-name { flex:0 1 auto }
+.builtin-page .component-row code { flex:1 1 0; text-align:right; font-size:11px; color:var(--t3) }
+.builtin-page .directory-empty { margin:12px 8px; color:var(--t3); font-size:var(--fs-13); display:flex; flex-direction:column; align-items:flex-start; gap:8px }
+.builtin-page .component-row code,.builtin-page .id,.builtin-page pre { font-family:var(--mono) }
+.builtin-page .group-name:hover,.builtin-page .component-row:hover { background:var(--hover) }
+.builtin-page .component-row[aria-current=page] { background:var(--blue-w); color:var(--blue-a); font-weight:600 }
+.builtin-page .component-row[aria-current=page] code { color:var(--blue-a); font-weight:400 }
+.page.builtin-page > .builtin-work { flex:1; min-width:0; max-width:none; margin:0 }
+.builtin-page .builtin-work { overflow-y:auto; padding:var(--s6) var(--page-px) var(--s12) }
+.builtin-page .builtin-work-in { container:builtin-work / inline-size }
+.builtin-page .detail { min-width:0 }
+.builtin-page .detail-header { margin:0 0 16px }
+.builtin-page .detail-title { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin:0; font-size:var(--fs-24); font-weight:600 }
+.builtin-page .detail-title .tag { background:var(--blue-w); color:var(--blue-a) }
+.builtin-page .detail-description { color:var(--t3); margin:4px 0 0; font-size:var(--fs-13) }
+.builtin-page .component-tabs .tabs { margin:0 0 16px; flex-wrap:wrap; gap:0 12px }
+.builtin-page .component-tabs .tabs button { flex:none; white-space:nowrap }
+.builtin-page .canvas-tabs .tabs { gap:0 4px }
+.builtin-page .canvas-tabs .tabs button { font-size:var(--fs-12); padding-inline:0 }
+.builtin-page .canvas-reference .button-panel-head { justify-content:flex-end; margin-bottom:8px }
+.builtin-page .canvas-reference pre { max-height:52vh; overflow:auto }
+.builtin-page .canvas-reference .contract-heading { margin-bottom:8px }
+.builtin-page .preview-call { position:relative }
+.builtin-page .preview-call summary { min-height:30px; line-height:30px; padding-inline-end:60px; font-weight:600 }
+.builtin-page .preview-call > .btn { position:absolute; inset-block-start:14px; inset-inline-end:0 }
+.builtin-page .preview-call pre { max-height:36vh; overflow:auto }
+.builtin-page .event-examples details + details { margin-top:8px }
+.builtin-page .panels { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start }
+.builtin-page .style-canvas { inline-size:100%; min-width:0; container:builtin-preview / inline-size }
+@container builtin-work (min-width:700px) {
+  .builtin-page .panels { grid-template-columns:clamp(248px,30%,500px) minmax(0,1fr) }
+  .builtin-page .style-canvas { position:sticky; top:12px; max-height:calc(100dvh - 80px); overflow:auto }
+}
+.builtin-page .panels > .card { padding:16px; min-width:0 }
+.builtin-page .definition-card { container:builtin-definition / inline-size }
+.builtin-page .definition-card .contract-cards > .card { padding:0; border:0; box-shadow:none; background:transparent }
+.builtin-page .panel-title { margin:0 0 12px; font-size:var(--fs-14); font-weight:600 }
+.builtin-page .panel-title small { font-weight:400 }
+.builtin-page .tw { box-shadow:none; overflow-x:auto }
+.builtin-page .t th,.builtin-page .t td { padding-inline:10px }
+.builtin-page .t td { font-size:var(--fs-13) }
+.builtin-page .t td:not(:last-child) { white-space:nowrap }
+.builtin-page .t code { color:var(--t2); font-size:var(--fs-12) }
+.builtin-page .section { margin:18px 0 0; padding-top:14px; border-top:1px solid var(--line) }
+.builtin-page .builtin-disclosure > summary { cursor:pointer; font-size:var(--fs-13) }
+.builtin-page .builtin-disclosure > summary + * { margin-top:10px }
+.builtin-page .contract-heading { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.builtin-page .contract-heading .panel-title { margin:0 auto 0 0; }
+.builtin-page .contract-cards { display:grid; grid-template-columns:minmax(0,1fr); gap:20px }
+.builtin-page .contract-cards > .card { padding:16px; min-width:0 }
+.builtin-page .prop-tables .t { table-layout:fixed; min-width:680px }
+.builtin-page .prop-tables .tw { margin-top:4px; max-width:100%; overflow:auto }
+.builtin-page .prop-tables .tw:focus-visible { outline-offset:-2px }
+.builtin-page .prop-tables .t :is(th, td) {
+  padding-inline:8px; white-space:normal; overflow-wrap:anywhere; vertical-align:top
+}
+.builtin-page .prop-tables .t th { white-space:nowrap }
+.builtin-page .prop-tables .t :is(th,td):first-child {
+  position:sticky; inset-inline-start:0; z-index:1; background:var(--panel); padding-inline-start:10px
+}
+.builtin-page .prop-tables .t th:first-child { z-index:2 }
+.builtin-page .prop-tables .t td:last-child { padding-inline-end:10px }
+.builtin-page .prop-tables .t td:nth-child(4) { white-space:nowrap }
+.builtin-page .prop-tables .setting-tag { white-space:nowrap }
+.builtin-page .prop-tables > .contract-heading { align-items:flex-start }
+.builtin-page .tier-summary { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin-right:auto; color:var(--t2); font-size:var(--fs-13) }
+.builtin-page .tier-count { display:inline-flex; align-items:center; gap:5px; font-variant-numeric:tabular-nums }
+.builtin-page .prop-group { margin-top:14px; padding-top:0; border-top:0 }
+.builtin-page .prop-group > .panel-title {
+  justify-content:flex-start; padding:7px 10px; border-radius:var(--rc); background:var(--sunken); margin-bottom:0
+}
+.builtin-page .theme-fold { margin-top:6px; border:1px solid var(--line); border-radius:var(--rc); background:var(--soft); overflow:hidden }
+.builtin-page .theme-fold > summary { padding:7px 10px; color:var(--t2); font-size:var(--fs-13); cursor:pointer }
+.builtin-page .theme-fold > summary:hover { color:var(--t1) }
+.builtin-page .theme-fold[open] > summary { border-bottom:1px solid var(--line) }
+.builtin-page .theme-fold > .tw { margin-top:0; background:var(--panel) }
+.builtin-page .theme-fold .t :is(th,td) { background:var(--panel) }
+.builtin-page .tag-theme { background:var(--violet-w); color:var(--violet-t) }
+.builtin-page .detail-facts { display:flex; flex-wrap:wrap; align-items:center; gap:6px 20px; margin-top:10px; color:var(--t2); font-size:var(--fs-13) }
+.builtin-page .detail-fact { display:inline-flex; align-items:center; gap:6px }
+.builtin-page .detail-fact-key { color:var(--t3) }
+.builtin-page .trial-params > .panel-title { justify-content:flex-start; margin-bottom:4px }
+.builtin-page .trial-row { display:grid; gap:6px; padding:9px 0 }
+.builtin-page .trial-row + .trial-row { border-top:1px solid var(--line) }
+.builtin-page .trial-row:last-child { padding-bottom:0 }
+.builtin-page .trial-label { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 6px; font-size:var(--fs-13) }
+.builtin-page .trial-label :is(label,strong) { color:var(--t1); font-weight:550 }
+.builtin-page .trial-label code { color:var(--t3); font:11px var(--mono) }
+.builtin-page .sub-only-note { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:0 0 14px; padding:8px 10px; border-radius:var(--rc); background:var(--soft); border:1px solid var(--line); color:var(--t2); font-size:var(--fs-13) }
+.builtin-page .component-chips { display:flex; flex-wrap:wrap; gap:6px }
+.builtin-page .component-chips .tag { height:22px; gap:5px; text-decoration:none }
+.builtin-page .component-chips a.tag:hover { background:var(--blue-w); color:var(--blue-a) }
+.builtin-page .component-chips code { color:var(--t3); font:11px var(--mono) }
+.builtin-page .component-chips a.tag:hover code { color:inherit }
+.builtin-page :is(.component-overview,.composition-tab,.ai-usage-tab) .catalog-info { grid-template-columns:116px minmax(0,1fr) }
+.builtin-page .overview-slots { margin-top:16px }
+.builtin-page .overview-slots > .panel-title { margin-bottom:4px }
+.builtin-page .overview-default { margin-top:14px }
+.builtin-page .slot-table .t { table-layout:fixed; min-width:600px }
+.builtin-page .slot-table .t :is(th, td) { padding-inline:8px; white-space:normal; overflow-wrap:anywhere; vertical-align:top }
+.builtin-page .slot-table .t th { white-space:nowrap }
+.builtin-page .slot-table .t td:nth-child(3),.builtin-page .slot-table .t td:nth-child(4) { white-space:nowrap }
+.builtin-page .return-access { margin-top:14px }
+.builtin-page .return-access > .panel-title { margin-bottom:8px; font-size:var(--fs-13) }
+.builtin-page .ai-usage-tab .catalog-info .catalog-copy,.builtin-page .composition-tab .catalog-info .catalog-copy { margin:0 }
+.builtin-page .ai-usage-tab .catalog-bullets,.builtin-page .composition-tab .catalog-bullets { margin:0 }
+.builtin-page .contract-output .tw { margin-top:8px }
+.builtin-page .contract-output .t :is(th, td) { white-space:normal; overflow-wrap:anywhere; vertical-align:top }
+.builtin-page .contract-output .t td:first-child code { white-space:nowrap }
+.builtin-page .contract-output .catalog-bullets { margin:0; padding-left:16px }
+.builtin-page pre { margin:0; padding:12px; background:var(--sunken); border-radius:var(--rc); color:var(--t2); font-size:12px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere }
+.builtin-page pre .key { color:var(--blue-a) }
+.builtin-page .agent-prompt-card { min-width:0; border:1px solid var(--line); border-radius:var(--r-md); overflow:hidden }
+.builtin-page .agent-prompt-card .agent-prompt-toolbar { padding:8px 12px; margin:0; border-bottom:1px solid var(--line) }
+.builtin-page .agent-prompt-card pre { border-radius:0 }
+.builtin-page .agent-prompt-card pre:focus-visible { outline-offset:-2px }
+.builtin-page .agent-prompt-card pre code { font:inherit }
+.builtin-page .component-overview .catalog-info .catalog-copy { margin:0 }
+.builtin-page .component-overview .catalog-bullets { margin:0 }
+.builtin-page .component-overview .catalog-bullets a { color:var(--blue-a); text-decoration:underline }
+.builtin-page .stage { min-width:0; padding:14px; border:1px solid var(--line); border-radius:var(--r-md); background:var(--sunken); overflow-wrap:anywhere; overflow:auto }
+.builtin-page .button-stage { min-height:160px; display:grid; place-items:center }
+.builtin-page .button-canvas-toolbar,.builtin-page .button-canvas-tools {
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px
+}
+.builtin-page .button-canvas-toolbar { justify-content:space-between; margin-bottom:12px }
+.builtin-page .button-canvas-toolbar .button-preview-states { margin:0 }
+.builtin-page .button-canvas-surface {
+  border:1px solid var(--line); border-radius:var(--r-md); padding:16px;
+  color:var(--t1); background-color:var(--page-bg,var(--sunken));
+  background-image:radial-gradient(circle, color-mix(in srgb,var(--t2) 24%,transparent) 1px, transparent 1px);
+  background-size:16px 16px
+}
+.builtin-page .button-canvas-dark {
+  --page-bg:#192131; --panel:#243147; --sunken:#1e293b; --t1:#f1f5ff; --t2:#becce0;
+  --t3:#99abc4; --line:#43536c; --line2:#5a6d87; --blue:#6d8cff; --red:#ff858b
+}
+.builtin-page .button-matrix-scroll { overflow:auto }
+.builtin-page .button-matrix { width:min(100%,680px); min-width:360px; margin-inline:0 auto; border-collapse:collapse }
+.builtin-page .button-matrix :is(th,td) { padding:7px 6px; text-align:left }
+.builtin-page .button-matrix th { font-weight:500; color:var(--t2) }
+.builtin-page .button-matrix thead th:not(:first-child) { font:12px var(--mono) }
+.builtin-page .button-matrix th:first-child { width:12% }
+.builtin-page .button-matrix .button-demo { padding-inline:6px; white-space:nowrap }
+.builtin-page .button-matrix .button-demo[data-size=large] { padding-inline:8px }
+@container builtin-preview (max-width:399px) {
+  .builtin-page .button-canvas-surface { padding:8px }
+  .builtin-page .button-canvas-toolbar .seg { max-width:100%; height:auto; flex-wrap:wrap }
+  .builtin-page .button-canvas-toolbar .seg button { padding-inline:5px; font-size:var(--fs-12) }
+  .builtin-page .button-matrix,
+  .builtin-page .button-matrix tbody { display:block; min-width:0 }
+  .builtin-page .button-matrix :is(thead,td[aria-hidden=true]) { display:none }
+  .builtin-page .button-matrix tbody tr {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(65px,100%),1fr)); gap:4px; align-items:center
+  }
+  .builtin-page .button-matrix tbody tr + tr { margin-top:8px }
+  .builtin-page .button-matrix tbody th:first-child { grid-column:1/-1; width:auto }
+  .builtin-page .button-matrix :is(th,td) { min-width:0; padding:0 }
+  .builtin-page .button-matrix .button-demo { padding-inline:3px; font-size:var(--fs-12) }
+}
+.builtin-page .button-canvas-context {
+  max-width:420px; margin:12px 0; padding:14px; border:1px solid var(--line);
+  border-radius:var(--r-md); background:var(--panel)
+}
+.builtin-page .button-canvas-context[data-mode=chat] { border-radius:var(--r-md) var(--r-md) var(--r-md) 3px }
+.builtin-page .button-canvas-context .button-context-title { margin:0 0 10px }
+.builtin-page .button-canvas-context .stage { min-height:0; padding:0; border:0; background:none; place-items:start }
+.builtin-page .button-canvas-footer { margin-top:12px; color:var(--t2) }
+.builtin-page .button-canvas-hint { display:flex; flex-wrap:wrap; gap:8px; margin:0; font-weight:600 }
+.builtin-page .button-canvas-hint > span { font-weight:400 }
+.builtin-page .button-canvas-footer:has(.button-canvas-events > section:not([hidden])) > .button-canvas-hint { display:none }
+.builtin-page .style-canvas .preview-actions { justify-content:flex-end; margin-bottom:10px }
+.builtin-page .style-canvas .stage {
+  align-content:center; min-height:200px; padding:20px;
+  background-color:var(--page-bg,var(--sunken)); color:var(--t1);
+  background-image:radial-gradient(circle, color-mix(in srgb,var(--t2) 24%,transparent) 1px, transparent 1px);
+  background-size:16px 16px
+}
+@container builtin-work (max-width:659px) {
+  .builtin-page .style-canvas .stage { min-height:144px }
+}
+.builtin-page .sample { padding:13px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r-md); box-shadow:var(--sh) }
+.builtin-page .date-trigger { width:100%; justify-content:space-between; font-weight:400; font-variant-numeric:tabular-nums }
+.builtin-page .date-trigger .i { color:var(--t3) }
+.builtin-page .calendar { margin-top:7px; padding:9px; border:1px solid var(--line); border-radius:var(--rc); background:var(--panel) }
+.builtin-page .dp-cd { height:25px; font-size:12px }
+.builtin-page .dp-ch { margin-bottom:1px }
+.builtin-page .dp-ch .i { width:13px }
+.builtin-page .sample-title { display:block; margin-bottom:10px; font-weight:600 }
+.builtin-page .form-field { display:grid; gap:4px; font-size:var(--fs-13); margin-bottom:11px }
+.builtin-page .form-field .in { width:100% }
+.builtin-page .form-field em { color:var(--red); font-style:normal }
+.builtin-page .sample-footer { padding-top:11px; border-top:1px solid var(--line) }
+.builtin-page .flow { display:flex; align-items:center; gap:9px; margin-bottom:12px; padding:0; list-style:none }
+.builtin-page .flow li { flex:1; display:flex; align-items:center; gap:9px }
+.builtin-page .flow li > span { flex:1; padding:7px 6px; border-radius:var(--rc); border:1px solid var(--line); text-align:center; font-size:var(--fs-13); background:var(--soft) }
+.builtin-page .flow .i { color:var(--t3); flex:none; width:13px }
+.builtin-page .flow li:last-child > span { background:var(--blue-w); border-color:var(--blue-b); color:var(--blue-a) }
+.builtin-page .date-controls { display:flex; gap:6px }
+.builtin-page .date-controls .date-trigger { flex:1; width:auto; min-width:0 }
+.builtin-page .catalog-copy { margin:8px 0 0; color:var(--t2); overflow-wrap:anywhere }
+.builtin-page .catalog-info { display:grid; grid-template-columns:minmax(80px,max-content) minmax(0,1fr); gap:10px 18px; margin:0 }
+.builtin-page .catalog-info dt { color:var(--t3) }
+.builtin-page .catalog-info dd { margin:0; overflow-wrap:anywhere }
+.builtin-page .prop-permission { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px }
+.builtin-page .catalog-bullets { padding-left:20px; margin:6px 0 0 }
+.builtin-page [hidden] { display:none !important }
+@media (max-width:1220px) {
+  .builtin-page .directory { width:232px }
+  .builtin-page .directory-kind-filter button { padding-inline:3px }
+}
+@media (max-width:820px) {
+  .shell:has(> .view > .builtin-page) { height:100dvh }
+  .page.builtin-page { flex-direction:column; overflow-y:auto }
+  .builtin-page .directory { width:auto; max-height:38dvh; border-right:0; border-bottom:1px solid var(--line) }
+  .builtin-page .directory-head { padding-bottom:8px }
+  .builtin-page .directory-title { margin-bottom:6px }
+  .builtin-page #directory-toggle { display:inline-flex }
+  .builtin-page .directory:not(.directory-open) #groups { display:none }
+  .builtin-page .builtin-work { overflow:visible; padding:16px 16px 28px }
+}
+.builtin-page .settings > .section { margin-top:16px }
+.builtin-page .settings > .section .panel-title { margin-bottom:4px }
+.builtin-page .setting-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(128px,45%); gap:8px 24px; align-items:center; padding:9px 0 }
+.builtin-page .setting-row + .setting-row { border-top:1px solid var(--line) }
+.builtin-page .setting-copy label,.builtin-page .setting-copy strong { display:block; color:var(--t1); font-size:var(--fs-13); font-weight:550 }
+.builtin-page .setting-hint { margin:3px 0 0; color:var(--t3); font-size:var(--fs-12); line-height:1.5 }
+.builtin-page .setting-value { min-width:0; color:var(--t2); font-size:var(--fs-13); overflow-wrap:anywhere }
+.builtin-page .setting-value .in { width:100%; font-size:var(--fs-13) }
+.builtin-page .setting-value .in[aria-invalid=true] { border-color:var(--red) }
+.builtin-page .setting-inline { display:flex; min-width:0; align-items:center; gap:8px }
+.builtin-page .setting-inline .in { width:min(76px,100%) }
+.builtin-page .setting-swatch { display:inline-flex; border:1px solid var(--line2); border-radius:var(--rc); overflow:hidden }
+.builtin-page .setting-swatch:focus-within { outline:2px solid var(--blue); outline-offset:2px }
+.builtin-page .setting-swatch[data-inherited=true] { background:repeating-linear-gradient(135deg,var(--panel) 0 4px,var(--line) 4px 6px) }
+.builtin-page .setting-swatch[data-inherited=true] input { opacity:0 }
+.builtin-page .setting-color input { cursor:pointer; width:38px; height:30px; padding:3px; margin:0; border:0; background:transparent }
+.builtin-page .setting-color code { white-space:nowrap }
+.builtin-page .settings-banner { padding-bottom:4px }
+.builtin-page .setting-title-line { display:flex; flex-wrap:wrap; align-items:center; gap:5px }
+.builtin-page .setting-title-line label,.builtin-page .setting-title-line strong { display:inline }
+.builtin-page .setting-prop-key { font-family:var(--mono); font-size:11px; padding:1px 5px; border-radius:4px; background:var(--sunken); color:var(--t2) }
+.builtin-page .setting-tag { font-size:11px; line-height:1.4; height:auto; padding:1px 6px; border-radius:4px; font-weight:500 }
+.builtin-page .tag-req { background:#FCECEE; color:#B4232E }
+.builtin-page .tag-allow { background:#E7F6EF; color:#0E7A50 }
+.builtin-page .tag-restricted { background:var(--blue-w); color:var(--blue-a) }
+.builtin-page .tag-runtime { background:#FEF4E6; color:#A35C0A }
+.builtin-page .tag-deny { background:var(--sunken); color:var(--t3) }
+.builtin-page .fold-count { margin-left:8px; color:var(--t3); font-size:var(--fs-12); font-weight:400 }
+.builtin-page .button-appearance { margin-top:6px; border-top:1px solid var(--line) }
+.builtin-page .button-appearance summary { display:inline-flex; align-items:center; width:fit-content; padding-block:9px; cursor:pointer; color:var(--blue-a); font-size:var(--fs-13); font-weight:500 }
+.builtin-page .button-appearance .setting-color { flex-wrap:wrap }
+.builtin-page .detail select.in { min-width:0 }
+.builtin-page .button-action code { display:block; margin-top:4px }
+.builtin-page .button-preview-states { margin-bottom:10px }
+.builtin-page .button-panel-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px }
+.builtin-page .button-panel-head .panel-title { margin:0 }
+.builtin-page .setting-check { display:flex; gap:7px; align-items:center }
+.builtin-page .setting-choices { display:flex; flex-wrap:wrap; gap:5px; min-width:0 }
+.builtin-page .setting-choice { position:relative; display:inline-flex; max-width:100%; cursor:pointer }
+.builtin-page .setting-choice input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:inherit }
+.builtin-page .setting-choice > span {
+  display:flex; align-items:center; min-width:0; min-height:28px; padding:3px 8px;
+  border:1px solid var(--line2); border-radius:var(--rc); background:var(--panel); color:var(--t2);
+  font-size:var(--fs-12); line-height:1.35; overflow-wrap:anywhere
+}
+.builtin-page .setting-choice:hover > span { border-color:var(--blue-b) }
+.builtin-page .setting-choice input:checked + span { border-color:var(--blue); background:var(--blue-w); color:var(--blue-a); font-weight:550 }
+.builtin-page .setting-choice input:focus-visible + span { outline:2px solid var(--blue); outline-offset:2px }
+.builtin-page .setting-details { min-width:0 }
+.builtin-page .setting-details summary { width:fit-content; cursor:pointer; color:var(--blue-a) }
+.builtin-page .setting-nested { margin-top:6px; padding:4px 8px; border:1px solid var(--line); border-radius:var(--rc); background:var(--soft) }
+.builtin-page .setting-row:has(> .setting-value > details[open]) .setting-value { grid-column:1 / -1 }
+.builtin-page .setting-nested .setting-row { padding:6px 0; gap:6px 14px }
+.builtin-page .setting-nested .setting-row:has(> .setting-value > details) .setting-value { grid-column:1 / -1 }
+.builtin-page .setting-nested .setting-copy strong,.builtin-page .setting-nested .setting-copy label { overflow-wrap:anywhere }
+.builtin-page .demo-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.builtin-page .demo-stack { display:grid; gap:8px; min-width:0 }
+.builtin-page .demo-text { margin:0; overflow-wrap:anywhere }
+.builtin-page .demo-caption { color:var(--t3); font-size:var(--fs-13); overflow-wrap:anywhere }
+.builtin-page .demo-input { max-width:100% }
+.builtin-page .demo-row .demo-input { flex:1; min-width:110px }
+.builtin-page .demo-option { display:flex; align-items:center; gap:8px; padding:4px 0 }
+.builtin-page .demo-image { display:block; max-width:90px; max-height:90px; object-fit:contain }
+.builtin-page .demo-icon { display:inline-flex; color:var(--blue-a) }
+.builtin-page .demo-icon .i { width:calc(var(--demo-height, 36px) * .67); height:calc(var(--demo-height, 36px) * .67); color:inherit }
+.builtin-page .demo-divider { display:flex; align-items:center; gap:8px; font-size:var(--fs-13) }
+.builtin-page .demo-divider::before,.builtin-page .demo-divider::after { content:""; flex:1; border-top:var(--demo-divider-thickness, 1px) solid var(--line3) }
+.builtin-page .demo-divider.is-dashed::before,.builtin-page .demo-divider.is-dashed::after { border-top-style:dashed }
+.builtin-page .demo-divider[data-direction=vertical] { justify-content:center }
+.builtin-page .demo-divider[data-direction=vertical]::before { flex:none; height:24px; border:0; border-left:var(--demo-divider-thickness, 1px) solid var(--line3) }
+.builtin-page .demo-divider[data-direction=vertical]::after { display:none }
+.builtin-page .demo-divider.is-dashed[data-direction=vertical]::before { border-left-style:dashed }
+.builtin-page .demo-item,.builtin-page .demo-alert,.builtin-page .demo-form-group { padding:9px; min-width:0; margin:0; border:1px solid var(--line); border-radius:var(--rc); background:var(--panel) }
+.builtin-page .demo-item > strong,.builtin-page .demo-alert > strong { display:block; margin-bottom:3px }
+.builtin-page .demo-highlight { box-shadow:0 0 0 2px var(--blue) }
+.builtin-page .demo-tree { padding-inline-start:16px; margin-block:4px }
+.builtin-page .demo-tree summary,.builtin-page .demo-pop summary { cursor:pointer }
+.builtin-page .demo-pop > :not(summary) { margin-top:8px }
+.builtin-page .demo-scroll { overflow:auto }
+.builtin-page .demo-number { font-size:var(--fs-24); font-variant-numeric:tabular-nums }
+.builtin-page .demo-loading { color:var(--blue-a) }
+.builtin-page .demo-skeleton { display:grid; gap:6px }
+.builtin-page .demo-skeleton span { display:block; height:10px; border-radius:4px; background:var(--line2) }
+.builtin-page .demo-watermark { display:grid; gap:10px }
+.builtin-page .demo-watermark .demo-caption { opacity:.65 }
+.builtin-page [data-demo-size=small] { --demo-height:var(--h-sm); --demo-font:var(--fs-12); --demo-pad:5px }
+.builtin-page [data-demo-size=medium] { --demo-height:var(--h-md); --demo-font:var(--fs-14); --demo-pad:9px }
+.builtin-page [data-demo-size=large] { --demo-height:var(--h-lg); --demo-font:var(--fs-16); --demo-pad:14px }
+.builtin-page [data-demo-size],.builtin-page [data-demo-size] :is(.btn,.in,.demo-caption,.tag,.t td,.form-field) { font-size:var(--demo-font) }
+.builtin-page [data-demo-size] :is(.btn,.in,.tag,.demo-option) { min-height:var(--demo-height); height:auto }
+.builtin-page [data-demo-size] :is(.demo-option,.t td),.builtin-page .sample[data-demo-size] { padding-block:var(--demo-pad) }
+.builtin-page .demo-unbordered:is(.sample,.demo-alert),.builtin-page .demo-unbordered :is(.in,.demo-item,.date-trigger) { border-color:transparent }
+.builtin-page .demo-unbordered .t :is(th,td) { border-color:transparent }
+.builtin-page .demo-data-table.is-bordered .t { border-block-start:1px solid var(--line); border-inline-start:1px solid var(--line) }
+.builtin-page .demo-data-table.is-bordered .t :is(th,td) { border-inline-end:1px solid var(--line); border-block-end:1px solid var(--line) }
+.builtin-page .demo-data-table.is-striped tbody tr:nth-child(even) { background:var(--soft) }
+.builtin-page .demo-data-table.has-sticky-header thead th {
+  position:sticky; top:0; z-index:1; background:var(--panel)
+}
+.builtin-page [data-demo-size] .demo-data-table .t :is(th,td) { height:var(--demo-height); padding-block:var(--demo-pad) }
+.builtin-page .demo-float { position:relative; min-width:44px; min-height:44px; padding:10px; box-shadow:var(--sh) }
+.builtin-page .demo-float[data-shape=circle] { border-radius:50% }
+.builtin-page .demo-float[data-variant=primary],.builtin-page .demo-dropdown[data-variant=primary] > summary { background:var(--blue); border-color:var(--blue); color:white }
+.builtin-page .demo-float-count { position:absolute; top:0; right:0; padding:0 4px; color:white; background:var(--red); border-radius:999px; font-size:11px }
+.builtin-page .demo-splitter > .demo-item { flex:1 }
+.builtin-page .demo-splitter[data-direction=vertical] { flex-direction:column; align-items:stretch }
+.builtin-page .demo-dropdown[data-variant=text] > summary { background:none; border-color:transparent }
+.builtin-page .demo-menu { padding:8px; border-radius:var(--rc) }
+.builtin-page .demo-menu[data-variant=dark] { background:var(--t1); color:var(--panel) }
+.builtin-page .demo-menu[data-variant=subtle] { background:var(--blue-w); color:var(--blue-a) }
+.builtin-page .demo-tabs[data-variant=line] .btn { border:0; border-radius:0; border-bottom:2px solid var(--line2) }
+.builtin-page .demo-tabs[data-variant=pill] .btn { border-radius:999px; background:var(--blue-w); color:var(--blue-a) }
+.builtin-page .demo-radio:is([data-variant=button],[data-variant=card]) .demo-option { padding-inline:8px; border:1px solid var(--line); border-radius:var(--rc) }
+.builtin-page .demo-radio[data-variant=button] .demo-stack:has(> .demo-option) { display:flex; flex-wrap:wrap; gap:4px }
+.builtin-page .demo-radio[data-variant=card] .demo-option { padding-block:10px }
+.builtin-page .demo-radio .demo-option:has(input:checked) { border-color:var(--blue); color:var(--blue-a) }
+.builtin-page .demo-rating-icon { color:var(--t3) }
+.builtin-page .demo-rating-icon.is-filled { color:#b27313 }
+.builtin-page .demo-avatar .demo-image { width:calc(var(--demo-height, 36px) * 1.2); aspect-ratio:1; padding:3px; background:var(--blue-w) }
+.builtin-page .demo-avatar[data-shape=circle] .demo-image { border-radius:50% }
+.builtin-page .demo-avatar[data-shape=square] .demo-image { border-radius:var(--rc) }
+.builtin-page .demo-card[data-variant=outlined] { box-shadow:none }
+.builtin-page .demo-card[data-variant=elevated] { box-shadow:0 4px 12px rgba(16,24,40,.14) }
+.builtin-page .demo-card[data-variant=filled] { background:var(--blue-w); box-shadow:none; border-color:transparent }
+.builtin-page .demo-card[data-variant=borderless] { background:transparent; box-shadow:none; border-color:transparent }
+.builtin-page .demo-collapse[data-variant=outlined] details,.builtin-page .demo-collapse[data-variant=filled] details { border:1px solid var(--line); border-radius:var(--rc); padding:8px }
+.builtin-page .demo-collapse[data-variant=filled] details { background:var(--blue-w) }
+.builtin-page .demo-list[data-variant=plain] .demo-item { border-color:transparent; background:transparent }
+.builtin-page .demo-list[data-variant=divided] .demo-item { border-width:0 0 1px; border-radius:0; background:transparent }
+.builtin-page .demo-list[data-density=compact] .demo-item { padding:4px 8px }
+.builtin-page .demo-list[data-density=comfortable] .demo-item { padding:14px 10px }
+.builtin-page :is(.demo-alert,.demo-tag,.demo-badge,.demo-typography) { --demo-tone:var(--t2) }
+.builtin-page [data-tone=secondary] { --demo-tone:var(--t3) }
+.builtin-page [data-tone=info] { --demo-tone:var(--blue-a) }
+.builtin-page [data-tone=success] { --demo-tone:#14734a }
+.builtin-page [data-tone=warning] { --demo-tone:#8f570c }
+.builtin-page [data-tone=danger] { --demo-tone:#b4232e }
+.builtin-page [data-tone=brand] { --demo-tone:var(--violet-t) }
+.builtin-page [data-tone=processing] { --demo-tone:var(--blue) }
+.builtin-page .demo-alert[data-tone],.builtin-page .demo-badge .tag,.builtin-page .demo-tag {
+  background:color-mix(in srgb,var(--demo-tone) 10%,var(--panel)); color:var(--demo-tone)
+}
+.builtin-page .demo-alert[data-variant=solid],.builtin-page .demo-tag[data-variant=solid] { background:var(--demo-tone); color:white }
+.builtin-page .demo-alert[data-variant=outlined],.builtin-page .demo-tag[data-variant=outlined] { background:var(--panel); box-shadow:inset 0 0 0 1px var(--demo-tone) }
+.builtin-page .demo-tag[data-round=true] { border-radius:999px }
+.builtin-page .demo-status-dot { display:block; width:9px; height:9px; background:var(--demo-tone); border-radius:50% }
+.builtin-page .demo-typography { color:var(--demo-tone) }
+.builtin-page .demo-typography[data-variant=h1] .demo-text { font-size:24px; font-weight:700 }
+.builtin-page .demo-typography[data-variant=h2] .demo-text { font-size:20px; font-weight:650 }
+.builtin-page .demo-typography[data-variant=h3] .demo-text { font-size:18px; font-weight:600 }
+.builtin-page .demo-typography[data-variant=h4] .demo-text { font-size:16px; font-weight:600 }
+.builtin-page .demo-typography[data-variant=caption] .demo-text { font-size:var(--fs-12) }
+.builtin-page .demo-typography[data-variant=code] .demo-text { font-family:var(--mono); background:var(--sunken); padding-inline:5px }
+.builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
+`}));
+
+const catalogUrl = siteUrl('console/builtin-components/catalog.json');
+let catalogCache = null;
+let lastSelectedId = null;
+
+// catalog.json 只读。旧叫法和已经合并的按钮名在载入后替换，只影响显示。
+const catalogTextFixes = [
+  ['内部原子组件', '内部基础组件'],
+  [
+    '点击右上角「派生预设」绑定业务接口（如只让 AI 传 orderId）或「复制调结构」增删插槽子组件',
+    '点击右上角「基于此新建」，再绑定业务接口（如只让 AI 传 orderId）或增删插槽子组件'
+  ]
+];
+const fixCatalogText = text => typeof text === 'string'
+  ? catalogTextFixes.reduce((value, [from, to]) => value.replaceAll(from, to), text) : text;
+
+function applyThemeOwnership(catalog) {
+  for (const component of Object.values(catalog.groups).flat()) {
+    for (const field of Object.values(componentProperties(component))) {
+      if (field.tier === 'free_style' || field.name === 'customStyle') {
+        field.managed_by = 'theme';
+        field.ai_access = {access: 'Deny', constraints: '由主题统一管理'};
+      }
+    }
+    const rules = component.runtime_schema.render_rules;
+    rules.description = fixCatalogText(rules.description);
+    component.composition_schema.usage = fixCatalogText(component.composition_schema.usage);
+  }
+  return catalog;
+}
+
+function loadCatalog() {
+  if (!catalogCache) {
+    catalogCache = fetch(catalogUrl, {cache: 'no-cache'}).then(res => {
+      if (!res.ok) throw new Error('组件目录加载失败（HTTP ' + res.status + ')');
+      return res.json();
+    }).then(applyThemeOwnership).catch(err => {
+      catalogCache = null;
+      throw err;
+    });
+  }
+  return catalogCache;
+}
+
+if (typeof window !== 'undefined') {
+  (window.requestIdleCallback || (fn => setTimeout(fn, 800)))(() => { loadCatalog().catch(() => {}); });
+}
+
+export async function builtin(container, params = []) {
+  if (params[0] === buttonId && params[1] === 'monitor') {
+    document.title = '运行监测 · 按钮 · 配置端';
+    container.append(el('div.page', {}, [
+      head('运行监测', null, [
+        el('a.btn', {href: hrefFor(buttonId) + '/overview'}, '返回组件详情')
+      ]),
+      el('section.card', {'aria-label': '组件运行指标'}, [
+        el('p', {}, ['组件筛选：', el('code', {}, params[0])]),
+        el('p.muted', {}, '暂无运行数据。'),
+        table([{key: 'metric', label: '指标'}, {key: 'value', label: '数据'}],
+          runtimeMetrics.map(metric => ({metric, value: '—'})), {dense: true, flush: true, caption: '运行指标'})
+      ])
+    ]));
+    return;
+  }
+
+  const page = el('div.page.builtin-page');
+  const count = el('small', {id: 'count'});
+  const directoryToggle = el('button.btn.s', {
+    id: 'directory-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'groups'
+  }, '展开目录');
+  const input = el('input.in', {
+    id: 'search', type: 'search', placeholder: '搜索名称或 ID', 'aria-label': '搜索组件'
+  });
+  let kindFilter = 'all';
+  let aiFilter = 'all';
+  const kindFilterBar = el('div.directory-kind-filter', {role: 'group', 'aria-label': '按形态筛选'});
+  const aiFilterBar = el('div.directory-kind-filter', {role: 'group', 'aria-label': '按 AI 可选用筛选'});
+  const groupList = el('div', {id: 'groups', 'aria-label': '组件分类'});
+  const directory = el('aside.directory', {'aria-label': '组件目录'}, [
+    el('div.directory-head', {}, [
+      el('a.btn.s.directory-back', {href: '#/home'}, '返回配置端'),
+      el('div.directory-title', {}, [
+        el('strong', {}, '内置组件库'),
+        count,
+        directoryToggle
+      ]),
+      el('div.search', {}, [I('search'), input]),
+      el('div.directory-filter', {}, [el('span.directory-filter-label', {}, '形态'), kindFilterBar]),
+      el('div.directory-filter', {}, [el('span.directory-filter-label', {}, 'AI 可选用'), aiFilterBar])
+    ]),
+    groupList
+  ]);
+
+  const statusBox = el('div', {}, loading(4));
+  const detailHeader = el('div', {id: 'detail-header'});
+  const tabbar = el('div.component-tabs', {id: 'tabbar', 'aria-label': '组件定义'});
+  const definitionPane = el('div', {id: 'definition', role: 'tabpanel', tabindex: '0'});
+  const detailsCard = el('section.card.definition-card', {'aria-label': '组件定义'}, [tabbar, definitionPane]);
+  const panels = el('div.panels', {}, detailsCard);
+  const detailSection = el('section.detail', {'aria-label': '组件详情', hidden: true}, [
+    detailHeader,
+    panels
+  ]);
+  const workIn = el('div.builtin-work-in', {}, [statusBox, detailSection]);
+  const workArea = el('div.builtin-work', {}, [workIn]);
+
+  page.append(directory, workArea);
+  container.append(page);
+
+  async function mount() {
+    clear(statusBox, loading(4));
+    detailSection.hidden = true;
+    try {
+      const [{groups, types: catalogTypes}, themeList] = await Promise.all([
+        loadCatalog(),
+        api('/api/v2/themes').then(result => result.themes || []).catch(() => [])
+      ]);
+      const systemTheme = themeList.find(theme => theme.builtin);
+      if (!page.isConnected) return;
+      const canvasTabbar = el('div.component-tabs.canvas-tabs', {'aria-label': '组件预览及调用资料'});
+      const canvasContent = el('div');
+      const referenceContent = el('div.canvas-reference', {hidden: true});
+      const previewActions = el('div.button-panel-head.preview-actions', {}, el('button.btn.s', {
+        type: 'button', onclick: () => {
+          mountPreview();
+          renderTabs();
+        }
+      }, '重置'));
+      const canvasPane = el('div', {id: 'builtin-canvas-pane', role: 'tabpanel', tabindex: '0'}, [
+        previewActions,
+        canvasContent,
+        referenceContent
+      ]);
+      const styleCanvas = el('aside.card.style-canvas', {
+        id: 'builtin-style-canvas', 'aria-label': '组件预览及调用资料'
+      }, [
+        canvasTabbar,
+        canvasPane
+      ]);
+      panels.prepend(styleCanvas);
+      const categories = Object.keys(groups);
+      const entries = Object.values(groups).flat();
+      const byId = new Map(entries.flatMap(entry => [
+        [entry.metadata.component_id, entry],
+        [entry.metadata.name, entry]
+      ]));
+      const parentsOf = entry => entries.filter(candidate =>
+        childComponents(candidate.composition_schema).includes(entry.metadata.name));
+      let component = byId.get(params[0]) || byId.get(lastSelectedId) || byId.get('Button') || entries[0];
+      lastSelectedId = component.metadata.component_id;
+      let active = 'overview';
+      let activeCanvasTab = 'preview';
+      let preview = null;
+      let selectionSections;
+      let tool;
+      const expanded = new Set(['内置组合组件', component.metadata.sub_category]);
+      const searchCollapsed = new Set();
+
+      const kindOf = entry => isComposite(entry) ? 'composite' : 'basic';
+      const aiOf = entry => isSubOnly(entry) ? 'sub' : 'selectable';
+      const matchesFilters = (entry, kind = kindFilter, ai = aiFilter) =>
+        (kind === 'all' || kindOf(entry) === kind) && (ai === 'all' || aiOf(entry) === ai);
+
+      // 每个筛选项后面的数字按另一组筛选的当前选择来算，点下去看到的就是这么多。
+      function renderFilters() {
+        const bar = (host, options, current, total, select) => host.replaceChildren(...options.map(([key, label]) => {
+          const size = total(key);
+          return el('button', {
+            type: 'button',
+            class: current === key ? 'on' : '',
+            'aria-pressed': String(current === key),
+            disabled: !size && current !== key,
+            onclick: () => {
+              if (current === key) return;
+              select(key);
+              searchCollapsed.clear();
+              groupList.scrollTop = 0;
+              renderFilters();
+              renderDirectory();
+            }
+          }, label + ' ' + size);
+        }));
+        bar(kindFilterBar, [['all', '全部'], ['composite', '内置组合'], ['basic', '基础']], kindFilter,
+          key => entries.filter(entry => matchesFilters(entry, key, aiFilter)).length,
+          key => { kindFilter = key; });
+        bar(aiFilterBar, [['all', '全部'], ['selectable', '可选用'], ['sub', '仅作子组件']], aiFilter,
+          key => entries.filter(entry => matchesFilters(entry, kindFilter, key)).length,
+          key => { aiFilter = key; });
+      }
+      renderFilters();
+
+      function setDirectoryOpen(open) {
+        directory.classList.toggle('directory-open', open);
+        directoryToggle.setAttribute('aria-expanded', String(open));
+        directoryToggle.textContent = open ? '收起目录' : '展开目录';
+      }
+
+      function openComponent(entry) {
+        if (entry === component) return;
+        lastSelectedId = entry.metadata.component_id;
+        replaceRoute('builtin/' + encodeURIComponent(entry.metadata.component_id));
+        selectComponent(entry, true);
+      }
+
+      function renderDirectory() {
+        const term = input.value.trim().toLowerCase();
+        // 搜索或筛到少数组件时默认展开各分组，省得逐个点开。
+        const filtering = Boolean(term) || aiFilter !== 'all' || kindFilter === 'composite';
+        const matches = entries.filter(entry => {
+          const {metadata} = entry;
+          return matchesFilters(entry) &&
+            [metadata.name, metadata.display_name, metadata.component_id].some(v => v.toLowerCase().includes(term));
+        });
+        const scrollTop = groupList.scrollTop;
+        count.textContent = matches.length + ' 个组件';
+        const children = categories.flatMap((group, index) => {
+          const items = matches.filter(entry => entry.metadata.sub_category === group);
+          if (!items.length) return [];
+          const open = filtering ? !searchCollapsed.has(group) : expanded.has(group);
+          const groupId = 'builtin-group-' + index;
+          const heading = el('button.group-name', {
+            type: 'button', 'aria-expanded': String(open), 'aria-controls': groupId,
+            onclick: () => {
+              const state = filtering ? searchCollapsed : expanded;
+              if (state.has(group)) state.delete(group);
+              else state.add(group);
+              renderDirectory();
+              groupList.querySelector('[aria-controls="' + groupId + '"]')?.focus({preventScroll: true});
+            }
+          }, [I(open ? 'down' : 'right'), groupLabel(group), el('small', {}, String(items.length))]);
+          return [el('div', {}, [heading, el('div.items', {id: groupId, hidden: !open}, open ? items.map(entry => el('a.component-row', {
+            href: hrefFor(entry.metadata.component_id),
+            title: entry.metadata.display_name + ' ' + entry.metadata.name + (isSubOnly(entry) ? '（仅作子组件）' : ''),
+            'aria-current': entry === component ? 'page' : null,
+            onclick: event => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              openComponent(entry);
+              setDirectoryOpen(false);
+            }
+          }, [
+            el('span.component-name', {}, entry.metadata.display_name),
+            isComposite(entry) ? el('em.comp-badge', {}, '组合') : null,
+            isSubOnly(entry) ? el('em.comp-badge.sub-badge', {}, '仅作子组件') : null,
+            el('code', {}, entry.metadata.name)
+          ])) : [])])];
+        });
+        groupList.replaceChildren(...children);
+        if (!matches.length) {
+          groupList.append(el('div.directory-empty', {}, [
+            el('span', {}, '没有匹配的组件'),
+            el('button.btn.s', {
+              type: 'button',
+              onclick: () => {
+                input.value = '';
+                kindFilter = 'all';
+                aiFilter = 'all';
+                searchCollapsed.clear();
+                renderFilters();
+                renderDirectory();
+                input.focus();
+              }
+            }, '清除筛选')
+          ]));
+        }
+        groupList.scrollTop = scrollTop;
+      }
+
+      function renderCanvasTabs(focus = false) {
+        renderComponentTabs(canvasTabbar, canvasPane, canvasTabs, activeCanvasTab, key => {
+          if (activeCanvasTab === key) return;
+          activeCanvasTab = key;
+          renderCanvasTabs(true);
+        }, focus);
+        const showPreview = activeCanvasTab === 'preview';
+        previewActions.hidden = !showPreview;
+        canvasContent.hidden = !showPreview;
+        referenceContent.hidden = showPreview;
+        if (showPreview) return;
+
+        const selection = aiSelection(component);
+        const codeBlock = (label, content, copyLabel, className) => el('section' + className, {}, [
+          el('div.contract-heading', {}, [
+            el('h2.panel-title', {}, label),
+            el('button.btn.s', {type: 'button', onclick: () => copyText(content)}, copyLabel)
+          ]),
+          el('pre', {tabindex: 0, 'aria-label': label}, content)
+        ]);
+        referenceContent.replaceChildren(...[
+          selection.selectable ? null : el('p.sub-only-note', {}, [
+            el('span.tag.setting-tag.tag-deny', {}, '仅作子组件'),
+            '不进入 AI 候选，以下定义只在它作为子组件出现时使用。'
+          ]),
+          codeBlock('Tool Schema', JSON.stringify(tool, null, 2), '复制工具 Schema', ''),
+          codeBlock('调用示例', JSON.stringify(modelToolCallExample(component, tool), null, 2), '复制调用示例', '.section')
+        ].filter(Boolean));
+      }
+
+      function renderTabs(focus = false) {
+        renderComponentTabs(tabbar, definitionPane, modulesFor(component), active, key => {
+          if (active === key) return;
+          active = key;
+          renderTabs(true);
+        }, focus);
+        definitionPane.replaceChildren(renderDefinition(component, active, {
+          preview, catalogTypes, selectionSections, tool, byId, parents: parentsOf(component)
+        }));
+      }
+
+      function mountPreview() {
+        const call = previewCallPanel(component);
+        preview = createPreview(component, call.update);
+        if (component.metadata.component_id === buttonId) {
+          const buttonDisplay = createButtonStyleCanvas(preview, systemTheme);
+          const trial = renderTrialParams(component, preview, () => buttonDisplay.showContext());
+          canvasContent.replaceChildren(...[buttonDisplay.element, trial, call.element].filter(Boolean));
+          preview.mount(buttonDisplay.hosts);
+        } else {
+          applyStyle(preview.element.querySelector('.stage'), systemTheme?.tokens);
+          const trial = renderTrialParams(component, preview);
+          canvasContent.replaceChildren(...[preview.element, trial, call.element].filter(Boolean));
+        }
+      }
+
+      function renderHeader() {
+        const {metadata} = component;
+        const composite = isComposite(component);
+        const selection = aiSelection(component);
+        const identity = [metadata.component_id, metadata.version, groupLabel(metadata.sub_category || metadata.category)]
+          .filter(Boolean).join(' · ');
+        const singleTplMap = {Button: 'button', Select: 'select', Rate: 'rate', Card: 'card'};
+        const createHref = composite
+          ? `./composite-component-create-design/?tpl=${encodeURIComponent(metadata.tpl_key || 'entity_detail_card')}`
+          : singleTplMap[metadata.name] ? `./single-component-create-design/?tpl=${singleTplMap[metadata.name]}` : null;
+        // 进入候选时交给模型的就是「AI 使用说明」里的模型 Prompt，按它估算。
+        const tokens = selection.selectable
+          ? Math.max(10, Math.round(estimateTokens(buildGeneratedPrompt(component, selectionSections, tool)) / 10) * 10)
+          : null;
+        detailHeader.replaceChildren(el('div.detail-header', {}, [
+          el('div.detail-head-top', {}, [
+            el('h1.detail-title', {tabindex: -1}, [
+              metadata.name + ' ' + metadata.display_name,
+              el('span.tag.blue', {}, '内置 · ' + (composite ? '组合组件' : '基础组件') + ' · 只读'),
+              metadata.status && metadata.status !== '已发布' ? el('span.tag', {}, metadata.status) : null
+            ]),
+            createHref ? el('div.detail-actions', {}, el('a.btn.s.p', {href: createHref}, '基于此新建')) : null
+          ]),
+          el('p.detail-description', {}, [el('span.id', {}, identity)]),
+          el('p.detail-description.detail-purpose', {}, metadata.description),
+          el('div.detail-facts', {}, [
+            el('span.detail-fact', {}, [
+              el('span.detail-fact-key', {}, 'AI 可选用'),
+              el('span.tag.setting-tag.' + (selection.selectable ? 'tag-allow' : 'tag-deny'), {}, selection.selectable ? '是' : '否'),
+              selection.selectable ? null : el('span', {}, selection.reason)
+            ]),
+            tokens ? el('span.detail-fact', {title: '按模型 Prompt 的长度估算'}, [
+              el('span.detail-fact-key', {}, '进入候选占用'),
+              el('span', {}, '约 ' + tokens + ' tokens')
+            ]) : null
+          ])
+        ]));
+      }
+
+      function selectComponent(entry, focus = false, tab = active) {
+        component = entry;
+        selectionSections = componentSelectionSections(component, byId);
+        tool = componentToolSchema(component, catalogTypes, selectionSections);
+        active = modulesFor(component).some(([key]) => key === tab) ? tab : 'overview';
+        expanded.add(component.metadata.sub_category);
+        document.title = component.metadata.display_name + ' · 内置组件库 · 配置端';
+        renderHeader();
+        mountPreview();
+        renderDirectory();
+        renderCanvasTabs();
+        renderTabs();
+        if (focus) {
+          detailHeader.querySelector('h1')?.focus({preventScroll: true});
+          workArea.scrollTop = 0;
+        }
+      }
+
+      input.oninput = () => {
+        searchCollapsed.clear();
+        groupList.scrollTop = 0;
+        renderDirectory();
+        setDirectoryOpen(true);
+      };
+      directoryToggle.onclick = () => {
+        setDirectoryOpen(!directory.classList.contains('directory-open'));
+      };
+      // 页签里指向其他内置组件的链接在当前页切换，不重新加载目录。
+      definitionPane.onclick = event => {
+        const link = event.target.closest('a[href^="#/builtin/"]');
+        if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const entry = byId.get(decodeURIComponent(link.getAttribute('href').slice('#/builtin/'.length)));
+        if (!entry) return;
+        event.preventDefault();
+        openComponent(entry);
+        groupList.querySelector('[aria-current="page"]')?.scrollIntoView({block: 'nearest'});
+      };
+
+      statusBox.hidden = true;
+      detailSection.hidden = false;
+      selectComponent(component, false, params[1] === 'metadata' ? 'overview' : params[1] || 'overview');
+      requestAnimationFrame(() => {
+        groupList.querySelector('[aria-current="page"]')?.scrollIntoView({block: 'nearest'});
+      });
+    } catch (err) {
+      statusBox.hidden = false;
+      detailSection.hidden = true;
+      clear(statusBox, failed(err, mount));
+    }
+  }
+
+  await mount();
+}

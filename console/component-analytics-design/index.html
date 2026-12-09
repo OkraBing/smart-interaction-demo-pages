@@ -1,0 +1,2111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智能组件分析 · 配置端</title>
+<style>
+  :root {
+    --blue: #3E63DD;
+    --blue-h: #3556C4;
+    --blue-a: #2E4CB0;
+    --blue-w: #EEF2FD;
+    --blue-b: #CDD8F6;
+    --sel: #F5F7FE;
+    --violet: #6E4BD8;
+    --violet-t: #5B3CC4;
+    --violet-w: #F2EEFD;
+    --teal: #0F8A7E;
+    --teal-w: #E6F6F4;
+    --bg: #F3F4F7;
+    --panel: #FFFFFF;
+    --sunken: #F2F4F7;
+    --soft: #FAFBFC;
+    --hover: #F0F2F5;
+    --t1: #151922;
+    --t2: #475164;
+    --t3: #667085;
+    --t4: #98A2B3;
+    --line: #E7EAEF;
+    --line2: #D6DBE3;
+    --green: #0B6B44;
+    --green-s: #12875A;
+    --green-w: #E7F5EE;
+    --green-b: #BFE3D0;
+    --amber: #7A5108;
+    --amber-s: #B7791F;
+    --amber-w: #FBF2E1;
+    --red: #B02A32;
+    --red-s: #C02F37;
+    --red-w: #FCECEC;
+    --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: "SF Mono", Menlo, ui-monospace, monospace;
+    --rc: 8px;
+    --r-card: 14px;
+    --sh: 0 1px 2px rgba(16,24,40,.04), 0 1px 1px rgba(16,24,40,.02);
+    --sh-hover: 0 6px 18px -6px rgba(23,32,60,.12);
+    --sh-pop: 0 12px 32px rgba(15,23,42,.14);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--t1); font: 13px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  svg.ic { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 整体壳结构：左侧固定配置端主导航 + 右侧独立滚动内容区 */
+  .shell { display: flex; height: 100vh; width: 100%; overflow: hidden; }
+  .sidebar {
+    width: 212px;
+    flex: none;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 14px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #3E63DD, #6E4BD8);
+    display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px; flex: none;
+  }
+  .brand b { display: block; font-size: 14px; line-height: 1.25; color: var(--t1); }
+  .brand small { display: block; font-size: 12px; color: var(--t3); line-height: 1.25; }
+
+  .user-portal-card {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 2px 12px; padding: 9px 11px;
+    border: 1px solid #DCE3FA; border-radius: 12px;
+    background: linear-gradient(135deg, #F3F6FF, #F6F2FF);
+    color: var(--t1); text-decoration: none; font-weight: 600; font-size: 13px;
+  }
+  .user-portal-icon {
+    width: 26px; height: 26px; border-radius: 7px; background: var(--blue); color: #fff;
+    display: grid; place-items: center; flex: none;
+  }
+  .nav-group { margin: 12px 10px 4px; font-size: 12px; color: var(--t3); }
+  .nav-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8px 10px; border-radius: 8px; color: var(--t2);
+    text-decoration: none; font-size: 13px; margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--hover); color: var(--t1); }
+  .nav-item.active { background: var(--blue-w); color: var(--blue-a); font-weight: 600; }
+  .nav-spacer { flex: 1; min-height: 16px; }
+  .nav-foot { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 8px; }
+  .acct { display: flex; align-items: center; gap: 9px; padding: 8px 10px 2px; }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 999px; background: var(--sunken);
+    border: 1px solid var(--line2); display: grid; place-items: center;
+    font-size: 12px; font-weight: 600; color: var(--t2);
+  }
+
+  /* 右侧主视图 */
+  .main { flex: 1; min-width: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+  .page-header {
+    background: var(--bg);
+    padding: 18px 32px 0;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner { max-width: 1320px; margin: 0 auto; }
+  .back-line { display: inline-flex; align-items: center; gap: 4px; color: var(--t3); font-size: 12px; margin-bottom: 4px; text-decoration: none; }
+  .back-line:hover { color: var(--t1); }
+  .title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .title-row h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.2px; color: var(--t1); }
+  .subtitle { margin: 3px 0 0; color: var(--t3); font-size: 13px; }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* 通用按钮 */
+  .btn {
+    height: 32px; padding: 0 12px; border-radius: var(--rc);
+    border: 1px solid var(--line2); background: var(--panel); color: var(--t1);
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500;
+    transition: border-color .14s, background .14s; white-space: nowrap;
+  }
+  .btn:hover { border-color: #AEB7C6; background: var(--soft); }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover { background: var(--blue-h); border-color: var(--blue-h); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--t2); }
+  .btn.ghost:hover { background: var(--hover); color: var(--t1); }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+  .btn.xs { height: 24px; padding: 0 8px; font-size: 12px; border-radius: 6px; }
+
+  /* 一级页签 */
+  .top-tabs { display: flex; align-items: center; gap: 24px; margin-top: 12px; }
+  .top-tab {
+    padding: 8px 2px 10px; border: 0; background: transparent;
+    border-bottom: 2px solid transparent; color: var(--t2); font-size: 13.5px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px; margin-bottom: -1px;
+  }
+  .top-tab:hover { color: var(--t1); }
+  .top-tab.active { color: var(--t1); font-weight: 600; border-bottom-color: var(--blue); }
+  .tab-cnt {
+    padding: 1px 7px; border-radius: 999px; font-size: 11.5px;
+    background: var(--sunken); color: var(--t3); font-weight: 500; font-variant-numeric: tabular-nums;
+  }
+  .top-tab.active .tab-cnt { background: var(--blue-w); color: var(--blue-a); }
+
+  /* 内容区 */
+  .content { padding: 18px 32px 56px; }
+  .content-inner { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+  /* 全局筛选栏 */
+  .filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .filter-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .filter-item { display: inline-flex; align-items: center; gap: 6px; }
+  .filter-label { font-size: 12px; color: var(--t3); white-space: nowrap; }
+  select.in, input.in {
+    height: 32px; padding: 0 10px; border-radius: var(--rc);
+    border: 1px solid var(--line2); background: var(--panel); color: var(--t1); font-size: 13px;
+  }
+  select.in { padding-right: 26px; cursor: pointer; }
+  select.in:focus, input.in:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(62,99,221,.14); }
+
+  .seg {
+    display: inline-flex; align-items: center; background: #E7EAF0;
+    padding: 2px; border-radius: 9px; gap: 2px;
+  }
+  .seg button {
+    border: 0; background: transparent; height: 28px; padding: 0 11px;
+    border-radius: 7px; font-size: 12px; color: var(--t2); font-weight: 500;
+  }
+  .seg button.active { background: var(--panel); color: var(--t1); font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,.08); }
+
+  /* ==================== 头部 4 大核心指标卡 ==================== */
+  .hero-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .hero-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    box-shadow: var(--sh);
+    padding: 16px 16px 13px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    position: relative;
+    cursor: pointer;
+    transition: border-color .16s, box-shadow .16s, background .16s;
+  }
+  .tri-rates {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    width: 100%;
+  }
+  .tri-item { display: flex; flex-direction: column; gap: 2px; }
+  .tri-item small { font-size: 11px; color: var(--t3); white-space: nowrap; }
+  .tri-item b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .hero-card:hover {
+    border-color: #C3CCD9;
+    box-shadow: var(--sh-hover);
+  }
+  .hero-card.active {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(62,99,221,.12);
+  }
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hero-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--t2);
+  }
+  .hero-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .hero-icon svg { width: 14px; height: 14px; }
+  .hi-exp { background: var(--blue-w); color: var(--blue-a); }
+  .hi-clk { background: var(--violet-w); color: var(--violet-t); }
+  .hi-rec { background: var(--green-w); color: var(--green); }
+  .hi-eff { background: var(--teal-w); color: var(--teal); }
+
+  .delta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .delta-pill.up { background: var(--green-w); color: var(--green); }
+  .delta-pill.down { background: var(--red-w); color: var(--red); }
+
+  /* 主数值区：大号核心数值 + 同基线关联量率对照 + 右侧迷你趋势火花线 */
+  .hero-mid {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hero-main-num {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .hero-big {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--t1);
+    line-height: 1.1;
+    letter-spacing: -0.6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-unit {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--t3);
+    margin-left: -4px;
+  }
+  .hero-paired {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--t2);
+    background: var(--sunken);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .hero-paired.green {
+    background: var(--green-w);
+    color: var(--green);
+  }
+  .spark {
+    width: 68px;
+    height: 26px;
+    flex: none;
+  }
+
+  /* 卡片底栏：单行关键辅助口径，绝不折行拥挤 */
+  .hero-foot {
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--t3);
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-foot b { color: var(--t2); font-weight: 600; }
+
+  /* 次级健康度状态条（轻量内联，不抢头部 4 大核心指标视觉权重） */
+  .sub-health-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 8px 16px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--t3);
+  }
+  .sh-items { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .sh-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--green-s); display: inline-block; margin-right: 6px; }
+  .sh-item b { color: var(--t1); font-weight: 600; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .sh-sep { color: var(--line2); }
+
+  /* 通用卡片 */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    box-shadow: var(--sh);
+  }
+  .card-head {
+    padding: 14px 20px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+  }
+  .card-title { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--t1); margin: 0; }
+  .card-sub { font-size: 12px; color: var(--t3); font-weight: 400; }
+
+  .up-good { color: var(--green-s); font-weight: 600; }
+  .down-bad { color: var(--red-s); font-weight: 600; }
+  .down-good { color: var(--green-s); font-weight: 600; }
+
+  /* 双栏：左漏斗与未回收去向拆解 + 右每日趋势图 */
+  .grid-2col {
+    display: grid;
+    grid-template-columns: minmax(390px, 0.9fr) minmax(0, 1.4fr);
+    gap: 16px;
+  }
+  .funnel-body { padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .f-steps { display: flex; flex-direction: column; gap: 10px; }
+  .f-step { display: grid; grid-template-columns: 108px minmax(0, 1fr) 108px; align-items: center; gap: 10px; }
+  .f-label { font-size: 12.5px; font-weight: 600; color: var(--t1); display: flex; align-items: center; gap: 6px; }
+  .f-dot { width: 7px; height: 7px; border-radius: 999px; flex: none; }
+  .f-track { height: 22px; background: var(--sunken); border-radius: 6px; overflow: hidden; position: relative; display: flex; align-items: center; }
+  .f-fill { height: 100%; border-radius: 6px; transition: width .3s ease; }
+  .f-conv-pill {
+    position: absolute; right: 6px; font-size: 11px; color: var(--t1); font-weight: 600;
+    font-variant-numeric: tabular-nums; background: rgba(255,255,255,.92);
+    padding: 1px 6px; border-radius: 4px; box-shadow: 0 1px 2px rgba(15,23,42,.06);
+  }
+  .f-num { text-align: right; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  .f-num b { color: var(--t1); font-weight: 700; }
+  .f-num small { color: var(--t3); margin-left: 4px; font-size: 11.5px; }
+
+  /* 次级诊断指标下沉至此：曝光卡片未回收原因拆解 */
+  .branch-box {
+    border-top: 1px dashed var(--line2);
+    padding-top: 13px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .branch-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--t2); font-weight: 600; }
+  .stacked-bar {
+    height: 10px; border-radius: 999px; overflow: hidden; display: flex; gap: 2px; background: var(--sunken);
+  }
+  .stacked-bar > i { display: block; height: 100%; transition: width .25s; }
+  .branch-legend {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; font-size: 12px;
+  }
+  .bl-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--t2); }
+  .bl-name { display: inline-flex; align-items: center; gap: 6px; }
+  .bl-swatch { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+
+  /* 右侧趋势图 */
+  .chart-body { padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .chart-legend { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12px; }
+  .legend-items { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .lg-i { display: inline-flex; align-items: center; gap: 6px; color: var(--t2); }
+  .lg-line { width: 12px; height: 3px; border-radius: 2px; }
+  .svg-wrap { width: 100%; height: 224px; position: relative; }
+  .svg-wrap svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .chart-tip {
+    position: absolute; top: 6px; right: 10px;
+    background: rgba(21,25,34,.92); color: #fff; padding: 7px 11px;
+    border-radius: 8px; font-size: 12px; pointer-events: none;
+    display: flex; gap: 12px; font-variant-numeric: tabular-nums;
+    box-shadow: 0 6px 18px rgba(15,23,42,.18);
+  }
+
+  /* 多维交叉下钻工作区 */
+  .dim-tabs {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 11px 20px; background: var(--soft); border-bottom: 1px solid var(--line);
+  }
+  .dim-pill {
+    height: 29px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--line2); background: var(--panel); color: var(--t2);
+    font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .dim-pill:hover { border-color: #9AA6BA; color: var(--t1); }
+  .dim-pill.active { background: var(--blue-w); border-color: var(--blue); color: var(--blue-a); font-weight: 600; }
+
+  .table-toolbar {
+    padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+  }
+  .chip-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .fchip {
+    height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid transparent;
+    background: var(--sunken); color: var(--t2); font-size: 12px; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .fchip span { color: var(--t3); font-variant-numeric: tabular-nums; }
+  .fchip.active { background: var(--t1); color: #fff; font-weight: 500; }
+  .fchip.active span { color: rgba(255,255,255,.75); }
+
+  /* 数据表格 */
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table.dt { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.dt th {
+    text-align: left; font-weight: 500; color: var(--t3); font-size: 12px;
+    padding: 9px 10px; background: var(--soft); border-bottom: 1px solid var(--line);
+    white-space: nowrap; user-select: none;
+  }
+  table.dt th:first-child, table.dt td:first-child { padding-left: 18px; }
+  table.dt th:last-child, table.dt td:last-child { padding-right: 18px; }
+  table.dt th.sort-col { color: var(--blue-a); font-weight: 600; }
+  table.dt th.r, table.dt td.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.dt td { padding: 10px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  table.dt tbody tr { transition: background .12s; cursor: pointer; }
+  table.dt tbody tr:hover { background: var(--sel); }
+  table.dt tbody tr:last-child td { border-bottom: 0; }
+
+  .cmp-media-row { display: flex; align-items: center; gap: 10px; min-width: 204px; }
+  .cmp-thumb {
+    width: 74px; height: 48px; flex: none;
+    border-radius: 7px; border: 1px solid #DFE3EC;
+    background: linear-gradient(180deg, #F7F9FC 0%, #EFF2F8 100%);
+    padding: 3px; display: grid; place-items: center;
+    position: relative; box-shadow: inset 0 1px 0 #fff;
+  }
+  .cmp-thumb > svg { width: 100%; height: 100%; display: block; border-radius: 4px; }
+  .cmp-thumb-pop {
+    display: none; position: absolute; left: 82px; top: 50%; transform: translateY(-50%);
+    width: 236px; padding: 10px; border-radius: 12px; background: var(--panel);
+    border: 1px solid var(--line2); box-shadow: var(--sh-pop); z-index: 45; pointer-events: none;
+  }
+  .cmp-thumb-pop svg { width: 100%; height: 136px; display: block; border-radius: 7px; background: #F4F6FB; border: 1px solid var(--line); }
+  .cmp-thumb-pop span { display: block; margin-top: 6px; font-size: 11.5px; color: var(--t2); font-weight: 600; text-align: center; }
+  .cmp-thumb:hover .cmp-thumb-pop { display: block; }
+  .cmp-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .cmp-name-line { display: flex; align-items: center; gap: 5px; font-weight: 600; color: var(--t1); flex-wrap: wrap; }
+  .cmp-id { font-family: var(--mono); font-size: 11px; color: var(--t3); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+  .sub-num { display: block; font-size: 11.5px; color: var(--t3); margin-top: 2px; font-weight: 400; }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 20px; padding: 0 7px; border-radius: 5px; font-size: 11.5px; font-weight: 500; white-space: nowrap;
+  }
+  .tag.blue { background: var(--blue-w); color: var(--blue-a); }
+  .tag.violet { background: var(--violet-w); color: var(--violet-t); }
+  .tag.teal { background: var(--teal-w); color: var(--teal); }
+  .tag.gray { background: var(--sunken); color: var(--t2); }
+  .tag.green { background: var(--green-w); color: var(--green); }
+  .tag.amber { background: var(--amber-w); color: var(--amber); }
+  .tag.red { background: var(--red-w); color: var(--red); }
+  .vtag {
+    font-family: var(--mono); font-size: 11px; padding: 0 5px; height: 18px;
+    line-height: 18px; border-radius: 4px; background: var(--blue-w); color: var(--blue-a);
+  }
+
+  .rate-bar-cell { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 86px; }
+  .mini-track { width: 38px; height: 6px; border-radius: 999px; background: var(--sunken); overflow: hidden; flex: none; }
+  .mini-fill { height: 100%; border-radius: 999px; }
+
+  /* 异常诊断 + 组件缺口 */
+  .diag-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.85fr); gap: 16px; }
+  .watch-list { display: flex; flex-direction: column; }
+  .watch-row {
+    padding: 13px 20px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .watch-row:last-child { border-bottom: 0; }
+  .watch-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .watch-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; font-weight: 600; }
+  .watch-issues { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--t2); }
+  .watch-issues b.warn { color: var(--amber-s); }
+  .watch-issues b.err { color: var(--red-s); }
+
+  .gap-body { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .gap-kpi { display: flex; align-items: baseline; gap: 8px; }
+  .gap-kpi strong { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .gap-item { display: flex; flex-direction: column; gap: 5px; }
+  .gap-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+  .gap-track { height: 6px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+  .gap-fill { height: 100%; border-radius: 999px; background: var(--blue); }
+
+  /* Tab 2：数据回收中心 */
+  .rec-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .rec-card { padding: 16px 18px; }
+  .rec-card .k { font-size: 12px; color: var(--t3); font-weight: 500; }
+  .rec-card .v { font-size: 24px; font-weight: 700; margin: 5px 0 3px; font-variant-numeric: tabular-nums; }
+  .rec-card .d { font-size: 12px; color: var(--t3); }
+
+  .payload-preview {
+    font-family: var(--mono); font-size: 11.5px; color: var(--t2);
+    background: var(--sunken); border: 1px solid var(--line); border-radius: 6px;
+    padding: 4px 8px; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    display: inline-block; vertical-align: middle;
+  }
+  .matrix-cell { display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .matrix-cell input { accent-color: var(--blue); cursor: pointer; }
+
+  /* 右侧统一 600px 抽屉 */
+  .drawer-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.32);
+    z-index: 60; display: flex; justify-content: flex-end;
+  }
+  .drawer {
+    width: 600px; max-width: 94vw; height: 100vh; background: var(--panel);
+    display: flex; flex-direction: column; box-shadow: -12px 0 36px rgba(15,23,42,.16);
+  }
+  .drawer-head {
+    padding: 16px 22px 14px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  .drawer-head h2 { margin: 0; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .drawer-meta { margin-top: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 18px 22px 28px; display: flex; flex-direction: column; gap: 18px; }
+  .drawer-foot {
+    padding: 12px 22px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--soft);
+  }
+  .d-sec { display: flex; flex-direction: column; gap: 10px; }
+  .d-sec h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--t1); display: flex; align-items: center; justify-content: space-between; }
+  .slot-list { display: flex; flex-direction: column; gap: 8px; }
+  .slot-item {
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft);
+    display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  }
+  .code-block {
+    margin: 0; padding: 12px 14px; border-radius: 10px;
+    background: #0F172A; color: #E2E8F0; font: 12px/1.6 var(--mono);
+    overflow-x: auto; white-space: pre-wrap;
+  }
+  .def-card {
+    padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .def-card b { font-size: 13px; color: var(--t1); display: flex; align-items: center; justify-content: space-between; }
+  .def-formula {
+    font-family: var(--mono); font-size: 11.5px; color: var(--blue-a);
+    background: var(--blue-w); padding: 4px 8px; border-radius: 6px; width: fit-content;
+  }
+  .def-desc { font-size: 12.5px; color: var(--t2); margin: 0; line-height: 1.6; }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 28px; z-index: 90;
+    background: #151922; color: #fff; padding: 9px 16px; border-radius: 9px;
+    font-size: 13px; box-shadow: var(--sh-pop);
+  }
+
+  @media (max-width: 1220px) {
+    .hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2col, .diag-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 980px) {
+    .sidebar { display: none; }
+    .page-header, .content { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- 左侧配置端主导航（线性 SVG 图标，零 Emoji） -->
+  <aside class="sidebar" aria-label="配置端主导航">
+    <div class="brand">
+      <div class="brand-mark">≡</div>
+      <div><b>智能交互助手</b><small>配置端</small></div>
+    </div>
+    <a class="user-portal-card" href="../../" target="_blank">
+      <span class="user-portal-icon">
+        <svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </span>
+      <span style="flex:1">用户端</span>
+      <span style="color:var(--t3);font-size:12px">↗</span>
+    </a>
+
+    <div class="nav-group">智能交互</div>
+    <a class="nav-item" href="../#/library">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 3L3 8l9 5 9-5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg>
+      组件库
+    </a>
+    <a class="nav-item" href="../#/builtin">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      内置组件库
+    </a>
+    <a class="nav-item" href="../#/themes">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><circle cx="12" cy="15" r="1" fill="currentColor"/></svg>
+      风格主题
+    </a>
+
+    <div class="nav-group">模型路由</div>
+    <a class="nav-item" href="../#/models">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>
+      模型接入
+    </a>
+    <a class="nav-item" href="../#/profiles">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      模型画像
+    </a>
+    <a class="nav-item" href="../#/policies">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a4 4 0 0 1 4 4v5.5"/></svg>
+      路由策略
+    </a>
+
+    <div class="nav-group">数据分析</div>
+    <a class="nav-item active" href="#effect" aria-current="page">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      智能组件分析
+    </a>
+    <a class="nav-item" href="../#/routing">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+      智能路由分析
+    </a>
+
+    <div class="nav-spacer"></div>
+    <div class="nav-foot">
+      <a class="nav-item" href="../#/products">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        产品接入
+      </a>
+      <a class="nav-item" href="../#/logs">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        操作日志
+      </a>
+      <div class="acct">
+        <span class="avatar">ZH</span>
+        <div>
+          <div style="font-size:12.5px;font-weight:600;color:var(--t1)">ZHANG</div>
+          <div style="font-size:11px;color:var(--t3)">用户账户</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 主工作区 -->
+  <div class="main">
+    <header class="page-header">
+      <div class="header-inner">
+        <a class="back-line" href="../#/library">‹ 返回</a>
+        <div class="title-row">
+          <div style="min-width:0">
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <h1>智能组件分析</h1>
+              <span style="width:1px;height:18px;background:var(--line2)"></span>
+              <div id="prod-switcher-mount">
+                <label class="filter-item" style="background:var(--panel);border:1px solid var(--line);padding:3px 10px 3px 6px;border-radius:10px;box-shadow:var(--sh)">
+                  <span style="width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#3E63DD,#6E4BD8);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700">✦</span>
+                  <span style="font-size:12px;color:var(--t3)">当前产品</span>
+                  <select id="f-product" style="border:0;background:transparent;font-weight:600;font-size:13px;color:var(--t1);outline:none;cursor:pointer">
+                    <option value="智能交互助手" selected>智能交互助手</option>
+                    <option value="官网智能客服">官网智能客服</option>
+                    <option value="电商导购助手">电商导购助手</option>
+                    <option value="售后服务台">售后服务台</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <p class="subtitle">监测当前产品下组件的曝光、点击交互与结构化数据回收效果，支持多维交叉下钻与回流导出。</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn" id="btn-open-defs">
+              <svg class="ic" style="width:14px;height:14px;color:var(--t2)" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+              统计口径
+            </button>
+            <button type="button" class="btn primary" id="btn-export-report">
+              <svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              导出数据
+            </button>
+          </div>
+        </div>
+
+        <nav class="top-tabs" role="tablist" aria-label="组件分析视图">
+          <button type="button" class="top-tab active" data-top-tab="report" role="tab" aria-selected="true">
+            组件多维分析
+          </button>
+          <button type="button" class="top-tab" data-top-tab="recovery" role="tab" aria-selected="false">
+            数据回收明细 <span class="tab-cnt" id="badge-rec-cnt">11,851</span>
+          </button>
+          <button type="button" class="top-tab" data-top-tab="quality" role="tab" aria-selected="false">
+            调用抽检 <span class="tab-cnt">48</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- ==================== TAB 1: 组件多维分析 ==================== -->
+    <main class="content" id="panel-report">
+      <div class="content-inner">
+        <!-- 全局筛选器 -->
+        <section class="filter-bar" aria-label="维度筛选">
+          <div class="filter-group">
+            <label class="filter-item">
+              <span class="filter-label">来源</span>
+              <select class="in" id="f-source">
+                <option value="end_user" selected>终端用户</option>
+                <option value="console">对话助手</option>
+                <option value="all">全部来源</option>
+              </select>
+            </label>
+            <label class="filter-item">
+              <span class="filter-label">形态</span>
+              <select class="in" id="f-kind">
+                <option value="all" selected>全部形态</option>
+                <option value="组合组件">组合组件</option>
+                <option value="原子组件">原子组件</option>
+              </select>
+            </label>
+            <label class="filter-item">
+              <span class="filter-label">监测画像</span>
+              <select class="in" id="f-profile">
+                <option value="all" selected>全部监测类型</option>
+                <option value="recovery">需点击+数据回收组件</option>
+                <option value="click_only">仅看点击率组件 (无表单回收)</option>
+                <option value="display_only">纯展示组件 (不考核点击率)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="seg" id="f-days" role="group" aria-label="时间范围">
+            <button type="button" data-days="7">近 7 天</button>
+            <button type="button" data-days="14">近 14 天</button>
+            <button type="button" data-days="30" class="active">近 30 天</button>
+            <button type="button" data-days="90">近 90 天</button>
+          </div>
+        </section>
+
+        <!-- ==================== 头部四大核心指标卡（曝光量 · 组件点击率 · 数据回收率 · 渲染与动作质量） ==================== -->
+        <section class="hero-kpis" aria-label="头部核心指标">
+          <!-- 1. 有效曝光量 -->
+          <div class="hero-card active" data-metric="exp" title="口径：sia.render 挂载成功且视口可见面积 ≥ 50% 持续 ≥ 1s 的组件实例数">
+            <div class="hero-top">
+              <span class="hero-name">
+                <span class="hero-icon hi-exp">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </span>
+                有效曝光量
+              </span>
+              <span class="delta-pill up" id="kpi-exp-d">▲ 24.6%</span>
+            </div>
+            <div class="hero-mid">
+              <div class="hero-main-num">
+                <span class="hero-big" id="kpi-exp">28,620</span>
+                <span class="hero-unit">次</span>
+              </div>
+              <svg class="spark" viewBox="0 0 68 26" aria-hidden="true">
+                <polyline fill="none" stroke="#3E63DD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="2,21 13,19 24,16 35,17 46,11 57,7 66,4"/>
+              </svg>
+            </div>
+            <div class="hero-foot">
+              <span>渲染请求 <b id="kpi-invoke">29,107</b></span>
+              <span>曝光成功率 <b>98.3%</b></span>
+            </div>
+          </div>
+
+          <!-- 2. 组件点击率 (仅考核需点击组件，自动剔除纯展示组件) -->
+          <div class="hero-card" data-metric="ctr" title="口径：仅统计「需看点击率」组件（自动剔除纯展示类组件曝光分母）">
+            <div class="hero-top">
+              <span class="hero-name">
+                <span class="hero-icon hi-clk">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-6 0v8l-2.6-1.7a1.7 1.7 0 0 0-2.4 2.3L7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-6a2.5 2.5 0 0 0-2.5-2.5H14z"/></svg>
+                </span>
+                组件点击率
+              </span>
+              <span class="delta-pill up" id="kpi-ctr-d">▲ 3.4 pt</span>
+            </div>
+            <div class="hero-mid">
+              <div class="hero-main-num">
+                <span class="hero-big" id="kpi-ctr">64.9%</span>
+                <span class="hero-paired" id="kpi-clk-cnt">16,375 次</span>
+              </div>
+            </div>
+            <div class="hero-foot">
+              <span>仅计需点击组件</span>
+              <span>点击组件展示 <b id="kpi-click-denom">25,220</b></span>
+            </div>
+          </div>
+
+          <!-- 4. 数据回收率 & 回收条数 (仅计采集/决策组件) -->
+          <div class="hero-card" data-metric="rec" title="口径：触发 onAction 成功回流结构化数据的实例数 ÷ 采集与确认类组件有效曝光量">
+            <div class="hero-top">
+              <span class="hero-name">
+                <span class="hero-icon hi-rec">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </span>
+                数据回收率
+              </span>
+              <span class="delta-pill up" id="kpi-rec-d">▲ 4.8 pt</span>
+            </div>
+            <div class="hero-mid">
+              <div class="hero-main-num">
+                <span class="hero-big" id="kpi-rec-rate">66.0%</span>
+              </div>
+              <svg class="spark" viewBox="0 0 68 26" aria-hidden="true">
+                <polyline fill="none" stroke="#12875A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="2,22 13,19 24,17 35,18 46,12 57,8 66,5"/>
+              </svg>
+            </div>
+            <div class="hero-foot">
+              <span>数据回收数量 <b id="kpi-rec-cnt">12,186</b></span>
+              <span>数据回收组件曝光次数 <b id="kpi-rec-denom">18,460</b></span>
+            </div>
+          </div>
+
+          <!-- 5. 填参失败率 / 渲染降级率 / 动作 API 成功率 -->
+          <div class="hero-card" data-metric="eff" title="sia.render 入参 Schema 校验失败率、前端渲染异常降级率、组件绑定动作 API 执行成功率">
+            <div class="hero-top">
+              <span class="hero-name">
+                <span class="hero-icon" style="background:var(--amber-w);color:var(--amber)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+                渲染与动作质量
+              </span>
+              <span class="tag green">健康</span>
+            </div>
+            <div class="hero-mid">
+              <div class="tri-rates">
+                <div class="tri-item">
+                  <small>填参失败</small>
+                  <b id="kpi-schema-err">1.1%</b>
+                </div>
+                <div class="tri-item">
+                  <small>渲染降级</small>
+                  <b id="kpi-fallback">0.6%</b>
+                </div>
+                <div class="tri-item">
+                  <small>API 成功</small>
+                  <b style="color:var(--green)" id="kpi-api-ok">99.1%</b>
+                </div>
+              </div>
+            </div>
+            <div class="hero-foot">
+              <span>降级兜底 <b>167 次</b></span>
+              <span>动作 API 调用 <b>4,218 次</b></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 第二区：左转化漏斗与流失归因 + 右每日趋势图 -->
+        <!-- 第二区：全宽每日曝光 · 点击 · 回收双轴趋势图 -->
+        <section class="card" aria-label="曝光点击与数据回收趋势">
+          <div class="card-head">
+            <h2 class="card-title">曝光、点击与数据回收趋势</h2>
+            <div class="seg" id="chart-granularity">
+              <button type="button" class="active" data-gran="day">按日</button>
+              <button type="button" data-gran="week">按周</button>
+            </div>
+          </div>
+          <div class="chart-body">
+            <div class="chart-legend">
+              <div class="legend-items">
+                <span class="lg-i"><i class="lg-line" style="background:#DCE4FA;height:8px;border-radius:2px"></i>有效曝光量</span>
+                <span class="lg-i"><i class="lg-line" style="background:#6E4BD8"></i>组件点击量</span>
+                <span class="lg-i"><i class="lg-line" style="background:#12875A"></i>数据回收量</span>
+                <span class="lg-i"><i class="lg-line" style="border-top:2px dashed #3E63DD;height:0"></i>数据回收率 (%)</span>
+              </div>
+            </div>
+            <div class="svg-wrap" style="height:210px">
+              <div class="chart-tip" id="chart-tip">
+                <span>12-08</span>
+                <span>曝光 <b>742</b></span>
+                <span style="color:#C4B5FD">点击 <b>586</b> (79.0%)</span>
+                <span style="color:#6EE7B7">回收 <b>495</b> (66.7%)</span>
+              </div>
+              <svg id="trend-svg" viewBox="0 0 1160 210" preserveAspectRatio="none" aria-label="趋势图"></svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- 第三区：多维交叉下钻表 -->
+        <section class="card" aria-label="多维交叉分析">
+          <div class="card-head">
+            <h2 class="card-title">多维分析明细</h2>
+            <div style="display:flex;align-items:center;gap:8px">
+              <input type="search" class="in" id="cmp-search" placeholder="搜索组件名称或 ID" style="width:196px;height:30px;font-size:12.5px">
+              <button type="button" class="btn sm" onclick="showToast('已导出当前维度 CSV')">导出明细</button>
+            </div>
+          </div>
+
+          <div class="dim-tabs" id="dim-switcher" role="tablist">
+            <button type="button" class="dim-pill active" data-dim="component">按组件</button>
+            <button type="button" class="dim-pill" data-dim="kind_source">按形态与来源</button>
+            <button type="button" class="dim-pill" data-dim="stage">按对话阶段</button>
+            <button type="button" class="dim-pill" data-dim="model">按驱动模型</button>
+            <button type="button" class="dim-pill" data-dim="client">按终端与主题</button>
+          </div>
+
+          <div class="table-toolbar" id="cmp-cat-toolbar">
+            <div class="chip-row" id="cat-chips">
+              <button type="button" class="fchip active" data-cat="all">全部 <span>14</span></button>
+              <button type="button" class="fchip" data-cat="澄清与选择">澄清与选择 <span>4</span></button>
+              <button type="button" class="fchip" data-cat="表单填写">表单填写 <span>2</span></button>
+              <button type="button" class="fchip" data-cat="决策确认">决策确认 <span>3</span></button>
+              <button type="button" class="fchip" data-cat="展示追踪">展示追踪 <span>4</span></button>
+              <button type="button" class="fchip" data-cat="评价反馈">评价反馈 <span>1</span></button>
+            </div>
+            <span style="font-size:12px;color:var(--t3)" id="sort-indicator">当前按「有效曝光量」降序 · 点击上方指标卡可切换排序</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="dt" id="multi-dim-table">
+              <thead id="md-thead"></thead>
+              <tbody id="md-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 2: 数据回收明细 ==================== -->
+    <main class="content" id="panel-recovery" hidden>
+      <div class="content-inner">
+        <section class="rec-summary">
+          <div class="card rec-card">
+            <div class="k">累计回收数据条数</div>
+            <div class="v">11,851</div>
+            <div class="d">较上期 <span class="up-good">▲ 29.4%</span> · 涉及 10 个组件</div>
+          </div>
+          <div class="card rec-card">
+            <div class="k">整体数据回收率</div>
+            <div class="v" style="color:var(--green)">64.2%</div>
+            <div class="d">较上期 <span class="up-good">▲ 4.8 pt</span> · 点击转回收 83.6%</div>
+          </div>
+          <div class="card rec-card">
+            <div class="k">字段平均填充完整度</div>
+            <div class="v">89.4%</div>
+            <div class="d">必填项 100% · 选填项填充率 68.2%</div>
+          </div>
+          <div class="card rec-card">
+            <div class="k">回收数据有效率</div>
+            <div class="v">88.5%</div>
+            <div class="d">直调业务接口成功 99.1% (4,218 次)</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <div class="seg" id="rec-view-mode">
+                <button type="button" class="active" data-rmode="stream">回收载荷明细</button>
+                <button type="button" data-rmode="matrix">组件 × 产品批量导出</button>
+              </div>
+              <span class="card-sub">敏感字段默认脱敏展示</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <select class="in" id="rec-export-fmt" style="height:30px;font-size:12.5px">
+                <option value="CSV">CSV</option>
+                <option value="JSON">JSON</option>
+              </select>
+              <button type="button" class="btn sm primary" onclick="showToast('已导出所选回收数据')">导出所选数据</button>
+            </div>
+          </div>
+
+          <div id="rec-stream-view">
+            <div class="table-toolbar">
+              <div class="filter-group">
+                <select class="in" id="rec-filter-cmp" style="height:30px;font-size:12.5px">
+                  <option value="all">全部组件</option>
+                  <option value="ClarifyCard">需求澄清卡 (ClarifyCard)</option>
+                  <option value="biz.order_refund_confirm">退订与退款确认卡</option>
+                  <option value="PlanSelectCard">方案比选卡 (PlanSelectCard)</option>
+                  <option value="RatingFeedbackCard">满意度评价卡</option>
+                </select>
+                <select class="in" id="rec-filter-eff" style="height:30px;font-size:12.5px">
+                  <option value="all">全部状态</option>
+                  <option value="有效">有效</option>
+                  <option value="文字重述">文字重述</option>
+                  <option value="待判定">待判定</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="dt">
+                <thead>
+                  <tr>
+                    <th>回收时间</th>
+                    <th>组件 / 实例 ID</th>
+                    <th>使用产品</th>
+                    <th>触发动作</th>
+                    <th>回收内容（JSON）</th>
+                    <th class="r">字段完整度</th>
+                    <th>有效性</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="rec-stream-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="rec-matrix-view" hidden>
+            <div class="table-toolbar">
+              <span style="font-size:12.5px;color:var(--t2)">按组件勾选导出当前产品的结构化回流数据：</span>
+              <span style="font-size:12.5px;font-weight:600;color:var(--blue-a)" id="rec-batch-summary">已选全部采集组件</span>
+            </div>
+            <div class="table-wrap">
+              <table class="dt">
+                <thead>
+                  <tr>
+                    <th>组件预览与名称</th>
+                    <th>形态</th>
+                    <th>所属产品</th>
+                    <th class="r">字段平均完整度</th>
+                    <th class="r">可导出回收条数</th>
+                  </tr>
+                </thead>
+                <tbody id="rec-matrix-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 3: 调用抽检 ==================== -->
+    <main class="content" id="panel-quality" hidden>
+      <div class="content-inner">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">组件调用抽检</h2>
+              <span class="card-sub">核验模型选卡准确性与参数校验结果</span>
+            </div>
+            <span class="tag green">触发准确率 91.7% (已标 180 条)</span>
+          </div>
+          <div class="table-wrap">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>用户问题</th>
+                  <th>调用组件 · 模型</th>
+                  <th>校验状态</th>
+                  <th>结果</th>
+                  <th>标注</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 右侧抽屉 1：单组件下钻详情 -->
+<div class="drawer-backdrop" id="cmp-drawer-backdrop" hidden>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="cmp-drawer-title">
+    <div class="drawer-head">
+      <div>
+        <h2 id="cmp-drawer-title">需求澄清卡 <span class="vtag">v1.2.0</span></h2>
+        <div class="drawer-meta" id="cmp-drawer-meta"></div>
+      </div>
+      <button type="button" class="btn sm" onclick="closeDrawers()">关闭</button>
+    </div>
+    <div class="drawer-body" id="cmp-drawer-body"></div>
+    <div class="drawer-foot">
+      <span style="font-size:12px;color:var(--t3)">近 30 天 · 曝光归因口径</span>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn sm" onclick="switchTopTab('recovery');closeDrawers();">查看回收明细</button>
+        <button type="button" class="btn sm primary" onclick="showToast('已打开组件编辑页')">编辑组件</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- 右侧抽屉 2：统计口径 -->
+<div class="drawer-backdrop" id="defs-drawer-backdrop" hidden>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="defs-title">
+    <div class="drawer-head">
+      <div>
+        <h2 id="defs-title">统计口径</h2>
+        <div class="drawer-meta">
+          <span class="tag blue">曝光归因制</span>
+          <span class="tag gray">工作区时区 UTC+8</span>
+          <span class="tag green">比例对比看百分点 (pt)</span>
+        </div>
+      </div>
+      <button type="button" class="btn sm" onclick="closeDrawers()">关闭</button>
+    </div>
+    <div class="drawer-body">
+      <div class="d-sec">
+        <h3>一、四项头部核心指标口径</h3>
+        <div class="def-card">
+          <b><span>1. 有效曝光量 与 SDK 渲染请求数</span><span class="tag blue">规模基数</span></b>
+          <div class="def-formula">有效曝光：sia.render 挂载成功 ∧ 视口可见面积 ≥ 50% ∧ 停留 ≥ 1s</div>
+          <p class="def-desc">按唯一卡片实例 <code>instance_id</code> 统计；底栏附 SDK <code>sia.render</code> 总渲染请求数与曝光成功率。</p>
+        </div>
+        <div class="def-card">
+          <b><span>2. 组件点击率 (CTR) —— 按组件画像分治</span><span class="tag violet">仅计需点击组件</span></b>
+          <div class="def-formula">组件点击率 = 需点击组件中有交互的实例数 ÷ 需点击组件有效曝光量 × 100%</div>
+          <p class="def-desc"><b>纯展示组件（如核心指标卡、进度状态卡）一眼即可获取完整信息，不考核点击率</b>，其曝光量自动从全局点击率分母中剔除。</p>
+        </div>
+        <div class="def-card">
+          <b><span>3. 数据回收率 —— 仅计采集与决策闭环组件</span><span class="tag green">核心转化</span></b>
+          <div class="def-formula">数据回收率 = 触发 onAction 成功回流结构化数据的实例数 ÷ 采集决策类组件有效曝光量 × 100%</div>
+          <p class="def-desc">轻交互组件（如来源角标、纯跳转卡片）虽看点击率但无结构化表单回流，不计入数据回收率分母。</p>
+        </div>
+        <div class="def-card">
+          <b><span>4. 填参失败率 / 渲染降级率 / 动作 API 成功率</span><span class="tag amber">渲染与执行护栏</span></b>
+          <div class="def-formula">填参失败率 = sia.render Schema 校验失败数 ÷ SDK 渲染请求总数；API 成功率 = 2xx 回执数 ÷ 触发动作 API 数</div>
+          <p class="def-desc">均在 <code>sia.render</code> 生命周期与动作回调内 100% 闭环采集。</p>
+        </div>
+      </div>
+
+      <div class="d-sec">
+        <h3>时间归属与对比规则</h3>
+        <div class="def-card">
+          <b><span>跨天归因与较上期计算</span></b>
+          <p class="def-desc">• 漏斗与转化率按<b>卡片曝光日期</b>归因，确保跨天提交不出现单日转化率 &gt; 100%；数据回收明细默认按<b>提交时间</b>导出。<br>• 较上期：与紧邻的前一段等长时间对比；次数看增减百分比（%），比例看相差百分点（pt）。</p>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <span style="font-size:12px;color:var(--t3)">预览对话与意图沙盒测试流量不计入正式报表</span>
+      <button type="button" class="btn sm primary" onclick="closeDrawers()">知道了</button>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+  // ==================== 数据模型 ====================
+  const COMPONENTS = [
+    {
+      id: 'ClarifyCard', name: '需求澄清卡', kind: '组合组件', origin: '系统内置', cat: '澄清与选择', ver: 'v1.2.0',
+      prods: ['电商导购助手', '官网智能客服', '售后服务台', '智能交互助手'],
+      exp: 3840, ctr: 83.8, recRate: 74.6, recCnt: 2865, bypass: 7.4, drop: 4.1, eff: 91.8, deltaRec: '+5.4 pt',
+      slots: [
+        { name: 'Body.DimensionOptions (多维选项槽)', action: 'select_option', share: '96.2%', avgTime: '2.8s' },
+        { name: 'Body.CustomNoteInput (补充说明输入槽)', action: 'input_note', share: '31.5%', avgTime: '9.4s' },
+        { name: 'Footer.PrimarySubmit (确认提交按钮)', action: 'submit_clarify', share: '89.0%', avgTime: '5.1s' },
+        { name: 'Footer.SkipButton (跳过按钮)', action: 'skip_clarify', share: '7.3%', avgTime: '3.2s' }
+      ],
+      variants: [
+        { name: 'ClarifyCard (内置母版)', prod: '智能交互助手', exp: 1420, ctr: '81.5%', rec: '71.2%', eff: '90.4%' },
+        { name: '导购偏好澄清卡 (预设派生)', prod: '电商导购助手', exp: 1680, ctr: '86.9%', rec: '78.8%', eff: '93.5%' },
+        { name: '故障现象定位卡 (预设派生)', prod: '售后服务台', exp: 740, ctr: '81.1%', rec: '71.6%', eff: '89.8%' }
+      ],
+      samplePayload: {
+        instance_id: 'ins_20261208_9941a',
+        component_id: 'ClarifyCard',
+        action_id: 'submit_clarify',
+        recovered_values: { scene: '居家办公笔记本', budget: '6000-8000元', weight: '<1.4kg', note: '双 Type-C 外接 4K' },
+        outcome: 'effective'
+      }
+    },
+    {
+      id: 'QuickReplyCard', name: '快捷追问卡', kind: '组合组件', origin: '系统内置', cat: '澄清与选择', ver: 'v1.1.0',
+      prods: ['电商导购助手', '官网智能客服', '售后服务台', '智能交互助手'],
+      exp: 2950, ctr: 81.4, recRate: 76.2, recCnt: 2248, bypass: 9.8, drop: 1.9, eff: 90.2, deltaRec: '+3.8 pt'
+    },
+    {
+      id: 'biz.order_refund_confirm', name: '退订与退款确认卡', kind: '组合组件', origin: '扩展派生', cat: '决策确认', ver: 'v2.0.1',
+      prods: ['售后服务台', '电商导购助手'],
+      exp: 2180, ctr: 88.5, recRate: 79.4, recCnt: 1731, bypass: 4.2, drop: 3.8, eff: 94.6, deltaRec: '+6.2 pt',
+      slots: [
+        { name: 'Body.RefundReasonSelect (退款原因选择槽)', action: 'pick_reason', share: '94.1%', avgTime: '3.6s' },
+        { name: 'Footer.ConfirmRefundBtn (确认申请退款 · API)', action: 'apply_refund', share: '89.7%', avgTime: '6.2s' },
+        { name: 'Footer.CancelBtn (暂不退订)', action: 'cancel_refund', share: '8.4%', avgTime: '4.0s' }
+      ]
+    },
+    {
+      id: 'ActionConfirmCard', name: '操作确认卡', kind: '组合组件', origin: '系统内置', cat: '决策确认', ver: 'v1.0.0',
+      prods: ['官网智能客服', '售后服务台', '智能交互助手'],
+      exp: 1890, ctr: 82.0, recRate: 71.5, recCnt: 1351, bypass: 6.1, drop: 4.3, eff: 92.4, deltaRec: '+2.9 pt'
+    },
+    {
+      id: 'PlanSelectCard', name: '方案比选卡', kind: '组合组件', origin: '系统内置', cat: '决策确认', ver: 'v1.1.0',
+      prods: ['电商导购助手', '官网智能客服', '智能交互助手'],
+      exp: 1540, ctr: 74.2, recRate: 58.6, recCnt: 902, bypass: 13.5, drop: 8.2, eff: 79.4, deltaRec: '-11.2 pt', warn: '填参告警'
+    },
+    {
+      id: 'InfoCollectCard', name: '结构化信息采集卡', kind: '组合组件', origin: '系统内置', cat: '表单填写', ver: 'v1.3.0',
+      prods: ['官网智能客服', '售后服务台', '智能交互助手'],
+      exp: 1460, ctr: 71.5, recRate: 55.8, recCnt: 815, bypass: 12.6, drop: 11.4, eff: 87.9, deltaRec: '+4.1 pt'
+    },
+    {
+      id: 'RatingFeedbackCard', name: '满意度评价卡', kind: '组合组件', origin: '系统内置', cat: '评价反馈', ver: 'v1.0.0',
+      prods: ['电商导购助手', '官网智能客服', '售后服务台', '智能交互助手'],
+      exp: 1380, ctr: 66.4, recRate: 59.0, recCnt: 814, bypass: 8.1, drop: 5.2, eff: 95.1, deltaRec: '+7.5 pt'
+    },
+    {
+      id: 'Prompts', name: '提示集快捷选项', kind: '原子组件', origin: '系统内置', cat: '澄清与选择', ver: 'v2.1.0',
+      prods: ['电商导购助手', '官网智能客服', '售后服务台', '智能交互助手'],
+      exp: 1240, ctr: 46.8, recRate: 46.8, recCnt: 580, bypass: 31.2, drop: 0.0, eff: 83.4, deltaRec: '+1.2 pt'
+    },
+    {
+      id: 'SlotBookingCard', name: '时段预约卡', kind: '组合组件', origin: '系统内置', cat: '澄清与选择', ver: 'v1.0.2',
+      prods: ['官网智能客服', '售后服务台'],
+      exp: 1120, ctr: 63.8, recRate: 49.1, recCnt: 550, bypass: 28.4, drop: 6.3, eff: 84.5, deltaRec: '-3.6 pt', warn: '高绕过'
+    },
+    {
+      id: 'biz.aftersale_collect_card', name: '售后申请采集卡', kind: '组合组件', origin: '扩展派生', cat: '表单填写', ver: 'v1.1.0',
+      prods: ['售后服务台'],
+      exp: 860, ctr: 68.2, recRate: 38.4, recCnt: 330, bypass: 14.0, drop: 24.8, eff: 76.2, deltaRec: '-8.4 pt', warn: '高放弃'
+    },
+    {
+      id: 'biz.order_detail_card', name: '订单详情追踪卡', kind: '组合组件', origin: '扩展派生', cat: '展示追踪', ver: 'v1.4.0',
+      prods: ['电商导购助手', '售后服务台'],
+      exp: 2640, ctr: 42.5, recRate: null, recCnt: 1122, bypass: null, drop: null, eff: 93.8, deltaRec: '+2.4 pt', profile: 'click_only', apiOk: '99.4%'
+    },
+    {
+      id: 'Sources', name: '来源引用角标', kind: '原子组件', origin: '系统内置', cat: '展示追踪', ver: 'v2.1.0',
+      prods: ['官网智能客服', '智能交互助手', '电商导购助手', '售后服务台'],
+      exp: 4120, ctr: 28.4, recRate: null, recCnt: 1170, bypass: null, drop: null, eff: 95.6, deltaRec: '+1.8 pt', profile: 'click_only'
+    },
+    {
+      id: 'MetricGroupCard', name: '核心指标展示卡', kind: '组合组件', origin: '系统内置', cat: '展示追踪', ver: 'v1.0.0',
+      prods: ['智能交互助手', '电商导购助手'],
+      exp: 1960, ctr: null, recRate: null, recCnt: 0, bypass: null, drop: null, eff: 96.2, deltaRec: '+1.5 pt', profile: 'display_only'
+    },
+    {
+      id: 'ProgressTrackerCard', name: '进度状态追踪卡', kind: '组合组件', origin: '系统内置', cat: '展示追踪', ver: 'v1.1.0',
+      prods: ['售后服务台', '官网智能客服'],
+      exp: 1440, ctr: null, recRate: null, recCnt: 0, bypass: null, drop: null, eff: 94.8, deltaRec: '+2.0 pt', profile: 'display_only'
+    }
+  ];
+
+  const DIM_VIEWS = {
+    kind_source: {
+      cols: ['形态 × 来源', '在用组件', '有效曝光量', '组件点击率 (CTR)', '数据回收量', '数据回收率', '半途放弃率', '回收有效率', '较上期'],
+      rows: [
+        ['内置 · 组合组件', '7 个', '14,180', '77.9%', '9,430', '66.5%', '5.1%', '89.4%', '+5.2 pt', 'blue'],
+        ['扩展派生 · 组合组件', '3 个', '3,040', '82.7%', '2,061', '67.8%', '9.7%', '91.0%', '+4.6 pt', 'violet'],
+        ['内置 · 独立原子组件', '2 个', '1,240', '46.8%', '580', '46.8%', '0.0%', '83.4%', '+1.2 pt', 'gray']
+      ]
+    },
+    product: {
+      cols: ['挂载产品', '启用组件', '有效曝光量', '组件点击率 (CTR)', '数据回收量', '数据回收率', '文字绕过率', '回收有效率', '较上期'],
+      rows: [
+        ['电商导购助手', '14 个', '7,420', '81.6%', '5,180', '69.8%', '8.4%', '91.2%', '+6.1 pt', 'blue'],
+        ['官网智能客服', '12 个', '5,680', '75.4%', '3,590', '63.2%', '11.5%', '88.7%', '+4.3 pt', 'blue'],
+        ['售后服务台', '9 个', '3,210', '71.9%', '1,746', '54.4%', '14.8%', '82.4%', '-1.8 pt', 'amber'],
+        ['智能交互助手', '16 个', '2,150', '71.2%', '1,335', '62.1%', '11.9%', '87.9%', '+3.5 pt', 'violet']
+      ]
+    },
+    stage: {
+      cols: ['对话阶段', '代表组件', '有效曝光量', '组件点击率 (CTR)', '数据回收量', '数据回收率', '文字绕过率', '回收有效率', '阶段特征'],
+      rows: [
+        ['需求澄清', 'ClarifyCard / QuickReplyCard', '7,910', '80.1%', '5,679', '71.8%', '10.4%', '90.6%', '省去 1.8 轮纯文本追问', 'green'],
+        ['决策确认', 'ActionConfirm / 退订确认卡', '5,610', '82.6%', '3,984', '71.0%', '7.5%', '90.1%', '关键动作闭环率最高', 'blue'],
+        ['信息采集', 'InfoCollect / 售后采集卡', '2,320', '70.3%', '1,145', '49.4%', '13.1%', '84.6%', '超 4 个字段放弃率上升', 'amber'],
+        ['尾轮评价', 'RatingFeedbackCard', '1,380', '66.4%', '814', '59.0%', '8.1%', '95.1%', '结构化评分回收稳定', 'teal'],
+        ['开场唤醒', 'Prompts 提示集', '1,240', '46.8%', '580', '46.8%', '31.2%', '83.4%', '用户常直接输入自有提问', 'gray']
+      ]
+    },
+    model: {
+      cols: ['驱动模型', '路由策略', '有效曝光量', '触发准确率', '填参失败率', '组件点击率', '数据回收率', '回收有效率', '状态'],
+      rows: [
+        ['衡岳 Atlas-72B', '质量优先', '10,315', '94.8%', '0.6%', '79.2%', '67.4%', '90.8%', '主力稳定', 'green'],
+        ['沉思 Sage-R1', '推理比选', '5,112', '92.5%', '1.1%', '77.5%', '64.9%', '89.2%', '表现良好', 'blue'],
+        ['港航 Harbor-13B', '低延迟兜底', '3,033', '82.4%', '4.5%', '68.1%', '52.8%', '79.6%', '复杂卡需收紧枚举', 'amber']
+      ]
+    },
+    client: {
+      cols: ['终端与主题', '首屏耗时 P95', '有效曝光量', '首点响应', '组件点击率 (CTR)', '数据回收率', '半途放弃率', '回收有效率', '状态'],
+      rows: [
+        ['PC Web · 浅色主题', '118 ms', '8,920', '3.8 s', '79.6%', '68.9%', '4.2%', '90.4%', '完成度最高', 'green'],
+        ['PC Web · 深色主题', '120 ms', '1,840', '3.9 s', '78.8%', '67.5%', '4.5%', '89.8%', '与浅色一致', 'blue'],
+        ['Mobile H5 / App', '168 ms', '5,640', '5.1 s', '73.2%', '57.4%', '10.3%', '85.1%', '长表单易受键盘遮挡', 'amber'],
+        ['小程序 WebView', '185 ms', '2,060', '4.7 s', '72.8%', '59.6%', '7.1%', '87.6%', '点选确认卡体验佳', 'teal']
+      ]
+    }
+  };
+
+  const RECOVERED_STREAM = [
+    {
+      time: '12-08 23:24:18', insId: 'ins_9941a', cmpId: 'ClarifyCard', cmpName: '需求澄清卡', ver: 'v1.2.0',
+      product: '电商导购助手', action: 'submit_clarify', fill: '4 / 4 (100%)', eff: '有效',
+      summary: '{"scene":"居家办公","budget":"6000-8000元","weight":"<1.4kg","note":"双Type-C外接4K"}',
+      fullJson: {
+        instance_id: 'ins_9941a', session_id: 'sess_88210c',
+        component_id: 'ClarifyCard', action_id: 'submit_clarify',
+        payload: { scene: '居家办公', budget: '6000-8000元', weight: '<1.4kg', note: '双Type-C外接4K' },
+        outcome: { status: 'effective', follow_up_turns_checked: 2 }
+      }
+    },
+    {
+      time: '12-08 23:21:05', insId: 'ins_9938f', cmpId: 'biz.order_refund_confirm', cmpName: '退订与退款确认卡', ver: 'v2.0.1',
+      product: '售后服务台', action: 'apply_refund', fill: '3 / 3 (100%)', eff: '有效',
+      summary: '{"orderId":"ORD-20261208-01","reason":"拍错规格重拍","amount":328.00,"apiCode":200}',
+      fullJson: {
+        instance_id: 'ins_9938f', component_id: 'biz.order_refund_confirm', action_id: 'apply_refund',
+        payload: { orderId: 'ORD-20261208-01', reason: '拍错规格重拍', refundAmount: 328.00, phone: '138****5620' },
+        api_receipt: { http_status: 200, refund_no: 'RF202612080912' }
+      }
+    },
+    {
+      time: '12-08 23:18:42', insId: 'ins_9932c', cmpId: 'PlanSelectCard', cmpName: '方案比选卡', ver: 'v1.1.0',
+      product: '官网智能客服', action: 'select_plan', fill: '2 / 2 (100%)', eff: '文字重述',
+      summary: '{"selectedPlanId":"enterprise_pro","billingCycle":"yearly"}',
+      fullJson: {
+        instance_id: 'ins_9932c', component_id: 'PlanSelectCard', action_id: 'select_plan',
+        payload: { selectedPlanId: 'enterprise_pro', billingCycle: 'yearly' },
+        outcome: { status: 'repeated_text', note: '下一轮用户打字改为按月试用' }
+      }
+    },
+    {
+      time: '12-08 23:27:51', insId: 'ins_9946d', cmpId: 'RatingFeedbackCard', cmpName: '满意度评价卡', ver: 'v1.0.0',
+      product: '官网智能客服', action: 'submit_rating', fill: '3 / 3 (100%)', eff: '有效',
+      summary: '{"score":5,"tags":["解答准确","卡片操作方便"],"comment":"一键改签很顺畅"}',
+      fullJson: {
+        instance_id: 'ins_9946d', component_id: 'RatingFeedbackCard', action_id: 'submit_rating',
+        payload: { score: 5, tags: ['解答准确', '卡片操作方便'], comment: '一键改签很顺畅' }
+      }
+    },
+    {
+      time: '12-08 23:28:49', insId: 'ins_9949e', cmpId: 'ClarifyCard', cmpName: '需求澄清卡', ver: 'v1.2.0',
+      product: '智能交互助手', action: 'submit_clarify', fill: '2 / 3 (67%)', eff: '待判定',
+      summary: '{"deployMode":"私有化部署","concurrency":"500 QPS","note":""}',
+      fullJson: {
+        instance_id: 'ins_9949e', component_id: 'ClarifyCard', action_id: 'submit_clarify',
+        payload: { deployMode: '私有化部署', concurrency: '500 QPS', note: '' },
+        outcome: { status: 'pending' }
+      }
+    }
+  ];
+
+  const AUDIT_ROWS = [
+    { time: '12-08 23:12', q: '帮我把昨天买的那套办公套装退掉，买错颜色了', cmp: '退订与退款确认卡 · Atlas-72B', st: '校验通过', label: '正确' },
+    { time: '12-08 22:58', q: '推荐一款 7000 块左右适合出差写代码的笔记本', cmp: '需求澄清卡 · Atlas-72B', st: '校验通过', label: '正确' },
+    { time: '12-08 22:41', q: '对比一下企业版和旗舰版 API 并发配额差异', cmp: '方案比选卡 · Harbor-13B', st: '填参截断修正', label: '未标注' },
+    { time: '12-08 22:19', q: '你们周六客服几点上班？', cmp: '时段预约卡 · Harbor-13B', st: '用户跳过', label: '不正确' }
+  ];
+
+  // ==================== 状态与联动重算 ====================
+  let currentDim = 'component';
+  let currentCat = 'all';
+  let searchKw = '';
+  let sortMetric = 'exp'; // 'exp' | 'ctr' | 'rec' | 'eff'
+  let daysFactor = 1;
+
+  const METRIC_LABELS = { exp: '有效曝光量', ctr: '组件点击率', rec: '数据回收量', eff: '回收数据有效率' };
+  const fmt = n => Math.round(n).toLocaleString('zh-CN');
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => { t.hidden = true; }, 2200);
+  }
+
+  let activeProductName = '智能交互助手';
+  let activeProductFactor = 1;
+
+  function getActiveProductName() {
+    const sel = document.getElementById('f-product');
+    return sel ? sel.value : activeProductName;
+  }
+
+  function getProductScale(prodName) {
+    if (!prodName || prodName === '智能交互助手') return 1;
+    if (prodName === '电商导购助手') return 0.84;
+    if (prodName === '官网智能客服') return 0.68;
+    if (prodName === '售后服务台') return 0.46;
+    // 对任意新建自定义 Agent 给出稳定确定性的比例
+    let h = 0;
+    for (let i = 0; i < prodName.length; i++) h = (h * 31 + prodName.charCodeAt(i)) & 0xffff;
+    return 0.35 + (h % 50) / 100;
+  }
+
+  function getFilteredInteractiveComponents() {
+    const kind = document.getElementById('f-kind').value;
+    const profileEl = document.getElementById('f-profile');
+    const profile = profileEl ? profileEl.value : 'all';
+    return COMPONENTS.filter(c => {
+      if (kind !== 'all' && c.kind !== kind) return false;
+      const cp = c.profile || 'recovery';
+      if (profile !== 'all' && cp !== profile) return false;
+      return true;
+    });
+  }
+
+  function recomputeHeaderAndFunnel() {
+    const src = document.getElementById('f-source').value;
+    const srcFactor = src === 'console' ? 0.22 : src === 'all' ? 1.22 : 1;
+    const pName = getActiveProductName();
+    const prodShare = getProductScale(pName) * activeProductFactor;
+    const scale = daysFactor * srcFactor * prodShare;
+
+    const allMatched = getFilteredInteractiveComponents();
+    const clickEligible = allMatched.filter(c => (c.profile || 'recovery') !== 'display_only');
+    const recEligible = allMatched.filter(c => (c.profile || 'recovery') === 'recovery');
+    const dispOnly = allMatched.filter(c => c.profile === 'display_only');
+
+    const totalExp = Math.max(10, Math.round(allMatched.reduce((s, c) => s + c.exp, 0) * scale));
+    const invokeCnt = Math.round(totalExp * 1.017);
+    const dispExp = Math.round(dispOnly.reduce((s, c) => s + c.exp, 0) * scale);
+
+    const clickDenom = Math.max(1, Math.round(clickEligible.reduce((s, c) => s + c.exp, 0) * scale));
+    const clkCnt = Math.min(clickDenom, Math.round(clickEligible.reduce((s, c) => s + c.exp * ((c.ctr || 0) / 100), 0) * scale));
+    const ctr = clickEligible.length ? (clkCnt / clickDenom * 100) : 0;
+
+    const recDenom = Math.max(1, Math.round(recEligible.reduce((s, c) => s + c.exp, 0) * scale));
+    const recClk = Math.max(1, Math.round(recEligible.reduce((s, c) => s + c.exp * ((c.ctr || 0) / 100), 0) * scale));
+    const rec = Math.min(recClk, Math.round(recEligible.reduce((s, c) => s + c.recCnt, 0) * scale));
+    const recRate = recEligible.length ? (rec / recDenom * 100) : 0;
+    const c2r = recEligible.length ? (rec / recClk * 100) : 0;
+
+    const pending = Math.max(2, Math.round(rec * 0.018));
+    const baseEff = recEligible.reduce((s, c) => s + c.recCnt * (c.eff / 100), 0);
+    const effCnt = Math.min(Math.max(0, rec - pending), Math.round(baseEff * scale * 0.982));
+    const effRate = (rec - pending) > 0 ? (effCnt / (rec - pending) * 100) : 95.0;
+
+    // 更新头部四大核心指标卡
+    document.getElementById('kpi-exp').textContent = fmt(totalExp);
+    document.getElementById('kpi-invoke').textContent = fmt(invokeCnt);
+    document.getElementById('kpi-ctr').textContent = clickEligible.length ? ctr.toFixed(1) + '%' : '—';
+    document.getElementById('kpi-clk-cnt').textContent = clickEligible.length ? fmt(clkCnt) + ' 次' : '纯展示不计';
+    document.getElementById('kpi-click-denom').textContent = clickEligible.length ? fmt(clickDenom) : '0';
+    document.getElementById('kpi-rec-cnt').textContent = recEligible.length ? fmt(rec) : '0';
+    document.getElementById('kpi-rec-denom').textContent = recEligible.length ? fmt(recDenom) : '0';
+    document.getElementById('kpi-rec-rate').textContent = recEligible.length ? recRate.toFixed(1) + '%' : '—';
+    document.getElementById('badge-rec-cnt').textContent = fmt(rec);
+
+    renderTrendChart(scale);
+    renderMultiDimTable(scale);
+  }
+
+  // 点击头部四大核心指标卡：切换选中态并联动表格排序
+  document.querySelectorAll('.hero-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.hero-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      sortMetric = card.dataset.metric;
+      document.getElementById('sort-indicator').textContent = `当前按「${METRIC_LABELS[sortMetric]}」降序 · 点击上方指标卡可切换排序`;
+      recomputeHeaderAndFunnel();
+    });
+  });
+
+  function switchTopTab(key) {
+    document.querySelectorAll('[data-top-tab]').forEach(b => {
+      const on = b.dataset.topTab === key;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on);
+    });
+    document.getElementById('panel-report').hidden = key !== 'report';
+    document.getElementById('panel-recovery').hidden = key !== 'recovery';
+    document.getElementById('panel-quality').hidden = key !== 'quality';
+  }
+  document.querySelectorAll('[data-top-tab]').forEach(b => {
+    b.addEventListener('click', () => switchTopTab(b.dataset.topTab));
+  });
+
+  function renderTrendChart(scale = 1) {
+    const svg = document.getElementById('trend-svg');
+    const tip = document.getElementById('chart-tip');
+    const days = [
+      ['11-25', 510, 382, 315], ['11-26', 535, 405, 336], ['11-27', 560, 422, 350],
+      ['11-28', 548, 416, 344], ['11-29', 490, 368, 302], ['11-30', 505, 384, 318],
+      ['12-01', 590, 452, 376], ['12-02', 615, 474, 398], ['12-03', 640, 496, 415],
+      ['12-04', 628, 485, 406], ['12-05', 672, 524, 441], ['12-06', 695, 545, 459],
+      ['12-07', 718, 564, 478], ['12-08', 742, 586, 495]
+    ].map(([d, e, c, r]) => [d, Math.max(5, Math.round(e * scale)), Math.max(4, Math.round(c * scale)), Math.max(3, Math.round(r * scale))]);
+
+    const W = 1160, H = 210, padL = 42, padR = 42, padT = 16, padB = 26;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxVal = Math.max(...days.map(d => d[1])) * 1.14;
+    const stepX = plotW / days.length;
+
+    let html = '';
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (plotH / 4) * i;
+      const v = Math.round(maxVal * (1 - i / 4));
+      const pct = Math.round(100 - i * 25);
+      html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#EEF0F3" stroke-width="1"/>`;
+      html += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#98A2B3">${v}</text>`;
+      html += `<text x="${W - padR + 6}" y="${y + 4}" text-anchor="start" font-size="11" fill="#3E63DD">${pct}%</text>`;
+    }
+
+    const clkPts = [], recPts = [], ratePts = [];
+    days.forEach(([date, exp, clk, rec], idx) => {
+      const cx = padL + idx * stepX + stepX / 2;
+      const barW = Math.min(20, stepX * 0.48);
+      const hExp = (exp / maxVal) * plotH;
+      const yExp = padT + plotH - hExp;
+      const yClk = padT + plotH - (clk / maxVal) * plotH;
+      const yRec = padT + plotH - (rec / maxVal) * plotH;
+      const rate = ((rec / exp) * 100);
+      const yRate = padT + plotH - (rate / 100) * plotH;
+
+      clkPts.push(`${cx},${yClk}`);
+      recPts.push(`${cx},${yRec}`);
+      ratePts.push(`${cx},${yRate}`);
+
+      html += `<g class="day-col" data-date="${date}" data-exp="${exp}" data-clk="${clk}" data-rec="${rec}" style="cursor:pointer">
+        <rect x="${cx - stepX/2}" y="${padT}" width="${stepX}" height="${plotH}" fill="transparent"/>
+        <rect x="${cx - barW/2}" y="${yExp}" width="${barW}" height="${hExp}" rx="4" fill="#DCE4FA"/>
+        <rect x="${cx - barW/2}" y="${yRec}" width="${barW}" height="${padT + plotH - yRec}" rx="4" fill="#12875A" fill-opacity="0.22"/>
+      </g>`;
+      if (idx % 2 === 0 || idx === days.length - 1) {
+        html += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#667085">${date}</text>`;
+      }
+    });
+
+    html += `<polyline fill="none" stroke="#6E4BD8" stroke-width="2.1" points="${clkPts.join(' ')}"/>`;
+    html += `<polyline fill="none" stroke="#12875A" stroke-width="2.4" points="${recPts.join(' ')}"/>`;
+    html += `<polyline fill="none" stroke="#3E63DD" stroke-width="1.7" stroke-dasharray="4 3" points="${ratePts.join(' ')}"/>`;
+
+    recPts.forEach(pt => {
+      const [x, y] = pt.split(',');
+      html += `<circle cx="${x}" cy="${y}" r="2.8" fill="#fff" stroke="#12875A" stroke-width="2"/>`;
+    });
+
+    svg.innerHTML = html;
+    const last = days[days.length - 1];
+    tip.innerHTML = `<span>${last[0]}</span>
+      <span>曝光 <b>${last[1].toLocaleString()}</b></span>
+      <span style="color:#C4B5FD">点击 <b>${last[2].toLocaleString()}</b> (${(last[2]/last[1]*100).toFixed(1)}%)</span>
+      <span style="color:#6EE7B7">回收 <b>${last[3].toLocaleString()}</b> (${(last[3]/last[1]*100).toFixed(1)}%)</span>`;
+
+    svg.querySelectorAll('.day-col').forEach(g => {
+      g.addEventListener('mouseenter', () => {
+        const exp = +g.dataset.exp, clk = +g.dataset.clk, rec = +g.dataset.rec;
+        tip.innerHTML = `<span>${g.dataset.date}</span>
+          <span>曝光 <b>${exp.toLocaleString()}</b></span>
+          <span style="color:#C4B5FD">点击 <b>${clk.toLocaleString()}</b> (${(clk/exp*100).toFixed(1)}%)</span>
+          <span style="color:#6EE7B7">回收 <b>${rec.toLocaleString()}</b> (${(rec/exp*100).toFixed(1)}%)</span>`;
+      });
+    });
+  }
+
+  // ==================== 组件真实缩略预览图生成器（14 个组件专属微缩 UI 图） ====================
+  function getComponentThumbSVG(id) {
+    const svgs = {
+      Sources: `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="7" width="108" height="62" rx="7" fill="#FFF" stroke="#E2E7F0"/>
+        <rect x="14" y="16" width="64" height="5" rx="2.5" fill="#CBD5E1"/>
+        <rect x="82" y="14" width="13" height="9" rx="4" fill="#EEF2FD"/><text x="88.5" y="21" text-anchor="middle" font-size="6.5" font-weight="700" fill="#3E63DD">1</text>
+        <rect x="14" y="26" width="52" height="5" rx="2.5" fill="#CBD5E1"/>
+        <rect x="69" y="24" width="13" height="9" rx="4" fill="#EEF2FD"/><text x="75.5" y="31" text-anchor="middle" font-size="6.5" font-weight="700" fill="#3E63DD">2</text>
+        <line x1="14" y1="41" x2="106" y2="41" stroke="#EEF1F6"/>
+        <rect x="14" y="47" width="43" height="14" rx="4" fill="#F5F7FE" stroke="#CDD8F6"/>
+        <circle cx="21" cy="54" r="3" fill="#3E63DD"/><rect x="27" y="52" width="24" height="4" rx="2" fill="#64748B"/>
+        <rect x="62" y="47" width="43" height="14" rx="4" fill="#F8FAFC" stroke="#E2E8F0"/>
+        <circle cx="69" cy="54" r="3" fill="#94A3B8"/><rect x="75" y="52" width="24" height="4" rx="2" fill="#94A3B8"/>
+      </svg>`,
+      ClarifyCard: `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#E2E7F0"/>
+        <rect x="14" y="13" width="48" height="5.5" rx="2.5" fill="#334155"/>
+        <rect x="14" y="24" width="44" height="12" rx="4" fill="#EEF2FD" stroke="#3E63DD" stroke-width="1.2"/>
+        <circle cx="21" cy="30" r="2.5" fill="#3E63DD"/><rect x="27" y="28" width="24" height="4" rx="2" fill="#2E4CB0"/>
+        <rect x="62" y="24" width="44" height="12" rx="4" fill="#F8FAFC" stroke="#DCE2EC"/>
+        <rect x="70" y="28" width="26" height="4" rx="2" fill="#94A3B8"/>
+        <rect x="14" y="40" width="44" height="10" rx="4" fill="#F8FAFC" stroke="#DCE2EC"/>
+        <rect x="62" y="40" width="44" height="10" rx="4" fill="#EEF2FD" stroke="#3E63DD"/>
+        <rect x="14" y="54" width="26" height="10" rx="3.5" fill="#F1F5F9"/>
+        <rect x="44" y="54" width="62" height="10" rx="3.5" fill="#3E63DD"/>
+      </svg>`,
+      QuickReplyCard: `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#E2E7F0"/>
+        <rect x="14" y="13" width="54" height="5" rx="2.5" fill="#334155"/>
+        <rect x="14" y="23" width="92" height="11" rx="5" fill="#EEF2FD" stroke="#3E63DD"/>
+        <rect x="21" y="26.5" width="48" height="4" rx="2" fill="#2E4CB0"/><path d="M97 26.5l3 2-3 2" stroke="#3E63DD" stroke-width="1.4" stroke-linecap="round"/>
+        <rect x="14" y="38" width="92" height="11" rx="5" fill="#F8FAFC" stroke="#E2E8F0"/>
+        <rect x="21" y="41.5" width="56" height="4" rx="2" fill="#64748B"/>
+        <rect x="14" y="53" width="92" height="11" rx="5" fill="#F8FAFC" stroke="#E2E8F0"/>
+        <rect x="21" y="56.5" width="40" height="4" rx="2" fill="#64748B"/>
+      </svg>`,
+      'biz.order_detail_card': `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#E2E7F0"/>
+        <rect x="14" y="13" width="46" height="5" rx="2.5" fill="#334155"/>
+        <rect x="80" y="11" width="26" height="9" rx="4" fill="#E7F5EE"/><rect x="85" y="14" width="16" height="3" rx="1.5" fill="#12875A"/>
+        <line x1="14" y1="24" x2="106" y2="24" stroke="#F1F5F9"/>
+        <rect x="14" y="29" width="18" height="18" rx="4" fill="#EEF2FD"/>
+        <rect x="38" y="31" width="48" height="4.5" rx="2" fill="#475569"/>
+        <rect x="38" y="39" width="32" height="4" rx="2" fill="#94A3B8"/>
+        <rect x="66" y="53" width="40" height="11" rx="3.5" fill="#FFF" stroke="#3E63DD"/>
+        <rect x="74" y="57" width="24" height="3.5" rx="1.5" fill="#3E63DD"/>
+      </svg>`,
+      'biz.order_refund_confirm': `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#F0C6C9"/>
+        <rect x="14" y="12" width="92" height="11" rx="3.5" fill="#FCECEC"/>
+        <circle cx="20" cy="17.5" r="2.5" fill="#C02F37"/><rect x="26" y="15.5" width="52" height="4" rx="2" fill="#B02A32"/>
+        <rect x="14" y="29" width="34" height="4" rx="2" fill="#94A3B8"/><rect x="74" y="28" width="32" height="6" rx="2" fill="#1E293B"/>
+        <rect x="14" y="39" width="38" height="4" rx="2" fill="#94A3B8"/><rect x="66" y="39" width="40" height="4" rx="2" fill="#64748B"/>
+        <rect x="14" y="53" width="38" height="11" rx="3.5" fill="#F1F5F9"/>
+        <rect x="56" y="53" width="50" height="11" rx="3.5" fill="#DC2626"/>
+      </svg>`,
+      MetricGroupCard: `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#E2E7F0"/>
+        <rect x="12" y="13" width="30" height="50" rx="5" fill="#F8FAFC" stroke="#E7EAEF"/>
+        <rect x="16" y="19" width="16" height="3.5" rx="1.5" fill="#94A3B8"/><rect x="16" y="27" width="22" height="7" rx="2" fill="#1E293B"/>
+        <polyline points="16,52 22,48 28,50 36,42" stroke="#12875A" stroke-width="1.6" fill="none"/>
+        <rect x="45" y="13" width="30" height="50" rx="5" fill="#F8FAFC" stroke="#E7EAEF"/>
+        <rect x="49" y="19" width="16" height="3.5" rx="1.5" fill="#94A3B8"/><rect x="49" y="27" width="22" height="7" rx="2" fill="#3E63DD"/>
+        <polyline points="49,53 56,47 62,48 69,40" stroke="#3E63DD" stroke-width="1.6" fill="none"/>
+        <rect x="78" y="13" width="30" height="50" rx="5" fill="#F8FAFC" stroke="#E7EAEF"/>
+        <rect x="82" y="19" width="16" height="3.5" rx="1.5" fill="#94A3B8"/><rect x="82" y="27" width="22" height="7" rx="2" fill="#1E293B"/>
+        <polyline points="82,50 89,52 95,45 102,41" stroke="#6E4BD8" stroke-width="1.6" fill="none"/>
+      </svg>`,
+      ActionConfirmCard: `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#E2E7F0"/>
+        <rect x="14" y="13" width="92" height="11" rx="3.5" fill="#FBF2E1"/>
+        <circle cx="20" cy="18.5" r="2.5" fill="#D97706"/><rect x="26" y="16.5" width="56" height="4" rx="2" fill="#92400E"/>
+        <rect x="14" y="30" width="92" height="16" rx="4" fill="#F8FAFC"/>
+        <rect x="20" y="35" width="54" height="5" rx="2" fill="#475569"/>
+        <rect x="14" y="53" width="38" height="11" rx="3.5" fill="#F1F5F9"/>
+        <rect x="56" y="53" width="50" height="11" rx="3.5" fill="#3E63DD"/>
+      </svg>`,
+      PlanSelectCard: `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#E2E7F0"/>
+        <rect x="12" y="12" width="45" height="52" rx="5" fill="#F8FAFC" stroke="#DCE2EC"/>
+        <rect x="18" y="19" width="24" height="4.5" rx="2" fill="#475569"/>
+        <rect x="18" y="28" width="32" height="6" rx="2" fill="#94A3B8"/>
+        <rect x="18" y="50" width="33" height="8" rx="3" fill="#E2E8F0"/>
+        <rect x="63" y="12" width="45" height="52" rx="5" fill="#EEF2FD" stroke="#3E63DD" stroke-width="1.4"/>
+        <rect x="69" y="19" width="26" height="4.5" rx="2" fill="#2E4CB0"/>
+        <rect x="69" y="28" width="32" height="6" rx="2" fill="#3E63DD"/>
+        <rect x="69" y="50" width="33" height="8" rx="3" fill="#3E63DD"/>
+      </svg>`,
+      InfoCollectCard: `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#E2E7F0"/>
+        <rect x="14" y="12" width="42" height="4.5" rx="2" fill="#334155"/>
+        <rect x="14" y="21" width="92" height="11" rx="3.5" fill="#FFF" stroke="#3E63DD"/>
+        <rect x="19" y="24.5" width="38" height="4" rx="2" fill="#475569"/>
+        <rect x="14" y="36" width="92" height="11" rx="3.5" fill="#F8FAFC" stroke="#DCE2EC"/>
+        <rect x="19" y="39.5" width="50" height="4" rx="2" fill="#94A3B8"/>
+        <rect x="58" y="53" width="48" height="11" rx="3.5" fill="#3E63DD"/>
+      </svg>`,
+      ProgressTrackerCard: `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#E2E7F0"/>
+        <rect x="14" y="13" width="48" height="5" rx="2.5" fill="#334155"/>
+        <line x1="24" y1="36" x2="96" y2="36" stroke="#CBD5E1" stroke-width="2.2"/>
+        <line x1="24" y1="36" x2="60" y2="36" stroke="#12875A" stroke-width="2.2"/>
+        <circle cx="24" cy="36" r="6" fill="#12875A"/><circle cx="60" cy="36" r="6" fill="#3E63DD"/><circle cx="96" cy="36" r="6" fill="#E2E8F0"/>
+        <rect x="14" y="49" width="20" height="4" rx="2" fill="#475569"/>
+        <rect x="50" y="49" width="20" height="4" rx="2" fill="#3E63DD"/>
+        <rect x="86" y="49" width="20" height="4" rx="2" fill="#94A3B8"/>
+      </svg>`,
+      RatingFeedbackCard: `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#E2E7F0"/>
+        <rect x="14" y="13" width="52" height="5" rx="2.5" fill="#334155"/>
+        <circle cx="24" cy="31" r="5.5" fill="#F59E0B"/><circle cx="41" cy="31" r="5.5" fill="#F59E0B"/>
+        <circle cx="58" cy="31" r="5.5" fill="#F59E0B"/><circle cx="75" cy="31" r="5.5" fill="#F59E0B"/>
+        <circle cx="92" cy="31" r="5.5" fill="#E2E8F0"/>
+        <rect x="14" y="44" width="38" height="8" rx="4" fill="#EEF2FD"/><rect x="56" y="44" width="34" height="8" rx="4" fill="#F1F5F9"/>
+        <rect x="70" y="56" width="36" height="8" rx="3" fill="#3E63DD"/>
+      </svg>`,
+      Prompts: `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#F8FAFC" stroke="#E2E7F0"/>
+        <rect x="14" y="16" width="66" height="13" rx="6.5" fill="#FFF" stroke="#3E63DD"/>
+        <circle cx="22" cy="22.5" r="2.5" fill="#6E4BD8"/><rect x="28" y="20.5" width="44" height="4" rx="2" fill="#2E4CB0"/>
+        <rect x="14" y="34" width="84" height="13" rx="6.5" fill="#FFF" stroke="#DCE2EC"/>
+        <circle cx="22" cy="40.5" r="2.5" fill="#3E63DD"/><rect x="28" y="38.5" width="60" height="4" rx="2" fill="#64748B"/>
+        <rect x="14" y="52" width="54" height="12" rx="6" fill="#FFF" stroke="#DCE2EC"/>
+      </svg>`,
+      SlotBookingCard: `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#E2E7F0"/>
+        <rect x="14" y="12" width="28" height="8" rx="3" fill="#3E63DD"/><rect x="46" y="12" width="28" height="8" rx="3" fill="#F1F5F9"/><rect x="78" y="12" width="28" height="8" rx="3" fill="#F1F5F9"/>
+        <rect x="14" y="25" width="28" height="12" rx="3.5" fill="#F8FAFC" stroke="#DCE2EC"/>
+        <rect x="46" y="25" width="28" height="12" rx="3.5" fill="#EEF2FD" stroke="#3E63DD" stroke-width="1.3"/>
+        <rect x="78" y="25" width="28" height="12" rx="3.5" fill="#F8FAFC" stroke="#DCE2EC"/>
+        <rect x="14" y="41" width="28" height="10" rx="3.5" fill="#F8FAFC" stroke="#DCE2EC"/>
+        <rect x="46" y="41" width="28" height="10" rx="3.5" fill="#F8FAFC" stroke="#DCE2EC"/>
+        <rect x="64" y="55" width="42" height="9" rx="3" fill="#3E63DD"/>
+      </svg>`,
+      'biz.aftersale_collect_card': `<svg viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="108" height="64" rx="7" fill="#FFF" stroke="#F0D9AE"/>
+        <rect x="14" y="13" width="92" height="11" rx="3.5" fill="#F8FAFC" stroke="#DCE2EC"/>
+        <rect x="20" y="16.5" width="44" height="4" rx="2" fill="#64748B"/>
+        <rect x="14" y="28" width="26" height="20" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-dasharray="2 2"/>
+        <path d="M27 34v8M23 38h8" stroke="#64748B" stroke-width="1.4" stroke-linecap="round"/>
+        <rect x="45" y="28" width="61" height="20" rx="4" fill="#F8FAFC" stroke="#DCE2EC"/>
+        <rect x="62" y="53" width="44" height="11" rx="3.5" fill="#3E63DD"/>
+      </svg>`
+    };
+    return svgs[id] || svgs.ClarifyCard;
+  }
+
+  function renderMultiDimTable(scale = 1) {
+    const thead = document.getElementById('md-thead');
+    const tbody = document.getElementById('md-tbody');
+    const catToolbar = document.getElementById('cmp-cat-toolbar');
+
+    if (currentDim === 'component') {
+      catToolbar.hidden = false;
+      thead.innerHTML = `<tr>
+        <th>组件预览与名称</th>
+        <th>监测画像</th>
+        <th class="r ${sortMetric === 'exp' ? 'sort-col' : ''}">有效曝光 / 请求 ${sortMetric === 'exp' ? '↓' : ''}</th>
+        <th class="r ${sortMetric === 'ctr' ? 'sort-col' : ''}">组件点击率 ${sortMetric === 'ctr' ? '↓' : ''}</th>
+        <th class="r ${sortMetric === 'rec' ? 'sort-col' : ''}">数据回收率 ${sortMetric === 'rec' ? '↓' : ''}</th>
+        <th class="r">填参失败</th>
+        <th class="r">渲染降级</th>
+        <th class="r">API 成功</th>
+        <th class="r">较上期</th>
+        <th>操作</th>
+      </tr>`;
+
+      const list = getFilteredInteractiveComponents().filter(c => {
+        if (currentCat !== 'all' && c.cat !== currentCat) return false;
+        if (searchKw && !(c.name.toLowerCase().includes(searchKw) || c.id.toLowerCase().includes(searchKw))) return false;
+        return true;
+      }).sort((a, b) => {
+        if (sortMetric === 'ctr') return (b.ctr ?? -1) - (a.ctr ?? -1);
+        if (sortMetric === 'rec') return (b.recRate != null ? b.recCnt : -1) - (a.recRate != null ? a.recCnt : -1);
+        if (sortMetric === 'eff') return b.eff - a.eff;
+        return b.exp - a.exp;
+      });
+
+      tbody.innerHTML = list.map(c => {
+        const cp = c.profile || 'recovery';
+        const expNum = Math.max(1, Math.round(c.exp * scale));
+        const errPct = c.warn === '填参告警' ? 3.4 : (c.kind === '组合组件' ? 0.9 : 0.3);
+        const fbPct = c.warn === '填参告警' ? 1.8 : (c.kind === '组合组件' ? 0.5 : 0.2);
+        const reqNum = Math.round(expNum / (1 - (errPct + fbPct) / 100));
+        const expSuccPct = (expNum / reqNum * 100).toFixed(1);
+        const clkNum = cp === 'display_only' ? 0 : Math.round(expNum * ((c.ctr || 0) / 100));
+        const recNum = cp === 'recovery' ? Math.max(1, Math.round(c.recCnt * scale)) : 0;
+        const c2rPct = (cp === 'recovery' && clkNum > 0) ? Math.min(100, (recNum / clkNum * 100)).toFixed(1) : null;
+        const fillPct = c.id.includes('aftersale') ? '78%' : (c.cat === '表单填写' ? '85%' : '93%');
+
+        const profileBadge = cp === 'display_only'
+          ? `<span class="tag gray" title="纯展示组件不考核点击率与回收率">纯展示 · 免考点击</span>`
+          : cp === 'click_only'
+          ? `<span class="tag teal" title="轻交互组件看点击率，无结构化表单回收">轻交互 · 仅看点击</span>`
+          : `<span class="tag blue" title="完整统计曝光、点击率与数据回收率">采集决策 · 看回收</span>`;
+        const warnTag = c.warn ? `<span class="tag amber">${c.warn}</span>` : '';
+        const deltaCls = c.deltaRec.startsWith('-') ? 'down-bad' : 'up-good';
+
+        const ctrCell = cp === 'display_only'
+          ? `<span style="color:var(--t4);font-size:12px">不适用 (纯展示)</span>`
+          : `<div>
+              <div class="rate-bar-cell">
+                <div class="mini-track"><div class="mini-fill" style="width:${c.ctr}%;background:var(--violet)"></div></div>
+                <b>${c.ctr.toFixed(1)}%</b>
+              </div>
+              <span class="sub-num">${fmt(clkNum)} 次点击</span>
+            </div>`;
+
+        const recCell = cp !== 'recovery'
+          ? `<span style="color:var(--t4);font-size:12px">${cp === 'click_only' ? '不适用 (无回流)' : '不适用'}</span>`
+          : `<div>
+              <div class="rate-bar-cell">
+                <div class="mini-track"><div class="mini-fill" style="width:${c.recRate}%;background:#12875A"></div></div>
+                <b>${c.recRate.toFixed(1)}%</b>
+              </div>
+              <span class="sub-num">回收 ${fmt(recNum)} / 曝光 ${fmt(expNum)}</span>
+            </div>`;
+
+        const apiRate = c.id.includes('refund') || c.id.includes('Confirm') || c.id.includes('Booking') ? '99.2%' : (c.apiOk || '—');
+        const thumbSvg = getComponentThumbSVG(c.id);
+
+        return `<tr onclick="openComponentDrawer('${c.id}')">
+          <td>
+            <div class="cmp-media-row">
+              <div class="cmp-thumb">
+                ${thumbSvg}
+                <div class="cmp-thumb-pop">
+                  ${thumbSvg}
+                  <span>${c.name} · ${c.id}</span>
+                </div>
+              </div>
+              <div class="cmp-cell">
+                <div class="cmp-name-line"><span>${c.name}</span><span class="vtag">${c.ver}</span>${warnTag}</div>
+                <span class="cmp-id">${c.id} · ${c.origin}${c.kind}</span>
+              </div>
+            </div>
+          </td>
+          <td>${profileBadge}</td>
+          <td class="r">
+            <b>${fmt(expNum)}</b>
+            <span class="sub-num">请求 ${fmt(reqNum)} · ${expSuccPct}%</span>
+          </td>
+          <td class="r">${ctrCell}</td>
+          <td class="r">${recCell}</td>
+          <td class="r"><b style="color:${errPct >= 3 ? 'var(--red-s)' : 'var(--t1)'}">${errPct.toFixed(1)}%</b></td>
+          <td class="r"><span style="color:var(--t2)">${fbPct.toFixed(1)}%</span></td>
+          <td class="r"><b style="color:${apiRate === '—' ? 'var(--t4)' : 'var(--green)'}">${apiRate}</b></td>
+          <td class="r"><span class="${deltaCls}">${c.deltaRec}</span></td>
+          <td><button type="button" class="btn xs" onclick="event.stopPropagation();openComponentDrawer('${c.id}')">下钻</button></td>
+        </tr>`;
+      }).join('');
+      return;
+    }
+
+    catToolbar.hidden = true;
+    const view = DIM_VIEWS[currentDim];
+    thead.innerHTML = `<tr>${view.cols.map((col, idx) => `<th class="${idx >= 2 && idx <= 7 ? 'r' : ''}">${col}</th>`).join('')}</tr>`;
+    tbody.innerHTML = view.rows.map(r => {
+      const tone = r[9] || 'blue';
+      return `<tr>
+        <td><b>${r[0]}</b></td>
+        <td><span class="tag ${tone}">${r[1]}</span></td>
+        <td class="r"><b>${r[2]}</b></td>
+        <td class="r">${r[3]}</td>
+        <td class="r"><b>${r[4]}</b></td>
+        <td class="r"><b style="color:var(--green)">${r[5]}</b></td>
+        <td class="r">${r[6]}</td>
+        <td class="r"><b>${r[7]}</b></td>
+        <td><span class="tag ${tone}">${r[8]}</span></td>
+      </tr>`;
+    }).join('');
+  }
+
+  window.openComponentDrawer = function(cmpId) {
+    const c = COMPONENTS.find(x => x.id === cmpId) || COMPONENTS[0];
+    document.getElementById('cmp-drawer-title').innerHTML = `${c.name} <span class="vtag">${c.ver}</span>`;
+    document.getElementById('cmp-drawer-meta').innerHTML = `
+      <span class="mono" style="color:var(--t3)">${c.id}</span>
+      <span class="tag blue">${c.origin} · ${c.kind}</span>
+      <span class="tag gray">${c.cat}</span>
+    `;
+
+    const slots = c.slots || [
+      { name: 'Body.InteractiveControl (主交互区插槽)', action: 'user_select', share: '93.4%', avgTime: '3.4s' },
+      { name: 'Footer.PrimaryAction (主提交/确认按钮)', action: 'submit', share: c.isDisplay ? '42.5%' : '82.1%', avgTime: '4.9s' },
+      { name: 'Footer.SecondaryAction (跳过/取消)', action: 'skip', share: '9.6%', avgTime: '3.1s' }
+    ];
+
+    const variants = c.variants || c.prods.slice(0, 3).map((p, idx) => ({
+      name: `${c.name}`, prod: p, exp: Math.round(c.exp / c.prods.length),
+      ctr: `${(c.ctr - idx * 1.4).toFixed(1)}%`, rec: c.recRate ? `${(c.recRate - idx * 1.8).toFixed(1)}%` : '—', eff: `${c.eff}%`
+    }));
+
+    const payload = c.samplePayload || {
+      instance_id: 'ins_20261208_8812b',
+      component_id: c.id,
+      action_id: 'submit',
+      recovered_values: { status: 'confirmed', option: 'plan_standard' },
+      outcome: 'effective'
+    };
+
+    const cp = c.profile || 'recovery';
+    const recNum = cp === 'recovery' ? c.recCnt : (cp === 'click_only' ? Math.round(c.exp * ((c.ctr || 0) / 100)) : 0);
+    const clkNum = cp === 'display_only' ? 0 : Math.round(c.exp * ((c.ctr || 0) / 100));
+
+    document.getElementById('cmp-drawer-body').innerHTML = `
+      <div class="d-sec">
+        <h3><span>组件样式预览与核心指标</span><span style="font-size:12px;font-weight:400;color:var(--t3)">较上期 ${c.deltaRec}</span></h3>
+        <div style="display:grid;grid-template-columns:168px minmax(0,1fr);gap:12px;align-items:stretch">
+          <div style="border:1px solid var(--line);border-radius:10px;background:#F4F6FB;padding:8px;display:grid;place-items:center">
+            ${getComponentThumbSVG(c.id)}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+            <div class="def-card"><b>有效曝光</b><span style="font-size:17px;font-weight:700">${fmt(c.exp)}</span><small style="color:var(--t3)">渲染成功率 98.6%</small></div>
+            <div class="def-card"><b>组件点击率</b><span style="font-size:17px;font-weight:700;color:var(--violet-t)">${cp === 'display_only' ? '不适用' : c.ctr + '%'}</span><small style="color:var(--t3)">${cp === 'display_only' ? '纯展示免考' : fmt(clkNum) + ' 次'}</small></div>
+            <div class="def-card"><b>数据回收率</b><span style="font-size:17px;font-weight:700;color:var(--green)">${cp === 'recovery' ? c.recRate + '%' : '不适用'}</span><small style="color:var(--t3)">${cp === 'recovery' ? fmt(recNum) + ' 条' : '无表单回流'}</small></div>
+            <div class="def-card"><b>填参失败 / 降级</b><span style="font-size:17px;font-weight:700;color:var(--t1)">${c.warn === '填参告警' ? '3.4% / 1.8%' : '0.9% / 0.5%'}</span><small style="color:var(--t3)">API 成功 ${c.apiOk || '99.2%'}</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-sec">
+        <h3><span>组合插槽与动作点击分布</span><span style="font-size:12px;font-weight:400;color:var(--t3)">占点击实例比例</span></h3>
+        <div class="slot-list">
+          ${slots.map(s => `
+            <div class="slot-item">
+              <div>
+                <div style="font-weight:600;font-size:12.5px;color:var(--t1)">${s.name}</div>
+                <div class="mono" style="color:var(--t3);font-size:11px">actionId: ${s.action}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div class="mini-track" style="flex:1"><div class="mini-fill" style="width:${s.share};background:var(--blue)"></div></div>
+                <b class="num" style="font-size:12.5px">${s.share}</b>
+              </div>
+              <span class="tag gray">${s.avgTime}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="d-sec">
+        <h3><span>产品与派生分布</span></h3>
+        <table class="dt" style="border:1px solid var(--line);border-radius:8px;overflow:hidden">
+          <thead><tr><th>组件 / 派生项</th><th>使用产品</th><th class="r">曝光</th><th class="r">点击率</th><th class="r">回收率</th><th class="r">有效率</th></tr></thead>
+          <tbody>
+            ${variants.map(v => `<tr>
+              <td><b>${v.name}</b></td>
+              <td>${v.prod}</td>
+              <td class="r">${fmt(v.exp)}</td>
+              <td class="r">${v.ctr}</td>
+              <td class="r"><b>${v.rec}</b></td>
+              <td class="r" style="color:var(--green)"><b>${v.eff}</b></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-sec">
+        <h3><span>最近回收载荷样本（脱敏）</span><span class="tag green">校验通过</span></h3>
+        <pre class="code-block">${JSON.stringify(payload, null, 2)}</pre>
+      </div>
+    `;
+    document.getElementById('cmp-drawer-backdrop').hidden = false;
+  };
+
+  window.closeDrawers = function() {
+    document.getElementById('cmp-drawer-backdrop').hidden = true;
+    document.getElementById('defs-drawer-backdrop').hidden = true;
+  };
+
+  document.getElementById('btn-open-defs').addEventListener('click', () => {
+    document.getElementById('defs-drawer-backdrop').hidden = false;
+  });
+  document.getElementById('btn-export-report').addEventListener('click', () => {
+    showToast('已导出组件分析报告');
+  });
+
+  document.querySelectorAll('#dim-switcher .dim-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#dim-switcher .dim-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentDim = btn.dataset.dim;
+      recomputeHeaderAndFunnel();
+    });
+  });
+
+  document.querySelectorAll('#cat-chips .fchip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#cat-chips .fchip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      currentCat = chip.dataset.cat;
+      recomputeHeaderAndFunnel();
+    });
+  });
+
+  document.getElementById('cmp-search').addEventListener('input', e => {
+    searchKw = e.target.value.trim().toLowerCase();
+    recomputeHeaderAndFunnel();
+  });
+
+  document.querySelectorAll('#f-days button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#f-days button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const d = +btn.dataset.days;
+      daysFactor = d === 7 ? 0.26 : d === 14 ? 0.51 : d === 90 ? 2.85 : 1;
+      recomputeHeaderAndFunnel();
+    });
+  });
+
+  ['f-source', 'f-product', 'f-kind', 'f-profile'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', () => { recomputeHeaderAndFunnel(); renderRecoveryTab(); });
+  });
+
+  function renderRecoveryTab() {
+    const cmpFilter = document.getElementById('rec-filter-cmp').value;
+    const effFilter = document.getElementById('rec-filter-eff').value;
+    const streamBody = document.getElementById('rec-stream-tbody');
+
+    const rows = RECOVERED_STREAM.filter(r => {
+      if (cmpFilter !== 'all' && r.cmpId !== cmpFilter) return false;
+      if (effFilter !== 'all' && r.eff !== effFilter) return false;
+      return true;
+    });
+
+    const pName = getActiveProductName();
+    streamBody.innerHTML = rows.map((r, i) => {
+      const effBadge = r.eff === '有效'
+        ? `<span class="tag green">● 有效</span>`
+        : r.eff === '文字重述'
+        ? `<span class="tag red">● 文字重述</span>`
+        : `<span class="tag amber">● 待判定</span>`;
+      return `<tr>
+        <td class="mono">${r.time}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="cmp-thumb" style="width:68px;height:44px">${getComponentThumbSVG(r.cmpId)}</div>
+            <div>
+              <div style="font-weight:600">${r.cmpName} <span class="vtag">${r.ver}</span></div>
+              <div class="mono" style="color:var(--t3)">${r.insId}</div>
+            </div>
+          </div>
+        </td>
+        <td>${pName}</td>
+        <td><span class="mono">${r.action}</span></td>
+        <td><span class="payload-preview" title='${r.summary}'>${r.summary}</span></td>
+        <td class="r"><b>${r.fill}</b></td>
+        <td>${effBadge}</td>
+        <td><button type="button" class="btn xs" onclick="previewPayload(${i})">查看载荷</button></td>
+      </tr>`;
+    }).join('');
+
+    const pScale = getProductScale(pName) * daysFactor;
+    const matrixBody = document.getElementById('rec-matrix-tbody');
+    matrixBody.innerHTML = COMPONENTS.filter(c => (c.profile || 'recovery') === 'recovery').map(c => {
+      const cnt = Math.max(1, Math.round(c.recCnt * pScale));
+      const fillPct = c.id.includes('aftersale') ? '78.4%' : (c.cat === '表单填写' ? '85.2%' : '93.0%');
+      return `<tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="cmp-thumb" style="width:68px;height:44px">${getComponentThumbSVG(c.id)}</div>
+            <div><b>${c.name}</b><div class="mono" style="color:var(--t3)">${c.id}</div></div>
+          </div>
+        </td>
+        <td><span class="tag blue">${c.origin}·${c.kind}</span></td>
+        <td>${pName}</td>
+        <td class="r">${fillPct}</td>
+        <td class="r"><label class="matrix-cell" style="justify-content:flex-end"><input type="checkbox" checked> <b>${fmt(cnt)}</b> 条</label></td>
+      </tr>`;
+    }).join('');
+  }
+
+  window.previewPayload = function(idx) {
+    const r = RECOVERED_STREAM[idx];
+    document.getElementById('cmp-drawer-title').innerHTML = `回收载荷 · <span class="mono">${r.insId}</span>`;
+    document.getElementById('cmp-drawer-meta').innerHTML = `
+      <span class="tag blue">${r.cmpName} (${r.ver})</span>
+      <span class="tag gray">${r.product}</span>
+      <span class="tag green">${r.time}</span>
+    `;
+    document.getElementById('cmp-drawer-body').innerHTML = `
+      <div class="d-sec">
+        <h3>结构化 JSON 载荷</h3>
+        <pre class="code-block">${JSON.stringify(r.fullJson, null, 2)}</pre>
+      </div>
+    `;
+    document.getElementById('cmp-drawer-backdrop').hidden = false;
+  };
+
+  document.querySelectorAll('#rec-view-mode button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#rec-view-mode button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const isStream = btn.dataset.rmode === 'stream';
+      document.getElementById('rec-stream-view').hidden = !isStream;
+      document.getElementById('rec-matrix-view').hidden = isStream;
+    });
+  });
+  document.getElementById('rec-filter-cmp').addEventListener('change', renderRecoveryTab);
+  document.getElementById('rec-filter-eff').addEventListener('change', renderRecoveryTab);
+
+  function renderAuditTab() {
+    const tbody = document.getElementById('audit-tbody');
+    tbody.innerHTML = AUDIT_ROWS.map((r, i) => {
+      const badge = r.label === '正确'
+        ? `<span class="tag green">正确</span>`
+        : r.label === '不正确'
+        ? `<span class="tag red">不正确</span>`
+        : `<span class="tag gray">未标注</span>`;
+      return `<tr>
+        <td class="mono">${r.time}</td>
+        <td><b>${r.q}</b></td>
+        <td>${r.cmp}</td>
+        <td><span class="tag ${r.st.includes('截断') ? 'amber' : 'blue'}">${r.st}</span></td>
+        <td>${badge}</td>
+        <td>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="btn xs" onclick="markAudit(${i},'正确')">正确</button>
+            <button type="button" class="btn xs" onclick="markAudit(${i},'不正确')">不正确</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+  window.markAudit = function(idx, label) {
+    AUDIT_ROWS[idx].label = label;
+    renderAuditTab();
+    showToast(`已标注为「${label}」`);
+  };
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawers(); });
+  document.querySelectorAll('.drawer-backdrop').forEach(bd => {
+    bd.addEventListener('click', e => { if (e.target === bd) closeDrawers(); });
+  });
+
+  recomputeHeaderAndFunnel();
+  renderRecoveryTab();
+  renderAuditTab();
+
+  const initView = new URLSearchParams(location.search).get('view');
+  if (initView === 'drawer') openComponentDrawer('ClarifyCard');
+  else if (initView === 'recovery') switchTopTab('recovery');
+  else if (initView === 'defs') document.getElementById('defs-drawer-backdrop').hidden = false;
+</script>
+</body>
+</html>

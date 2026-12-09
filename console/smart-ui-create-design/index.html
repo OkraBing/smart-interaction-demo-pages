@@ -1,0 +1,2075 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新增智能 UI · 单组件 / 组合组件设计稿</title>
+  <link rel="icon" href="../../app/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../../app/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="../../app/css/app.css?v=mx8rdqrp-12">
+  <link rel="stylesheet" href="../../app/css/cards.css?v=mx8rdqrp">
+  <style>
+    /* 严格沿用配置端原生变量体系 (--bg, --panel, --line, --blue, --t1~t4) */
+    .design-nav {
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+    }
+    .design-nav .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 18px;
+      padding: 0 6px;
+    }
+    .design-nav .brand img { width: 28px; height: 28px; }
+    .design-nav .brand b { display: block; font-size: 14px; color: var(--t1); line-height: 1.25; }
+    .design-nav .brand small { font-size: 11px; color: var(--t3); }
+    .design-nav .tp {
+      margin: 12px 8px 6px;
+      color: var(--t3);
+      font-size: var(--fs-12);
+    }
+    .design-nav .nav-row {
+      display: block;
+      padding: 8px 12px;
+      color: var(--t2);
+      border-radius: var(--r-md);
+      font-size: var(--fs-13);
+      text-decoration: none;
+    }
+    .design-nav .nav-row:hover { background: var(--soft); color: var(--t1); }
+    .design-nav .nav-row[aria-current="page"] {
+      background: var(--blue-w);
+      color: var(--blue-a);
+      font-weight: 600;
+    }
+
+    .page.create-page {
+      display: flex;
+      flex-direction: column;
+      max-width: 1360px;
+      padding-bottom: 36px;
+    }
+    .create-page > .phead {
+      position: static;
+      margin: 0 0 14px;
+      padding: 0;
+    }
+
+    /* 顶部形态切换条：单组件 vs 组合组件 */
+    .kind-bar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kind-card {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1.5px solid var(--line2);
+      border-radius: var(--r-lg);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color .15s, background .15s, box-shadow .15s;
+    }
+    .kind-card:hover { border-color: var(--line3); background: var(--soft); }
+    .kind-card.on {
+      border-color: var(--blue);
+      background: var(--blue-w);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+    }
+    .kind-icon {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: var(--soft);
+      color: var(--t2);
+      border: 1px solid var(--line);
+    }
+    .kind-card.on .kind-icon {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    .kind-meta { min-width: 0; flex: 1; }
+    .kind-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--t1);
+      margin-bottom: 3px;
+    }
+    .kind-card.on .kind-title { color: var(--blue-a); }
+    .kind-desc { font-size: 12px; color: var(--t3); line-height: 1.5; margin: 0 0 8px; }
+    .kind-tabs-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .kind-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      background: var(--panel);
+      border: 1px solid var(--line2);
+      color: var(--t2);
+    }
+    .kind-card.on .kind-pill {
+      border-color: rgba(37, 99, 235, 0.28);
+      color: var(--blue-a);
+    }
+    .kind-pill.highlight {
+      background: rgba(37, 99, 235, 0.12);
+      border-color: rgba(37, 99, 235, 0.35);
+      font-weight: 600;
+    }
+
+    /* 页签栏 */
+    .create-tabs {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 18px;
+    }
+    .create-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 2px 11px;
+      border: 0;
+      background: transparent;
+      color: var(--t2);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .create-tab:hover { color: var(--t1); }
+    .create-tab.on { color: var(--blue-a); font-weight: 600; }
+    .create-tab.on::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -1px;
+      height: 2px;
+      background: var(--blue);
+      border-radius: 2px;
+    }
+    .tab-num {
+      display: inline-grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 99px;
+      font-size: 11px;
+      background: var(--soft);
+      color: var(--t3);
+    }
+    .create-tab.on .tab-num {
+      background: var(--blue);
+      color: #fff;
+    }
+    .tab-badge {
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-size: 11px;
+      background: var(--blue-w);
+      color: var(--blue-a);
+    }
+
+    /* 主工作区：左表单 + 右预览 */
+    .ws {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(360px, 430px);
+      gap: 20px;
+      align-items: start;
+    }
+    .col-main {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+    .col-side {
+      position: sticky;
+      top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* 表单通用布局 */
+    .f-grid2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 14px;
+    }
+    .f-grid3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px 14px;
+    }
+    .span-full { grid-column: 1 / -1; }
+    .card-sub { margin: -4px 0 12px; font-size: 12px; color: var(--t3); line-height: 1.55; }
+
+    /* 来源选择 / 内置起点 */
+    .source-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .source-btn {
+      padding: 10px 12px;
+      border: 1px solid var(--line2);
+      border-radius: var(--r-md);
+      background: var(--panel);
+      text-align: left;
+      cursor: pointer;
+    }
+    .source-btn:hover { border-color: var(--line3); background: var(--soft); }
+    .source-btn.on { border-color: var(--blue); background: var(--blue-w); }
+    .source-btn b { display: block; font-size: 13px; color: var(--t1); }
+    .source-btn.on b { color: var(--blue-a); }
+    .source-btn small { display: block; margin-top: 2px; font-size: 12px; color: var(--t3); }
+
+    .builtin-chips {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .builtin-chip {
+      padding: 8px 10px;
+      border: 1px solid var(--line2);
+      border-radius: var(--r-md);
+      background: var(--soft);
+      text-align: left;
+      cursor: pointer;
+    }
+    .builtin-chip.on {
+      border-color: var(--blue);
+      background: var(--panel);
+      box-shadow: inset 0 0 0 1px var(--blue);
+    }
+    .builtin-chip b { display: block; font-size: 12px; color: var(--t1); }
+    .builtin-chip small { font-size: 11px; color: var(--t3); font-family: var(--mono); }
+
+    /* 数据表格 */
+    .tbl-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+    }
+    .spec-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .spec-tbl th {
+      background: var(--soft);
+      color: var(--t3);
+      font-weight: 600;
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .spec-tbl td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      color: var(--t2);
+      vertical-align: middle;
+    }
+    .spec-tbl tr:last-child td { border-bottom: 0; }
+    .spec-tbl code {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--t1);
+      background: var(--soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* 权限徽标 */
+    .perm {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .perm.allow { background: #ecfdf3; color: #027a48; }
+    .perm.restrict { background: #eff6ff; color: #1d4ed8; }
+    .perm.fixed { background: var(--soft); color: var(--t2); }
+    .perm.runtime { background: #fef3c7; color: #b45309; }
+
+    /* 组合规则：插槽编排卡片 */
+    .slot-group {
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .slot-group:last-child { margin-bottom: 0; }
+    .slot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--soft);
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .slot-head b { color: var(--t1); }
+    .slot-head span { color: var(--t3); }
+    .slot-items { padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .slot-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      background: var(--panel);
+    }
+    .slot-item.off { opacity: .52; background: var(--soft); }
+    .slot-item-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .slot-item-l b { font-size: 13px; color: var(--t1); }
+    .slot-item-l small { display: block; font-size: 11.5px; color: var(--t3); }
+    .slot-item-r { display: flex; align-items: center; gap: 8px; flex: none; }
+    .cond-tag {
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+    }
+
+    /* 样式控件 */
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      gap: 2px;
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--t2);
+      cursor: pointer;
+    }
+    .seg button.on {
+      background: var(--panel);
+      color: var(--t1);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 26px; height: 26px;
+      border-radius: 99px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12);
+    }
+    .swatch.on { border-color: var(--t1); transform: scale(1.08); }
+
+    /* 右侧预览区 */
+    .pv-card { padding: 16px; }
+    .pv-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pv-stage {
+      background: #f5f7fb;
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 16px;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .chat-user {
+      align-self: flex-end;
+      background: var(--blue);
+      color: #fff;
+      font-size: 12.5px;
+      padding: 8px 12px;
+      border-radius: 12px 12px 4px 12px;
+      max-width: 85%;
+    }
+    .chat-bot {
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chat-bot-txt {
+      font-size: 12.5px;
+      color: var(--t2);
+      line-height: 1.5;
+    }
+
+    /* 预览卡片内部样式（可受样式配置驱动） */
+    .demo-surface {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--pv-radius, 12px);
+      padding: var(--pv-pad, 14px);
+      box-shadow: var(--pv-shadow, 0 2px 8px rgba(15, 23, 42, 0.05));
+      transition: all .15s;
+    }
+    .demo-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: var(--pv-radius, 8px);
+      border: 1px solid transparent;
+      transition: all .15s;
+    }
+    .demo-btn.sz-sm { padding: 5px 10px; font-size: 12px; }
+    .demo-btn.sz-md { padding: 8px 14px; font-size: 13px; }
+    .demo-btn.sz-lg { padding: 10px 18px; font-size: 14px; }
+    .demo-btn.v-primary { background: var(--pv-accent, #2563eb); color: #fff; }
+    .demo-btn.v-default { background: #fff; color: var(--t1); border-color: #cbd5e1; }
+    .demo-btn.v-dashed { background: #fff; color: var(--t1); border-style: dashed; border-color: #94a3b8; }
+    .demo-btn.v-danger { background: #dc2626; color: #fff; }
+    .demo-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .order-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 10px;
+    }
+    .order-head b { font-size: 14px; color: var(--t1); }
+    .order-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #ecfdf3;
+      color: #027a48;
+      font-weight: 500;
+    }
+    .order-dl {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 6px 10px;
+      margin: 0 0 12px;
+      font-size: 12.5px;
+    }
+    .order-dl dt { color: var(--t3); }
+    .order-dl dd { margin: 0; color: var(--t1); }
+    .order-foot {
+      display: flex;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .derive-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      border-radius: var(--r-md);
+      background: var(--blue-w);
+      border: 1px solid rgba(37, 99, 235, 0.25);
+      font-size: 12.5px;
+      color: var(--t1);
+    }
+    .derive-banner b { color: var(--blue-a); }
+    .derive-mode-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line2);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .derive-opt {
+      padding: 10px 12px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--line2);
+      background: var(--panel);
+      text-align: left;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .derive-opt:hover { border-color: var(--line3); background: var(--soft); }
+    .derive-opt.on { border-color: var(--blue); background: var(--blue-w); }
+    .derive-opt b { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--t1); margin-bottom: 2px; }
+    .derive-opt.on b { color: var(--blue-a); }
+    .derive-opt small { display: block; font-size: 11.5px; color: var(--t3); line-height: 1.45; }
+    .pv-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+    .pv-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 12px;
+      color: var(--t1);
+      cursor: pointer;
+    }
+    .pv-chip.on {
+      border-color: var(--pv-accent, #2563eb);
+      background: color-mix(in srgb, var(--pv-accent, #2563eb) 10%, #fff);
+      color: var(--pv-accent, #2563eb);
+      font-weight: 600;
+    }
+    .pv-plan-grid { display: grid; gap: 8px; margin-bottom: 10px; }
+    .pv-plan-item {
+      padding: 10px 12px;
+      border-radius: var(--pv-radius, 8px);
+      border: 1.5px solid #e2e8f0;
+      background: #fff;
+      text-align: left;
+      cursor: pointer;
+    }
+    .pv-plan-item.on {
+      border-color: var(--pv-accent, #2563eb);
+      background: color-mix(in srgb, var(--pv-accent, #2563eb) 7%, #fff);
+    }
+
+    .schema-pre {
+      margin: 0;
+      padding: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: var(--r-md);
+      font: 11.5px/1.6 var(--mono);
+      overflow: auto;
+      max-height: 360px;
+      white-space: pre-wrap;
+    }
+
+    .pv-log {
+      font-size: 12px;
+      color: var(--t2);
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 8px 10px;
+      min-height: 34px;
+    }
+
+    .step-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 4px;
+    }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 1080px) {
+      .ws { grid-template-columns: 1fr; }
+      .col-side { position: static; }
+      .kind-bar { grid-template-columns: 1fr; }
+      .builtin-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <!-- 配置端原生左侧主导航 -->
+  <aside class="design-nav" aria-label="配置端主导航">
+    <div class="brand">
+      <img src="../../app/img/logo.svg" alt="">
+      <div><b>智能交互助手</b><small>配置端</small></div>
+    </div>
+    <div class="tp">智能对话</div>
+    <a class="nav-row" href="../#/chat">新建对话</a>
+    <a class="nav-row" href="../#/history">对话体验</a>
+    <div class="tp">智能交互</div>
+    <a class="nav-row" href="../#/library" aria-current="page">组件库</a>
+    <a class="nav-row" href="../#/themes">风格主题</a>
+    <a class="nav-row" href="../#/effect">智能组件分析</a>
+    <div class="tp">智能路由</div>
+    <a class="nav-row" href="../#/routing">路由策略</a>
+    <a class="nav-row" href="../#/routing-stats">智能路由分析</a>
+    <div class="tp">系统设置</div>
+    <a class="nav-row" href="../#/models">模型管理</a>
+    <a class="nav-row" href="../#/products">Agent 管理</a>
+    <a class="nav-row" href="../#/builtin">内置组件库</a>
+  </aside>
+
+  <!-- 主工作区 -->
+  <main class="view">
+    <div class="page create-page">
+      <!-- 顶部页头 -->
+      <div class="phead">
+        <div class="pback">
+          <a class="pback-btn" href="../#/library" aria-label="返回组件库">←</a>
+          <span class="xs muted">组件库 / 新增智能 UI</span>
+        </div>
+        <div class="head">
+          <div style="min-width:0">
+            <div class="head-t">
+              <h1 id="hd-title">新增智能 UI</h1>
+              <span class="tag blue" id="hd-kind-tag">单组件</span>
+              <span class="st rev">草稿</span>
+            </div>
+            <p class="head-d" id="hd-sub">
+              单组件模式：配置「组件概览」「样式」「数据」，与内置组件库结构保持一致
+            </p>
+          </div>
+          <div class="acts">
+            <a class="btn" href="../#/library">取消</a>
+            <button type="button" class="btn" id="btn-draft">保存草稿</button>
+            <button type="button" class="btn p" id="btn-create">创建并上线</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. 新建形态分流：单组件 vs 组合组件 -->
+      <div class="kind-bar" role="radiogroup" aria-label="组件形态">
+        <button type="button" class="kind-card on" id="kind-single" aria-checked="true">
+          <div class="kind-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="3"/></svg>
+          </div>
+          <div class="kind-meta">
+            <div class="kind-title">单组件 <span class="tag">3 个配置项</span></div>
+            <p class="kind-desc">基于单个内置组件派生预设，或从空白编写自定义单组件。</p>
+            <div class="kind-tabs-preview">
+              <span class="kind-pill">1. 组件概览</span>
+              <span class="kind-pill">2. 样式</span>
+              <span class="kind-pill">3. 数据</span>
+              <span class="kind-pill" id="pill-code-hint" hidden>4. 代码</span>
+            </div>
+          </div>
+        </button>
+
+        <button type="button" class="kind-card" id="kind-composite" aria-checked="false">
+          <div class="kind-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+          </div>
+          <div class="kind-meta">
+            <div class="kind-title">组合组件 <span class="tag blue">支持内置组合派生</span></div>
+            <p class="kind-desc">基于平台内置组合组件派生预设 / 微调插槽，或将多个原子组件拼装成业务卡片。</p>
+            <div class="kind-tabs-preview">
+              <span class="kind-pill">1. 组件概览</span>
+              <span class="kind-pill highlight">2. 组合规则</span>
+              <span class="kind-pill">3. 数据</span>
+              <span class="kind-pill">4. 样式</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <!-- 2. 动态页签栏 -->
+      <nav class="create-tabs" id="tab-bar" aria-label="配置步骤"></nav>
+
+      <!-- 3. 左配置 + 右预览 -->
+      <div class="ws">
+        <!-- 左侧表单区 -->
+        <div class="col-main">
+
+          <!-- ========== 页签：组件概览（单组件 & 组合组件共用，按形态微调） ========== -->
+          <div id="pane-overview" class="col-main">
+            <!-- 仅单组件显示：创建起点 -->
+            <section class="card" id="sec-single-source">
+              <div class="ch">
+                <h3>创建方式</h3>
+                <span class="meta-r">基于内置组件无需写代码</span>
+              </div>
+              <div class="source-row">
+                <button type="button" class="source-btn on" id="src-builtin">
+                  <b>基于内置组件</b>
+                  <small>继承渲染实现，配置概览、样式与数据即可</small>
+                </button>
+                <button type="button" class="source-btn" id="src-custom">
+                  <b>空白自定义</b>
+                  <small>自行编写 HTML/JS，额外开放「代码」页签</small>
+                </button>
+              </div>
+              <div id="builtin-picker">
+                <div class="xs muted" style="margin-bottom:8px;">选择内置起点：</div>
+                <div class="builtin-chips">
+                  <button type="button" class="builtin-chip on" data-tpl="button"><b>操作按钮</b><small>Button</small></button>
+                  <button type="button" class="builtin-chip" data-tpl="select"><b>方案单选</b><small>Select</small></button>
+                  <button type="button" class="builtin-chip" data-tpl="rate"><b>服务评分</b><small>Rate</small></button>
+                  <button type="button" class="builtin-chip" data-tpl="card"><b>信息卡片</b><small>Card</small></button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 仅组合组件显示：组合创建起点（内置组合派生 vs 空白拼装） -->
+            <section class="card" id="sec-composite-source" hidden>
+              <div class="ch">
+                <h3>组合起点</h3>
+                <span class="meta-r">优先复用平台内置组合范式，降低模型调用出错率</span>
+              </div>
+              <div class="source-row">
+                <button type="button" class="source-btn on" id="src-comp-builtin">
+                  <b>基于内置组合组件</b>
+                  <small>选用官方预编排的组合卡（已封装插槽、参数提升与事件聚合）</small>
+                </button>
+                <button type="button" class="source-btn" id="src-comp-blank">
+                  <b>空白原子拼装</b>
+                  <small>从零选择内置原子组件拼装自定义 Header / Body / Footer</small>
+                </button>
+              </div>
+              <div id="composite-builtin-picker">
+                <div class="xs muted" style="margin-bottom:8px;">选择内置组合组件母版（可前往 <a href="../#/builtin/composite.entity_detail_card" style="color:var(--blue-a)">内置组件库</a> 查看完整规格）：</div>
+                <div class="builtin-chips">
+                  <button type="button" class="builtin-chip on" data-ctpl="entity_detail_card">
+                    <b>对象详情卡</b><small>EntityDetailCard · 详情+动作</small>
+                  </button>
+                  <button type="button" class="builtin-chip" data-ctpl="action_confirm_card">
+                    <b>操作确认卡</b><small>ActionConfirmCard · 核对+确认</small>
+                  </button>
+                  <button type="button" class="builtin-chip" data-ctpl="clarify_card">
+                    <b>需求澄清卡</b><small>ClarifyCard · 多维点选追问</small>
+                  </button>
+                  <button type="button" class="builtin-chip" data-ctpl="plan_select_card">
+                    <b>方案比选卡</b><small>PlanSelectCard · 并列择一</small>
+                  </button>
+                </div>
+                <div class="derive-mode-box" role="radiogroup" aria-label="派生深度">
+                  <button type="button" class="derive-opt on" data-derive="preset">
+                    <b>派生预设 <span class="tag blue">推荐 · 无代码</span></b>
+                    <small>锁定母版插槽与原子结构不变，仅改写业务 AI 规则、收紧参数并绑定业务接口（跟随平台自动升级）。</small>
+                  </button>
+                  <button type="button" class="derive-opt" data-derive="structure">
+                    <b>复制并调整结构 <span class="tag">低代码微调</span></b>
+                    <small>复制母版插槽骨架到工作台，可在「组合规则」中自由增删可选原子子组件与显隐条件。</small>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 基本信息 -->
+            <section class="card">
+              <div class="ch">
+                <h3>基本信息</h3>
+                <span class="meta-r">展示于组件库与路由索引</span>
+              </div>
+              <div class="f-grid2">
+                <div class="field">
+                  <label class="req" for="f-name">组件名称</label>
+                  <input id="f-name" class="in" maxlength="24">
+                </div>
+                <div class="field">
+                  <label class="req" for="f-id">组件标识 (ID)</label>
+                  <input id="f-id" class="in mono" maxlength="40">
+                </div>
+                <div class="field">
+                  <label for="f-cat">组件分类</label>
+                  <select id="f-cat" class="in">
+                    <option value="操作">操作类</option>
+                    <option value="选择">选择类</option>
+                    <option value="填写">填写类</option>
+                    <option value="展示">展示类</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f-scope">适用范围</label>
+                  <select id="f-scope" class="in">
+                    <option value="all">通用（所有产品可用）</option>
+                    <option value="assistant">仅「智能交互助手」</option>
+                    <option value="crm">仅「客服工作台」</option>
+                  </select>
+                </div>
+                <div class="field span-full">
+                  <label for="f-desc">组件描述</label>
+                  <textarea id="f-desc" class="in" rows="2"></textarea>
+                </div>
+              </div>
+            </section>
+
+            <!-- AI 调用说明（Prompts） -->
+            <section class="card">
+              <div class="ch">
+                <h3>AI 调用说明（Prompts）</h3>
+                <span class="tag blue">写入模型上下文</span>
+              </div>
+              <p class="card-sub">说明模型何时选用该组件、何时不应使用，以及典型用户问法。</p>
+              <div class="field">
+                <label class="req" for="f-prompt">选用规则与示例问法</label>
+                <textarea id="f-prompt" class="in mono" rows="6" style="font-size:12px;line-height:1.6"></textarea>
+              </div>
+              <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--line);">
+                <div>
+                  <b style="font-size:13px;color:var(--t1);">群体决策回显</b>
+                  <div class="xs muted">提交后向用户展示其他人的选择占比（适用于投票、评分、方案选择）</div>
+                </div>
+                <label class="row xs" style="gap:6px;cursor:pointer;">
+                  <input type="checkbox" id="f-echo"> <span>启用</span>
+                </label>
+              </div>
+            </section>
+          </div>
+
+          <!-- ========== 页签：组合规则（仅组合组件） ========== -->
+          <div id="pane-composition" class="col-main" hidden>
+            <section class="card">
+              <div class="ch">
+                <h3>组合模式</h3>
+                <span class="meta-r">决定子组件如何组织</span>
+              </div>
+              <div class="source-row" style="margin-bottom:0">
+                <button type="button" class="source-btn on" data-cmode="slots">
+                  <b>插槽编排（Slots）</b>
+                  <small>按 Header / Body / Footer 固定区域组织子组件</small>
+                </button>
+                <button type="button" class="source-btn" data-cmode="free">
+                  <b>自由组合（Free）</b>
+                  <small>在白名单与数量限制内，由模型按需排列子组件</small>
+                </button>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="ch">
+                <h3>插槽与子组件编排</h3>
+                <span class="meta-r" id="slot-edit-hint">勾选可实时在右侧预览增删</span>
+              </div>
+              <div class="derive-banner" id="preset-lock-banner" hidden>
+                <div>
+                  当前为<b>「派生预设」</b>模式：插槽结构继承自内置组合组件 <code id="inherit-comp-id">composite.entity_detail_card</code>（只读锁定，随平台升级）。
+                </div>
+                <button type="button" class="btn s" id="btn-unlock-structure">解锁插槽结构</button>
+              </div>
+              <p class="card-sub">构成该组合组件的内置原子组件列表与条件显隐规则。</p>
+              <div id="dynamic-slots-box"></div>
+            </section>
+
+            <section class="card">
+              <div class="ch">
+                <h3>AI 组合约束</h3>
+                <span class="meta-r">防止模型生成失控结构</span>
+              </div>
+              <div class="f-grid3">
+                <div class="field">
+                  <label for="c-max">子组件数量上限</label>
+                  <input id="c-max" class="in" type="number" value="6" min="1" max="12">
+                </div>
+                <div class="field">
+                  <label for="c-depth">最大嵌套深度</label>
+                  <input id="c-depth" class="in" type="number" value="2" min="1" max="4">
+                </div>
+                <div class="field">
+                  <label for="c-dynamic">允许 AI 动态增删</label>
+                  <select id="c-dynamic" class="in">
+                    <option value="no">禁止（严格按插槽模板渲染）</option>
+                    <option value="optional">仅允许控制可选子组件显隐</option>
+                    <option value="yes">允许在白名单内自由追加</option>
+                  </select>
+                </div>
+                <div class="field span-full">
+                  <label for="c-allow">允许使用的子组件白名单</label>
+                  <input id="c-allow" class="in mono" value="Typography, Tag, Descriptions, Alert, Button">
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- ========== 页签：样式 ========== -->
+          <div id="pane-style" class="col-main" hidden>
+            <section class="card">
+              <div class="ch">
+                <h3>样式来源</h3>
+                <div class="seg" role="group" aria-label="样式来源">
+                  <button type="button" class="on" data-stmode="theme">跟随风格主题</button>
+                  <button type="button" data-stmode="custom">自定义覆盖</button>
+                </div>
+              </div>
+              <p class="card-sub" id="st-mode-desc">
+                默认继承当前产品的风格主题（颜色、字体、圆角）；如需单独突出该组件，可切到「自定义覆盖」。
+              </p>
+
+              <div class="f-grid2" id="st-controls">
+                <div class="field">
+                  <label>强调色</label>
+                  <div class="swatch-row" id="swatch-row">
+                    <button type="button" class="swatch on" data-color="#2563eb" style="background:#2563eb" aria-label="品牌蓝"></button>
+                    <button type="button" class="swatch" data-color="#0f766e" style="background:#0f766e" aria-label="青绿"></button>
+                    <button type="button" class="swatch" data-color="#7c3aed" style="background:#7c3aed" aria-label="紫色"></button>
+                    <button type="button" class="swatch" data-color="#dc2626" style="background:#dc2626" aria-label="警示红"></button>
+                    <button type="button" class="swatch" data-color="#0f172a" style="background:#0f172a" aria-label="深黑"></button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="st-radius">圆角大小</label>
+                  <select id="st-radius" class="in">
+                    <option value="6px">紧凑（6px）</option>
+                    <option value="10px" selected>标准（10px）</option>
+                    <option value="16px">柔和（16px）</option>
+                    <option value="999px">胶囊（Full）</option>
+                  </select>
+                </div>
+
+                <!-- 单组件专属样式项 -->
+                <div class="field single-only-st">
+                  <label for="st-variant">按钮变体</label>
+                  <select id="st-variant" class="in">
+                    <option value="primary" selected>主按钮（primary）</option>
+                    <option value="default">默认描边（default）</option>
+                    <option value="dashed">虚线（dashed）</option>
+                    <option value="danger">危险操作（danger）</option>
+                  </select>
+                </div>
+                <div class="field single-only-st">
+                  <label for="st-size">组件尺寸</label>
+                  <select id="st-size" class="in">
+                    <option value="sm">小（sm）</option>
+                    <option value="md" selected>中（md）</option>
+                    <option value="lg">大（lg）</option>
+                  </select>
+                </div>
+
+                <!-- 组合组件专属样式项 -->
+                <div class="field composite-only-st" hidden>
+                  <label for="st-pad">容器内边距</label>
+                  <select id="st-pad" class="in">
+                    <option value="12px">紧凑（12px）</option>
+                    <option value="16px" selected>标准（16px）</option>
+                    <option value="20px">宽松（20px）</option>
+                  </select>
+                </div>
+                <div class="field composite-only-st" hidden>
+                  <label for="st-align">操作区对齐</label>
+                  <select id="st-align" class="in">
+                    <option value="flex-start">左对齐</option>
+                    <option value="flex-end" selected>右对齐</option>
+                    <option value="stretch">等宽铺满</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- ========== 页签：数据 ========== -->
+          <div id="pane-data" class="col-main" hidden>
+            <!-- 模型输入参数 -->
+            <section class="card">
+              <div class="ch">
+                <h3 id="data-in-title">待填字段（模型传参）</h3>
+                <span class="meta-r" id="data-in-sub">决定模型调用组件时能填哪些参数</span>
+              </div>
+              <div class="tbl-wrap">
+                <table class="spec-tbl" id="tbl-inputs">
+                  <thead>
+                    <tr>
+                      <th>字段名</th>
+                      <th>类型</th>
+                      <th>必填</th>
+                      <th>AI 权限</th>
+                      <th>说明 / 约束</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- 仅组合组件显示：子组件数据映射 -->
+            <section class="card" id="sec-data-mapping" hidden>
+              <div class="ch">
+                <h3>子组件数据映射</h3>
+                <span class="tag blue">组合组件专属</span>
+              </div>
+              <p class="card-sub">将对外参数或业务接口返回字段绑定到各个子组件，避免模型直接编造订单金额、状态等事实数据。</p>
+              <div class="tbl-wrap">
+                <table class="spec-tbl" id="tbl-mappings">
+                  <thead>
+                    <tr>
+                      <th>目标子组件</th>
+                      <th>子组件属性</th>
+                      <th>数据来源</th>
+                      <th>绑定表达式</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- 收集字段与交互动作 -->
+            <section class="card">
+              <div class="ch">
+                <h3 id="data-act-title">交互事件与动作绑定</h3>
+                <span class="meta-r">用户操作后的执行与回传方式</span>
+              </div>
+              <div class="tbl-wrap">
+                <table class="spec-tbl" id="tbl-events">
+                  <thead>
+                    <tr>
+                      <th>触发源 / 事件</th>
+                      <th>动作类型</th>
+                      <th>回传载荷</th>
+                      <th>安全护栏</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- 异常降级 -->
+            <section class="card">
+              <div class="ch">
+                <h3>参数校验失败降级策略</h3>
+                <span class="meta-r">保障对话体验不中断</span>
+              </div>
+              <div class="f-grid2">
+                <div class="field">
+                  <label for="d-fallback">缺参 / 校验失败处理</label>
+                  <select id="d-fallback" class="in">
+                    <option value="text">回退为纯文本 / Markdown 展示</option>
+                    <option value="default">自动填充默认值并渲染</option>
+                    <option value="ask">不渲染，由模型向用户追问缺失参数</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="d-stream">流式渲染策略</label>
+                  <select id="d-stream" class="in">
+                    <option value="wait">等待完整参数后再渲染</option>
+                    <option value="skeleton">参数生成期间展示骨架屏占位</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- ========== 页签：代码（仅单组件 + 空白自定义时显示） ========== -->
+          <div id="pane-code" class="col-main" hidden>
+            <section class="card">
+              <div class="ch">
+                <h3>自定义组件代码</h3>
+                <span class="tag">沙箱运行</span>
+              </div>
+              <p class="card-sub">仅「空白自定义」模式需要编写代码；基于内置组件或组合组件无需此页签。</p>
+              <textarea class="in mono" rows="12" style="font-size:12px;line-height:1.6">const root = document.getElementById('root');
+const btn = document.createElement('button');
+btn.textContent = CMP.params.label || '确认提交';
+btn.onclick = () => CMP.submit({ confirmed: true });
+root.append(btn);
+CMP.resize();</textarea>
+            </section>
+          </div>
+
+          <!-- 底部步进操作栏 -->
+          <div class="step-footer">
+            <button type="button" class="btn" id="btn-prev" hidden>上一步</button>
+            <span class="xs muted" id="step-hint">第 1 步</span>
+            <button type="button" class="btn p" id="btn-next">下一步</button>
+          </div>
+        </div>
+
+        <!-- 右侧实时预览区 -->
+        <aside class="col-side" aria-label="实时预览">
+          <section class="card pv-card">
+            <div class="pv-head">
+              <b style="font-size:14px;">实时预览</b>
+              <div class="seg" role="group" aria-label="预览视角">
+                <button type="button" class="on" data-pv="ui">界面预览</button>
+                <button type="button" data-pv="schema">模型视角</button>
+              </div>
+            </div>
+
+            <!-- 界面预览 -->
+            <div id="pv-ui">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                <span class="xs muted">模拟对话中的渲染效果</span>
+                <div class="seg" role="group" aria-label="组件状态">
+                  <button type="button" class="on" data-state="default">默认</button>
+                  <button type="button" data-state="loading">加载中</button>
+                  <button type="button" data-state="disabled">禁用</button>
+                </div>
+              </div>
+              <div class="pv-stage" id="pv-stage"></div>
+              <div class="pv-log" id="pv-log" style="margin-top:10px;">点击上方预览组件，查看事件回传日志。</div>
+            </div>
+
+            <!-- 模型视角 -->
+            <div id="pv-schema" hidden>
+              <p class="xs muted" style="margin:0 0 8px;">根据当前配置自动编译给大模型的 Tool Schema 与规则摘要：</p>
+              <pre class="schema-pre" id="schema-output"></pre>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  // ===== 状态模型 =====
+  const state = {
+    kind: 'single',             // 'single' | 'composite'
+    singleSource: 'builtin',    // 'builtin' | 'custom'
+    singleTpl: 'button',
+    compositeSource: 'builtin', // 'builtin' | 'blank'
+    compositeTpl: 'entity_detail_card',
+    deriveMode: 'preset',       // 'preset' | 'structure'
+    tab: 'overview',
+    pvMode: 'ui',               // 'ui' | 'schema'
+    pvState: 'default',         // 'default' | 'loading' | 'disabled'
+    styleMode: 'theme',
+    accent: '#2563eb',
+    radius: '10px',
+    variant: 'primary',
+    size: 'md',
+    pad: '16px',
+    align: 'flex-end',
+    slots: {},
+    clarifyPick: { seat: '靠窗', bag: '20kg 托运' },
+    selectedPlan: '标准版'
+  };
+
+  const singlePresets = {
+    button: {
+      name: '高危确认按钮',
+      id: 'confirm_action_button',
+      cat: '操作',
+      desc: '用于不可逆操作的明确确认与触发，点击后弹出二次确认并执行授权动作。',
+      prompt: `## 何时使用\n用户明确要求执行退款、删除、注销等不可逆操作时调用。\n\n## 何时不用\n仅询问操作流程或尚未明确操作对象时，直接用纯文本说明。\n\n## 示例问法\n- 帮我把这个订单申请退款\n- 确认删除这条测试记录`,
+      userMsg: '帮我把刚下的那笔订单取消并退款吧',
+      botMsg: '已为您核对订单 #OD20261208，取消后不可恢复，请点击下方按钮确认：',
+      btnLabel: '确认取消并退款',
+      inputs: [
+        { name: 'label', type: 'string', req: true, perm: 'allow', permTxt: 'AI 可传', desc: '按钮文案，需写明具体动作（2–12 字）' },
+        { name: 'actionId', type: 'enum', req: true, perm: 'restrict', permTxt: 'AI 受限', desc: '仅限授权动作：refund_order | delete_record' },
+        { name: 'variant', type: 'enum', req: false, perm: 'fixed', permTxt: '平台固定', desc: '当前固定为样式配置所选变体' },
+        { name: 'loading', type: 'boolean', req: false, perm: 'runtime', permTxt: '仅运行时', desc: '点击执行期间由运行时自动切换' }
+      ],
+      events: [
+        { name: 'onClick', type: '调用业务接口', payload: '{ actionId, targetId }', guard: '必须二次确认' }
+      ]
+    },
+    select: {
+      name: '方案单选卡',
+      id: 'plan_select_card',
+      cat: '选择',
+      desc: '展示 2–4 个候选方案，供用户在对话中快速点选并提交。',
+      prompt: `## 何时使用\n回答需要用户从多个明确方案中择一继续时调用。\n\n## 示例问法\n- 这几个套餐有什么区别，帮我选一个`,
+      userMsg: '这三个云存储套餐我该选哪个？',
+      botMsg: '根据您的团队规模，建议从以下方案中选择一项：',
+      btnLabel: '选择标准版（推荐）',
+      inputs: [
+        { name: 'title', type: 'string', req: true, perm: 'allow', permTxt: 'AI 可传', desc: '选择卡标题' },
+        { name: 'options', type: 'array', req: true, perm: 'allow', permTxt: 'AI 可传', desc: '2–4 个可选项（含名称与简述）' },
+        { name: 'selected', type: 'string', req: false, perm: 'runtime', permTxt: '仅运行时', desc: '用户当前选中项' }
+      ],
+      events: [
+        { name: 'onSubmit', type: '回写对话', payload: '{ selectedOption }', guard: '提交后锁定只读' }
+      ]
+    },
+    rate: {
+      name: '服务评价卡',
+      id: 'service_rate_card',
+      cat: '填写',
+      desc: '在问题解决后收集 1–5 星满意度评价。',
+      prompt: `## 何时使用\n当问题处理完毕或用户主动提出要评价本次服务时调用。`,
+      userMsg: '问题解决了，我想给这次服务打个分',
+      botMsg: '感谢反馈，请为本次服务体验评分：',
+      btnLabel: '提交 5 星评价',
+      inputs: [
+        { name: 'title', type: 'string', req: false, perm: 'allow', permTxt: 'AI 可传', desc: '评分引导文案' },
+        { name: 'max', type: 'number', req: false, perm: 'fixed', permTxt: '平台固定', desc: '固定 5 星制' }
+      ],
+      events: [
+        { name: 'onSubmit', type: '回写对话 + 落库', payload: '{ score }', guard: '单轮仅允许提交一次' }
+      ]
+    },
+    card: {
+      name: '摘要信息卡',
+      id: 'summary_info_card',
+      cat: '展示',
+      desc: '结构化展示单一业务对象的核心摘要信息。',
+      prompt: `## 何时使用\n需要突出展示单个对象（如工单、日程、联系人）的摘要信息时使用。`,
+      userMsg: '帮我查一下明天的评审日程',
+      botMsg: '为您找到明天上午的日程安排：',
+      btnLabel: '查看日程详情',
+      inputs: [
+        { name: 'title', type: 'string', req: true, perm: 'allow', permTxt: 'AI 可传', desc: '卡片标题' },
+        { name: 'summary', type: 'string', req: true, perm: 'allow', permTxt: 'AI 可传', desc: '摘要正文' }
+      ],
+      events: [
+        { name: 'onClick', type: '页面跳转', payload: '{ targetUrl }', guard: '仅限白名单域名' }
+      ]
+    }
+  };
+
+  const compositePresets = {
+    entity_detail_card: {
+      parentId: 'composite.entity_detail_card',
+      parentName: 'EntityDetailCard 对象详情卡',
+      name: '订单信息卡',
+      id: 'order_detail_card',
+      cat: '展示',
+      desc: '基于内置「对象详情卡」派生：组合 Card、Tag、Descriptions 与双操作按钮，用于查询订单详情并承接物流查询与售后申请。',
+      prompt: `## 何时使用\n用户查询具体订单进度、物流状态或要求查看订单详情时使用。\n\n## 何时不用\n用户仅咨询退换货政策等通用规则时，直接用纯文本回答。\n\n## 示例问法\n- 查一下我昨天买的耳机到哪了\n- 订单 OD20261208 的详情`,
+      allowList: 'Typography, Tag, Descriptions, Alert, Button',
+      userMsg: '帮我查一下昨天买的耳机到哪了',
+      botMsg: '已为您查询到最新订单信息：',
+      slotGroups: [
+        {
+          head: 'Header · 顶部区域', limit: '最多 2 个子组件',
+          items: [
+            { key: 'title', label: '标题文本', atom: 'Typography', desc: '展示订单名称与编号', badge: '必选', on: true },
+            { key: 'statusTag', label: '状态标签', atom: 'Tag', desc: '展示当前订单履约状态', badge: '可选', on: true }
+          ]
+        },
+        {
+          head: 'Body · 内容区域', limit: '最多 3 个子组件',
+          items: [
+            { key: 'descriptions', label: '字段明细', atom: 'Descriptions', desc: '展示商品、实付金额、最新物流节点', badge: '必选', on: true },
+            { key: 'notice', label: '提示条', atom: 'Alert', desc: '展示预计送达与无理由退换时效提醒', cond: 'hasNotice == true', on: true }
+          ]
+        },
+        {
+          head: 'Footer · 操作区域', limit: '最多 2 个按钮 · 最多 1 个主按钮',
+          items: [
+            { key: 'btnLogistics', label: '查看物流', atom: 'Button · primary', desc: '触发物流轨迹抽屉或详情', cond: 'status == "已发货"', on: true },
+            { key: 'btnRefund', label: '申请售后', atom: 'Button · default', desc: '发起退款 / 退货确认流程', badge: '可选', on: true }
+          ]
+        }
+      ],
+      mappings: [
+        { target: 'Header · Typography', prop: 'text', src: '业务接口', expr: '{{order.title}}' },
+        { target: 'Header · Tag', prop: 'label', src: '业务接口', expr: '{{order.status}}' },
+        { target: 'Body · Descriptions', prop: 'items', src: '业务接口', expr: '{{order.fields}}' },
+        { target: 'Footer · 查看物流', prop: 'payload.orderId', src: '对外参数', expr: '{{params.orderId}}' }
+      ],
+      inputs: [
+        { name: 'orderId', type: 'string', req: true, perm: 'allow', permTxt: 'AI 可传', desc: '订单编号；其余订单金额与状态由接口拉取，防止模型编造' },
+        { name: 'highlightField', type: 'enum', req: false, perm: 'restrict', permTxt: 'AI 受限', desc: '可选高亮字段：status | amount | delivery' },
+        { name: 'orderData', type: 'object', req: false, perm: 'runtime', permTxt: '仅运行时', desc: '运行时调用订单 API 注入真实数据' }
+      ],
+      events: [
+        { name: 'Footer.查看物流 → action', type: '调用业务接口', payload: '{ actionId: "view_logistics", orderId }', guard: '仅 status=="已发货" 可见' },
+        { name: 'Footer.申请售后 → action', type: '打开确认卡 / 流程', payload: '{ actionId: "apply_refund", orderId }', guard: '执行前需二次确认' }
+      ]
+    },
+    action_confirm_card: {
+      parentId: 'composite.action_confirm_card',
+      parentName: 'ActionConfirmCard 操作确认卡',
+      name: '订单退款确认卡',
+      id: 'order_refund_confirm_card',
+      cat: '操作',
+      desc: '基于内置「操作确认卡」派生：组合 Card、高危 Alert、Descriptions 退款明细与主次确认按钮，防止误触发不可逆退款。',
+      prompt: `## 何时使用\n用户明确提出取消订单、申请原路退款等不可逆资金操作，需要核对金额后确认执行时调用。\n\n## 何时不用\n尚未查清目标订单或用户仅咨询退款规则时，不调用此卡。\n\n## 示例问法\n- 确认把订单 OD20261208 退掉\n- 帮我提交这笔退款申请`,
+      allowList: 'Typography, Alert, Descriptions, Button',
+      userMsg: '确认把昨天买的耳机订单退掉吧',
+      botMsg: '请核对以下退款摘要，确认后将立即发起原路退款：',
+      slotGroups: [
+        {
+          head: 'Header · 确认问题区', limit: '1 个子组件',
+          items: [
+            { key: 'title', label: '确认标题', atom: 'Typography', desc: '明确写出不可逆动作与目标单号', badge: '必选', on: true }
+          ]
+        },
+        {
+          head: 'Body · 风险警示与核对区', limit: '最多 2 个子组件',
+          items: [
+            { key: 'riskAlert', label: '风险提示条', atom: 'Alert · danger', desc: '提示优惠券不可退回等不可逆后果', badge: '默认开启', on: true },
+            { key: 'summaryKv', label: '核对明细', atom: 'Descriptions', desc: '展示订单号、实退金额、预计到账周期', badge: '必选', on: true }
+          ]
+        },
+        {
+          head: 'Footer · 确认按钮组', limit: '固定主次双按钮',
+          items: [
+            { key: 'btnConfirm', label: '确认退款', atom: 'Button · danger', desc: '触发退款授权接口并锁定卡片', badge: '必选', on: true },
+            { key: 'btnCancel', label: '再看看', atom: 'Button · default', desc: '取消本次执行并回传用户暂缓', badge: '必选', on: true }
+          ]
+        }
+      ],
+      mappings: [
+        { target: 'Body · Alert', prop: 'description', src: '平台固定 / 接口', expr: '{{refundPolicy.warning}}' },
+        { target: 'Body · Descriptions', prop: 'items', src: '业务接口', expr: '{{refundPreview.rows}}' },
+        { target: 'Footer · 确认退款', prop: 'actionId', src: '平台固定', expr: '"refund_order"' }
+      ],
+      inputs: [
+        { name: 'orderId', type: 'string', req: true, perm: 'allow', permTxt: 'AI 可传', desc: '待退款订单编号，退款金额由后端试算接口返回' },
+        { name: 'reason', type: 'string', req: false, perm: 'allow', permTxt: 'AI 可传', desc: '对话中已提取的退款原因摘要' },
+        { name: 'actionId', type: 'enum', req: true, perm: 'fixed', permTxt: '平台固定', desc: '固定绑定授权接口 refund_order' }
+      ],
+      events: [
+        { name: 'Footer.确认退款 → confirm', type: '调用业务接口', payload: '{ actionId: "refund_order", orderId, confirmed: true }', guard: '历史会话自动过期只读' },
+        { name: 'Footer.再看看 → cancel', type: '回写对话', payload: '{ actionId: "refund_order", confirmed: false }', guard: '点击后置为已取消' }
+      ]
+    },
+    clarify_card: {
+      parentId: 'composite.clarify_card',
+      parentName: 'ClarifyCard 需求澄清卡',
+      name: '差旅机票偏好澄清卡',
+      id: 'flight_pref_clarify_card',
+      cat: '选择',
+      desc: '基于内置「需求澄清卡」派生：一屏组合多组单选/多选胶囊与聚合提交按钮，一次补齐舱位、座位与行李偏好。',
+      prompt: `## 何时使用\n用户提出预订机票或查询航班，但未说明座位偏好或托运行李需求时调用。\n\n## 示例问法\n- 帮我订明天下午去上海的机票\n- 查一下周五飞深圳的航班`,
+      allowList: 'Typography, Radio, Checkbox, Button',
+      userMsg: '帮我订明天下午去上海的机票',
+      botMsg: '出票前先帮您确认两个乘机偏好：',
+      slotGroups: [
+        {
+          head: 'Header · 引导标题区', limit: '最多 2 个子组件',
+          items: [
+            { key: 'title', label: '澄清主标题', atom: 'Typography', desc: '说明需要补充的条件数', badge: '必选', on: true },
+            { key: 'subtitle', label: '引导副标题', atom: 'Typography · caption', desc: '解释选完后如何用于航班筛选', badge: '可选', on: true }
+          ]
+        },
+        {
+          head: 'Body · 多维选项胶囊区', limit: '1–3 组 Radio / Checkbox',
+          items: [
+            { key: 'groupSeat', label: '维度 1：座位偏好', atom: 'Radio · 胶囊单选', desc: '靠窗 / 靠过道 / 无所谓', badge: '必选', on: true },
+            { key: 'groupBag', label: '维度 2：行李额要求', atom: 'Radio · 胶囊单选', desc: '仅随身行李 / 20kg 托运', badge: '可选', on: true }
+          ]
+        },
+        {
+          head: 'Footer · 聚合提交栏', limit: '提交 + 跳过双按钮',
+          items: [
+            { key: 'btnSubmit', label: '按此偏好查航班', atom: 'Button · primary', desc: '一次性聚合所有组已选项回传模型', badge: '必选', on: true },
+            { key: 'btnSkip', label: '跳过，直接推荐', atom: 'Button · text', desc: '通知模型按默认差旅标准推荐', badge: '可选', on: true }
+          ]
+        }
+      ],
+      mappings: [
+        { target: 'Header · Typography', prop: 'text', src: '对外参数', expr: '{{params.title}}' },
+        { target: 'Body · RadioGroups', prop: 'groups', src: '对外参数 + 枚举白名单', expr: '{{params.groups}}' },
+        { target: 'Footer · 提交按钮', prop: 'onSubmit', src: '内部状态聚合', expr: 'submit({ selections })' }
+      ],
+      inputs: [
+        { name: 'title', type: 'string', req: true, perm: 'allow', permTxt: 'AI 可传', desc: '澄清标题（≤ 20 字）' },
+        { name: 'groups', type: 'array', req: true, perm: 'restrict', permTxt: 'AI 受限', desc: '1–3 个澄清维度组，每组 2–5 个候选项' }
+      ],
+      events: [
+        { name: 'Footer.提交 → submit', type: '回写对话', payload: '{ selections: { seat, bag } }', guard: '必选组选齐后可提交，提交后支持修改' },
+        { name: 'Footer.跳过 → skip', type: '回写对话', payload: '{ skipped: true }', guard: '折叠为已跳过状态' }
+      ]
+    },
+    plan_select_card: {
+      parentId: 'composite.plan_select_card',
+      parentName: 'PlanSelectCard 方案比选卡',
+      name: '企业云套餐比选卡',
+      id: 'cloud_plan_select_card',
+      cat: '选择',
+      desc: '基于内置「方案比选卡」派生：组合 Grid、并列方案子 Card、推荐 Tag 与动态选择按钮，供客户对比档位并拍板。',
+      prompt: `## 何时使用\n已根据团队规模筛选出 2–3 个候选版本套餐，需要用户对比价格和权益并择一开通时调用。\n\n## 示例问法\n- 适合 30 人团队的版本有哪些，帮我对比一下`,
+      allowList: 'Card, Grid, Typography, Tag, Listy, Radio, Button',
+      userMsg: '我们团队 30 个人，有哪些版本可以选？',
+      botMsg: '按 30 人团队规模，为您匹配以下 2 个候选版本：',
+      slotGroups: [
+        {
+          head: 'Header · 比选标题区', limit: '1 个子组件',
+          items: [
+            { key: 'title', label: '比选标题与筛选说明', atom: 'Typography', desc: '说明候选方案数量与筛选口径', badge: '必选', on: true }
+          ]
+        },
+        {
+          head: 'Body · 方案并列栅格区', limit: '2–4 个子方案 Card',
+          items: [
+            { key: 'planCards', label: '候选方案子卡片组', atom: 'Grid + Card × N', desc: '展示方案名、价格与权益要点列表', badge: '必选', on: true },
+            { key: 'recBadge', label: '推荐角标', atom: 'Tag · info', desc: '匹配 recommend 字段时点亮「推荐」标签', badge: '可选', on: true }
+          ]
+        },
+        {
+          head: 'Footer · 动态确认栏', limit: '主选按钮 + 都不合适',
+          items: [
+            { key: 'btnPick', label: '动态方案确认按钮', atom: 'Button · primary', desc: '文案随选中项联动为「选择{方案名}」', badge: '必选', on: true },
+            { key: 'btnNone', label: '都不合适', atom: 'Button · text', desc: '回传跳过，引导模型重新推荐', badge: '可选', on: true }
+          ]
+        }
+      ],
+      mappings: [
+        { target: 'Body · Grid.Card[*]', prop: 'items', src: '业务接口 / 对外参数', expr: '{{catalog.matchedPlans}}' },
+        { target: 'Body · Tag[推荐]', prop: 'visible', src: '对外参数', expr: '{{item.name == params.recommend}}' },
+        { target: 'Footer · 主按钮', prop: 'label', src: '内部选中态联动', expr: '"选择" + selectedPlan' }
+      ],
+      inputs: [
+        { name: 'title', type: 'string', req: true, perm: 'allow', permTxt: 'AI 可传', desc: '方案对比标题' },
+        { name: 'recommend', type: 'string', req: false, perm: 'allow', permTxt: 'AI 可传', desc: '主推方案名称，匹配时展示推荐角标' },
+        { name: 'items', type: 'array', req: true, perm: 'restrict', permTxt: 'AI 受限', desc: '2–4 个授权套餐项（价格须来自套餐字典）' }
+      ],
+      events: [
+        { name: 'Footer.选择方案 → submit', type: '回写对话', payload: '{ name: selectedPlan }', guard: '必选一项后可提交' },
+        { name: 'Footer.都不合适 → skip', type: '回写对话', payload: '{ skipped: true }', guard: '引导模型追问原因' }
+      ]
+    },
+    blank_custom: {
+      parentId: null,
+      parentName: '空白原子拼装',
+      name: '自定义业务组合卡',
+      id: 'custom_composite_card',
+      cat: '展示',
+      desc: '从空白插槽开始，自由勾选内置原子组件拼装新的业务卡片，并配置参数提升与事件聚合。',
+      prompt: `## 何时使用\n当内置的 12 个标准组合组件无法覆盖当前业务布局时，按自定义插槽编排渲染。`,
+      allowList: 'Typography, Tag, Descriptions, Alert, Statistic, Button',
+      userMsg: '查看我的项目巡检摘要',
+      botMsg: '为您生成今日巡检组合卡：',
+      slotGroups: [
+        {
+          head: 'Header · 顶部区域', limit: '自由勾选原子组件',
+          items: [
+            { key: 'title', label: '标题文本', atom: 'Typography', desc: '卡片主标题', badge: '必选', on: true },
+            { key: 'statusTag', label: '状态标签', atom: 'Tag', desc: '右上角状态标识', badge: '可选', on: true }
+          ]
+        },
+        {
+          head: 'Body · 内容区域', limit: '自由勾选原子组件',
+          items: [
+            { key: 'descriptions', label: '键值明细', atom: 'Descriptions', desc: '结构化属性列表', badge: '可选', on: true },
+            { key: 'notice', label: '提示条', atom: 'Alert', desc: '异常或重要说明提示', badge: '可选', on: false }
+          ]
+        },
+        {
+          head: 'Footer · 操作区域', limit: '自由勾选原子组件',
+          items: [
+            { key: 'btnLogistics', label: '主操作按钮', atom: 'Button · primary', desc: '触发主要跟进动作', badge: '可选', on: true },
+            { key: 'btnRefund', label: '次操作按钮', atom: 'Button · default', desc: '触发次要辅助动作', badge: '可选', on: false }
+          ]
+        }
+      ],
+      mappings: [
+        { target: 'Header · Typography', prop: 'text', src: '对外参数', expr: '{{params.title}}' },
+        { target: 'Body · Descriptions', prop: 'items', src: '对外参数', expr: '{{params.items}}' }
+      ],
+      inputs: [
+        { name: 'title', type: 'string', req: true, perm: 'allow', permTxt: 'AI 可传', desc: '组合卡标题' },
+        { name: 'items', type: 'array', req: true, perm: 'allow', permTxt: 'AI 可传', desc: '展示键值列表' }
+      ],
+      events: [
+        { name: 'Footer.主操作 → action', type: '回写对话', payload: '{ actionId: "primary_act" }', guard: '点击防抖' }
+      ]
+    }
+  };
+
+  function activeCompositePreset() {
+    return state.compositeSource === 'blank'
+      ? compositePresets.blank_custom
+      : (compositePresets[state.compositeTpl] || compositePresets.entity_detail_card);
+  }
+
+  function resetCompositeSlots() {
+    const preset = activeCompositePreset();
+    state.slots = {};
+    preset.slotGroups.forEach(grp => grp.items.forEach(it => {
+      state.slots[it.key] = it.on;
+    }));
+  }
+
+  // ===== DOM 引用 =====
+  const $ = id => document.getElementById(id);
+  const tabBar = $('tab-bar');
+  const panes = {
+    overview: $('pane-overview'),
+    composition: $('pane-composition'),
+    style: $('pane-style'),
+    data: $('pane-data'),
+    code: $('pane-code')
+  };
+
+  function getTabs() {
+    if (state.kind === 'composite') {
+      const locked = state.compositeSource === 'builtin' && state.deriveMode === 'preset';
+      return [
+        { id: 'overview', label: '组件概览' },
+        { id: 'composition', label: '组合规则', badge: locked ? '继承锁定' : '组合专属' },
+        { id: 'data', label: '数据' },
+        { id: 'style', label: '样式' }
+      ];
+    }
+    const base = [
+      { id: 'overview', label: '组件概览' },
+      { id: 'style', label: '样式' },
+      { id: 'data', label: '数据' }
+    ];
+    if (state.singleSource === 'custom') {
+      base.push({ id: 'code', label: '代码', badge: '自定义' });
+    }
+    return base;
+  }
+
+  function loadFormValues() {
+    const data = state.kind === 'composite' ? activeCompositePreset() : singlePresets[state.singleTpl];
+    if (state.kind === 'composite') {
+      resetCompositeSlots();
+      $('c-allow').value = data.allowList;
+    }
+    $('f-name').value = data.name;
+    $('f-id').value = data.id;
+    $('f-cat').value = data.cat;
+    $('f-desc').value = data.desc;
+    $('f-prompt').value = data.prompt;
+  }
+
+  function renderCompositeSlots() {
+    if (state.kind !== 'composite') return;
+    const preset = activeCompositePreset();
+    const locked = state.compositeSource === 'builtin' && state.deriveMode === 'preset';
+    $('preset-lock-banner').hidden = !locked;
+    if (preset.parentId) $('inherit-comp-id').textContent = preset.parentId;
+    $('slot-edit-hint').textContent = locked ? '继承自内置组合母版（解锁后可增删）' : '勾选可实时在右侧预览增删';
+
+    document.querySelectorAll('[data-cmode]').forEach(b => { b.disabled = locked; });
+    $('c-max').disabled = locked;
+    $('c-depth').disabled = locked;
+    $('c-dynamic').disabled = locked;
+    $('c-allow').disabled = locked;
+
+    const box = $('dynamic-slots-box');
+    box.innerHTML = preset.slotGroups.map(grp => `
+      <div class="slot-group">
+        <div class="slot-head"><b>${grp.head}</b><span>${grp.limit}</span></div>
+        <div class="slot-items">
+          ${grp.items.map(it => {
+            const checked = state.slots[it.key] !== false;
+            return `
+              <label class="slot-item ${checked ? '' : 'off'}" style="${locked ? 'opacity:.78;cursor:not-allowed' : ''}">
+                <div class="slot-item-l">
+                  <input type="checkbox" class="slot-toggle" data-part="${it.key}" ${checked ? 'checked' : ''} ${locked ? 'disabled' : ''}>
+                  <div><b>${it.label}</b> <code class="xs">${it.atom}</code><small>${it.desc}</small></div>
+                </div>
+                <div class="slot-item-r">
+                  ${it.cond ? `<span class="cond-tag">${it.cond}</span>` : `<span class="tag">${it.badge || '可选'}</span>`}
+                </div>
+              </label>`;
+          }).join('')}
+        </div>
+      </div>
+    `).join('');
+
+    box.querySelectorAll('.slot-toggle').forEach(chk => {
+      chk.onchange = () => {
+        state.slots[chk.dataset.part] = chk.checked;
+        chk.closest('.slot-item').classList.toggle('off', !chk.checked);
+        renderPreview();
+      };
+    });
+  }
+
+  function renderTabs() {
+    const tabs = getTabs();
+    if (!tabs.some(t => t.id === state.tab)) state.tab = tabs[0].id;
+
+    tabBar.innerHTML = tabs.map((t, idx) => `
+      <button type="button" class="create-tab ${t.id === state.tab ? 'on' : ''}" data-tab="${t.id}">
+        <span class="tab-num">${idx + 1}</span>
+        <span>${t.label}</span>
+        ${t.badge ? `<span class="tab-badge">${t.badge}</span>` : ''}
+      </button>
+    `).join('');
+
+    tabBar.querySelectorAll('.create-tab').forEach(btn => {
+      btn.onclick = () => {
+        state.tab = btn.dataset.tab;
+        renderAll();
+      };
+    });
+
+    Object.entries(panes).forEach(([k, el]) => {
+      el.hidden = k !== state.tab;
+    });
+
+    const curIdx = tabs.findIndex(t => t.id === state.tab);
+    $('btn-prev').hidden = curIdx === 0;
+    $('btn-next').textContent = curIdx === tabs.length - 1 ? '完成并预览' : `下一步：${tabs[curIdx + 1].label}`;
+    $('step-hint').textContent = `第 ${curIdx + 1} / ${tabs.length} 步 · ${tabs[curIdx].label}`;
+  }
+
+  function renderTables() {
+    const data = state.kind === 'composite' ? activeCompositePreset() : singlePresets[state.singleTpl];
+    $('data-in-title').textContent = state.kind === 'composite' ? '对外暴露参数（参数提升 · 模型传参）' : '待填字段（模型传参）';
+    $('data-in-sub').textContent = state.kind === 'composite'
+      ? '对外只暴露收敛后的高层语义参数，内部原子子组件数据由下方映射填充'
+      : '决定模型调用该单组件时允许填写哪些参数';
+    $('sec-data-mapping').hidden = state.kind !== 'composite';
+
+    if (state.kind === 'composite') {
+      $('tbl-mappings').querySelector('tbody').innerHTML = (data.mappings || []).map(m => `
+        <tr>
+          <td>${m.target}</td>
+          <td><code>${m.prop}</code></td>
+          <td>${m.src}</td>
+          <td><code>${m.expr}</code></td>
+        </tr>
+      `).join('');
+    }
+
+    $('tbl-inputs').querySelector('tbody').innerHTML = data.inputs.map(r => `
+      <tr>
+        <td><code>${r.name}</code></td>
+        <td><code>${r.type}</code></td>
+        <td>${r.req ? '<b style="color:#dc2626">是</b>' : '否'}</td>
+        <td><span class="perm ${r.perm}">${r.permTxt}</span></td>
+        <td>${r.desc}</td>
+      </tr>
+    `).join('');
+
+    $('tbl-events').querySelector('tbody').innerHTML = data.events.map(ev => `
+      <tr>
+        <td><code>${ev.name}</code></td>
+        <td>${ev.type}</td>
+        <td><code>${ev.payload}</code></td>
+        <td>${ev.guard}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderPreview() {
+    const stage = $('pv-stage');
+    const accent = state.styleMode === 'theme' ? '#2563eb' : state.accent;
+    const radius = state.styleMode === 'theme' ? '10px' : state.radius;
+    const pad = state.styleMode === 'theme' ? '16px' : state.pad;
+    const disabledAttr = state.pvState === 'disabled' ? 'disabled' : '';
+    const loadingPrefix = state.pvState === 'loading' ? '⏳ ' : '';
+
+    stage.style.setProperty('--pv-accent', accent);
+    stage.style.setProperty('--pv-radius', radius);
+    stage.style.setProperty('--pv-pad', pad);
+
+    if (state.kind === 'single') {
+      const p = singlePresets[state.singleTpl];
+      const title = $('f-name').value.trim() || p.name;
+      const variant = state.styleMode === 'theme' ? 'primary' : state.variant;
+      const size = state.styleMode === 'theme' ? 'md' : state.size;
+      stage.innerHTML = `
+        <div class="chat-user">${p.userMsg}</div>
+        <div class="chat-bot">
+          <div class="chat-bot-txt">${p.botMsg}</div>
+          <div class="demo-surface">
+            <div style="font-size:12px;color:var(--t3);margin-bottom:8px;">${title} · 单组件</div>
+            <button type="button" class="demo-btn v-${variant} sz-${size}" id="pv-single-btn" ${disabledAttr}>
+              ${loadingPrefix}${p.btnLabel}
+            </button>
+          </div>
+        </div>
+      `;
+      const btn = $('pv-single-btn');
+      if (btn) {
+        btn.onclick = () => {
+          $('pv-log').textContent = `[事件回传] 触发 onClick → ${p.events[0].type} ${p.events[0].payload}`;
+        };
+      }
+    } else {
+      const cp = activeCompositePreset();
+      const title = $('f-name').value.trim() || cp.name;
+      const s = state.slots;
+      const align = state.styleMode === 'theme' ? 'flex-end' : state.align;
+      const stretch = align === 'stretch';
+      const tplKey = state.compositeSource === 'blank' ? 'blank_custom' : state.compositeTpl;
+      let cardInner = '';
+
+      if (tplKey === 'action_confirm_card') {
+        const head = s.title !== false ? `<div class="order-head"><b>${title}</b><span class="order-tag" style="background:#fef2f2;color:#b91c1c">高危确认</span></div>` : '';
+        const risk = s.riskAlert !== false ? `<div style="padding:8px 10px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:12px;margin-bottom:10px;">取消后订单将立即关闭，已使用的满减优惠券不予退回。</div>` : '';
+        const kv = s.summaryKv !== false ? `
+          <dl class="order-dl">
+            <dt>订单编号</dt><dd>#OD20261208</dd>
+            <dt>退回金额</dt><dd><b>¥ 1,299.00</b>（原路退回）</dd>
+            <dt>预计到账</dt><dd>1–3 个工作日</dd>
+          </dl>` : '';
+        const foot = (s.btnConfirm !== false || s.btnCancel !== false) ? `
+          <div class="order-foot" style="justify-content:${stretch ? 'stretch' : align}">
+            ${s.btnCancel !== false ? `<button type="button" class="demo-btn v-default sz-sm" style="${stretch ? 'flex:1' : ''}" data-act="cancel" ${disabledAttr}>再看看</button>` : ''}
+            ${s.btnConfirm !== false ? `<button type="button" class="demo-btn v-danger sz-sm" style="${stretch ? 'flex:1' : ''}" data-act="refund_order" ${disabledAttr}>${loadingPrefix}确认取消并退款</button>` : ''}
+          </div>` : '';
+        cardInner = head + risk + kv + foot;
+      } else if (tplKey === 'clarify_card') {
+        const head = (s.title !== false || s.subtitle !== false) ? `
+          <div style="margin-bottom:10px;">
+            ${s.title !== false ? `<b style="font-size:14px;display:block;color:var(--t1)">${title}</b>` : ''}
+            ${s.subtitle !== false ? `<span class="xs muted">选好后直接为您筛选符合差旅标准的航班</span>` : ''}
+          </div>` : '';
+        const g1 = s.groupSeat !== false ? `
+          <div class="xs" style="font-weight:600;color:var(--t2)">座位偏好</div>
+          <div class="pv-chip-row">
+            ${['靠窗', '靠过道', '无所谓'].map(opt => `<button type="button" class="pv-chip ${state.clarifyPick.seat === opt ? 'on' : ''}" data-cgrp="seat" data-cval="${opt}" ${disabledAttr}>${opt}</button>`).join('')}
+          </div>` : '';
+        const g2 = s.groupBag !== false ? `
+          <div class="xs" style="font-weight:600;color:var(--t2)">行李额要求</div>
+          <div class="pv-chip-row">
+            ${['仅随身行李', '20kg 托运'].map(opt => `<button type="button" class="pv-chip ${state.clarifyPick.bag === opt ? 'on' : ''}" data-cgrp="bag" data-cval="${opt}" ${disabledAttr}>${opt}</button>`).join('')}
+          </div>` : '';
+        const foot = (s.btnSubmit !== false || s.btnSkip !== false) ? `
+          <div class="order-foot" style="justify-content:${stretch ? 'stretch' : 'space-between'}">
+            ${s.btnSubmit !== false ? `<button type="button" class="demo-btn v-primary sz-sm" style="${stretch ? 'flex:1' : ''}" data-act="clarify_submit" ${disabledAttr}>${loadingPrefix}按此偏好查航班</button>` : ''}
+            ${s.btnSkip !== false ? `<button type="button" class="demo-btn v-default sz-sm" style="${stretch ? 'flex:1' : ''}" data-act="clarify_skip" ${disabledAttr}>跳过</button>` : ''}
+          </div>` : '';
+        cardInner = head + g1 + g2 + foot;
+      } else if (tplKey === 'plan_select_card') {
+        const plans = [
+          { name: '基础版', price: '¥9,800/年', desc: '10 坐席 · 内置组件库可用' },
+          { name: '标准版', price: '¥19,800/年', desc: '30 坐席 · 支持组合组件派生 · 7×12 支持', rec: true }
+        ];
+        const head = s.title !== false ? `<div class="order-head"><b>${title}</b><span class="xs muted">2 个匹配方案</span></div>` : '';
+        const grid = s.planCards !== false ? `
+          <div class="pv-plan-grid">
+            ${plans.map(pl => `
+              <button type="button" class="pv-plan-item ${state.selectedPlan === pl.name ? 'on' : ''}" data-plan="${pl.name}" ${disabledAttr}>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                  <b style="font-size:13px;">${pl.name} ${(pl.rec && s.recBadge !== false) ? '<span class="tag blue" style="margin-left:4px">推荐</span>' : ''}</b>
+                  <b style="font-size:13px;color:var(--pv-accent, #2563eb)">${pl.price}</b>
+                </div>
+                <div class="xs muted">${pl.desc}</div>
+              </button>`).join('')}
+          </div>` : '';
+        const foot = (s.btnPick !== false || s.btnNone !== false) ? `
+          <div class="order-foot" style="justify-content:${stretch ? 'stretch' : 'space-between'}">
+            ${s.btnPick !== false ? `<button type="button" class="demo-btn v-primary sz-sm" style="${stretch ? 'flex:1' : ''}" data-act="plan_submit" ${disabledAttr}>${loadingPrefix}选择${state.selectedPlan}</button>` : ''}
+            ${s.btnNone !== false ? `<button type="button" class="demo-btn v-default sz-sm" style="${stretch ? 'flex:1' : ''}" data-act="plan_skip" ${disabledAttr}>都不合适</button>` : ''}
+          </div>` : '';
+        cardInner = head + grid + foot;
+      } else {
+        const headerHtml = (s.title !== false || s.statusTag !== false) ? `
+          <div class="order-head">
+            ${s.title !== false ? `<b>${title} · #OD20261208</b>` : '<span></span>'}
+            ${s.statusTag !== false ? `<span class="order-tag">已发货</span>` : ''}
+          </div>` : '';
+        const bodyHtml = `
+          ${s.descriptions !== false ? `
+            <dl class="order-dl">
+              <dt>商品名称</dt><dd>降噪蓝牙耳机 Pro × 1</dd>
+              <dt>实付金额</dt><dd>¥ 1,299.00</dd>
+              <dt>物流进度</dt><dd>已到达【上海浦东转运中心】</dd>
+            </dl>` : ''}
+          ${s.notice ? `<div style="padding:8px 10px;border-radius:8px;background:#fff7ed;color:#c2410c;font-size:12px;margin-bottom:10px;">预计明日 14:00 前送达，签收后 7 天内支持无理由退换。</div>` : ''}
+        `;
+        const footHtml = (s.btnLogistics || s.btnRefund) ? `
+          <div class="order-foot" style="justify-content:${stretch ? 'stretch' : align}">
+            ${s.btnRefund ? `<button type="button" class="demo-btn v-default sz-sm" style="${stretch ? 'flex:1' : ''}" data-act="apply_refund" ${disabledAttr}>申请售后</button>` : ''}
+            ${s.btnLogistics ? `<button type="button" class="demo-btn v-primary sz-sm" style="${stretch ? 'flex:1' : ''}" data-act="view_logistics" ${disabledAttr}>${loadingPrefix}查看物流</button>` : ''}
+          </div>` : '';
+        cardInner = headerHtml + bodyHtml + footHtml;
+      }
+
+      const modeTag = state.compositeSource === 'blank'
+        ? '空白原子拼装'
+        : (state.deriveMode === 'preset' ? `派生预设 · 继承 ${cp.parentId}` : `基于 ${cp.parentId} 微调结构`);
+
+      stage.innerHTML = `
+        <div class="chat-user">${cp.userMsg}</div>
+        <div class="chat-bot">
+          <div class="chat-bot-txt">${cp.botMsg}</div>
+          <div class="demo-surface">
+            <div style="font-size:11px;color:var(--t3);margin-bottom:8px;">${modeTag}</div>
+            ${cardInner || '<div class="xs muted">请在「组合规则」中至少勾选一个子组件</div>'}
+          </div>
+        </div>
+      `;
+
+      stage.querySelectorAll('[data-cgrp]').forEach(chip => {
+        chip.onclick = () => {
+          state.clarifyPick[chip.dataset.cgrp] = chip.dataset.cval;
+          renderPreview();
+        };
+      });
+      stage.querySelectorAll('[data-plan]').forEach(card => {
+        card.onclick = () => {
+          state.selectedPlan = card.dataset.plan;
+          renderPreview();
+        };
+      });
+      stage.querySelectorAll('[data-act]').forEach(b => {
+        b.onclick = () => {
+          const act = b.dataset.act;
+          if (act === 'clarify_submit') {
+            $('pv-log').textContent = `[组合事件聚合] submit → ${JSON.stringify({ selections: state.clarifyPick })}`;
+          } else if (act === 'plan_submit') {
+            $('pv-log').textContent = `[组合事件聚合] submit → ${JSON.stringify({ name: state.selectedPlan })}`;
+          } else if (act === 'cancel' || act.endsWith('_skip')) {
+            $('pv-log').textContent = `[组合事件聚合] 用户放弃 / 跳过本次卡片操作 → 回传对话`;
+          } else {
+            $('pv-log').textContent = `[组合事件聚合] 触发 ${act} → { orderId: "OD20261208" }`;
+          }
+        };
+      });
+    }
+
+    // 同步模型视角 JSON
+    const activeData = state.kind === 'composite' ? activeCompositePreset() : singlePresets[state.singleTpl];
+    const props = {};
+    const required = [];
+    activeData.inputs.filter(i => i.perm === 'allow' || i.perm === 'restrict').forEach(i => {
+      props[i.name] = { type: i.type, description: i.desc };
+      if (i.req) required.push(i.name);
+    });
+    const isPresetOnComposite = state.kind === 'composite' && state.compositeSource === 'builtin' && state.deriveMode === 'preset';
+    const schemaObj = {
+      component_id: $('f-id').value.trim() || activeData.id,
+      kind: state.kind,
+      source: 'extended',
+      name: $('f-name').value.trim() || activeData.name,
+      ...(state.kind === 'composite' ? (
+        isPresetOnComposite
+          ? {
+              extends: { component_id: activeData.parentId, derive_mode: 'preset_locked' },
+              renderer: { type: 'inherit', ref: activeData.parentId }
+            }
+          : {
+              ...(activeData.parentId ? { cloned_from: activeData.parentId } : {}),
+              composition: {
+                mode: document.querySelector('[data-cmode].on')?.dataset.cmode || 'slots',
+                enabled_children: Object.entries(state.slots).filter(([,v]) => v).map(([k]) => k),
+                max_children: Number($('c-max').value || 6)
+              }
+            }
+      ) : {
+        base_component: state.singleSource === 'builtin' ? state.singleTpl : 'custom_code'
+      }),
+      tool_parameters: { type: 'object', properties: props, required }
+    };
+    $('schema-output').textContent = JSON.stringify(schemaObj, null, 2);
+  }
+
+  function renderAll() {
+    const isComposite = state.kind === 'composite';
+    $('kind-single').classList.toggle('on', !isComposite);
+    $('kind-single').setAttribute('aria-checked', String(!isComposite));
+    $('kind-composite').classList.toggle('on', isComposite);
+    $('kind-composite').setAttribute('aria-checked', String(isComposite));
+
+    $('hd-kind-tag').textContent = isComposite
+      ? (state.compositeSource === 'builtin'
+          ? (state.deriveMode === 'preset' ? '组合组件 · 派生预设' : '组合组件 · 复制微调')
+          : '组合组件 · 空白拼装')
+      : '单组件';
+    $('hd-sub').textContent = isComposite
+      ? (state.compositeSource === 'builtin' && state.deriveMode === 'preset'
+          ? `基于内置组合「${activeCompositePreset().parentName}」派生预设：锁定内部插槽结构，仅配置业务规则、数据绑定与样式`
+          : '组合组件模式：配置「组件概览」「组合规则」「数据」「样式」，对外收敛业务参数并聚合子组件事件')
+      : '单组件模式：配置「组件概览」「样式」「数据」，与内置组件库结构保持一致';
+
+    $('sec-single-source').hidden = isComposite;
+    $('builtin-picker').hidden = isComposite || state.singleSource !== 'builtin';
+    $('pill-code-hint').hidden = isComposite || state.singleSource !== 'custom';
+
+    $('sec-composite-source').hidden = !isComposite;
+    $('composite-builtin-picker').hidden = !isComposite || state.compositeSource !== 'builtin';
+    $('src-comp-builtin').classList.toggle('on', state.compositeSource === 'builtin');
+    $('src-comp-blank').classList.toggle('on', state.compositeSource === 'blank');
+    document.querySelectorAll('[data-ctpl]').forEach(c => {
+      c.classList.toggle('on', c.dataset.ctpl === state.compositeTpl);
+    });
+    document.querySelectorAll('[data-derive]').forEach(d => {
+      d.classList.toggle('on', d.dataset.derive === state.deriveMode);
+    });
+
+    document.querySelectorAll('.single-only-st').forEach(el => el.hidden = isComposite);
+    document.querySelectorAll('.composite-only-st').forEach(el => el.hidden = !isComposite);
+
+    $('st-controls').style.opacity = state.styleMode === 'theme' ? '0.52' : '1';
+    $('st-controls').style.pointerEvents = state.styleMode === 'theme' ? 'none' : 'auto';
+
+    renderTabs();
+    renderCompositeSlots();
+    renderTables();
+    renderPreview();
+  }
+
+  // ===== 事件绑定 =====
+  $('kind-single').onclick = () => {
+    if (state.kind === 'single') return;
+    state.kind = 'single';
+    state.tab = 'overview';
+    loadFormValues();
+    renderAll();
+  };
+  $('kind-composite').onclick = () => {
+    if (state.kind === 'composite') return;
+    state.kind = 'composite';
+    state.tab = 'overview';
+    loadFormValues();
+    renderAll();
+  };
+
+  $('src-builtin').onclick = () => {
+    state.singleSource = 'builtin';
+    $('src-builtin').classList.add('on');
+    $('src-custom').classList.remove('on');
+    renderAll();
+  };
+  $('src-custom').onclick = () => {
+    state.singleSource = 'custom';
+    $('src-custom').classList.add('on');
+    $('src-builtin').classList.remove('on');
+    renderAll();
+  };
+
+  document.querySelectorAll('#builtin-picker .builtin-chip').forEach(chip => {
+    chip.onclick = () => {
+      document.querySelectorAll('#builtin-picker .builtin-chip').forEach(c => c.classList.remove('on'));
+      chip.classList.add('on');
+      state.singleTpl = chip.dataset.tpl;
+      loadFormValues();
+      renderAll();
+    };
+  });
+
+  $('src-comp-builtin').onclick = () => {
+    state.compositeSource = 'builtin';
+    loadFormValues();
+    renderAll();
+  };
+  $('src-comp-blank').onclick = () => {
+    state.compositeSource = 'blank';
+    loadFormValues();
+    renderAll();
+  };
+
+  document.querySelectorAll('[data-ctpl]').forEach(chip => {
+    chip.onclick = () => {
+      state.compositeTpl = chip.dataset.ctpl;
+      loadFormValues();
+      renderAll();
+    };
+  });
+
+  document.querySelectorAll('[data-derive]').forEach(opt => {
+    opt.onclick = () => {
+      state.deriveMode = opt.dataset.derive;
+      renderAll();
+    };
+  });
+
+  $('btn-unlock-structure').onclick = () => {
+    state.deriveMode = 'structure';
+    renderAll();
+    $('pv-log').textContent = '已切换为「复制并调整结构」模式，现在可自由勾选或取消插槽子组件。';
+  };
+
+  document.querySelectorAll('[data-cmode]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-cmode]').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      renderPreview();
+    };
+  });
+
+  document.querySelectorAll('.slot-toggle').forEach(chk => {
+    chk.onchange = () => {
+      state.slots[chk.dataset.part] = chk.checked;
+      chk.closest('.slot-item').classList.toggle('off', !chk.checked);
+      renderPreview();
+    };
+  });
+
+  document.querySelectorAll('[data-stmode]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-stmode]').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      state.styleMode = btn.dataset.stmode;
+      renderAll();
+    };
+  });
+
+  document.querySelectorAll('.swatch').forEach(sw => {
+    sw.onclick = () => {
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('on'));
+      sw.classList.add('on');
+      state.accent = sw.dataset.color;
+      renderPreview();
+    };
+  });
+
+  $('st-radius').onchange = e => { state.radius = e.target.value; renderPreview(); };
+  $('st-variant').onchange = e => { state.variant = e.target.value; renderPreview(); };
+  $('st-size').onchange = e => { state.size = e.target.value; renderPreview(); };
+  $('st-pad').onchange = e => { state.pad = e.target.value; renderPreview(); };
+  $('st-align').onchange = e => { state.align = e.target.value; renderPreview(); };
+  $('f-name').oninput = renderPreview;
+  $('f-id').oninput = renderPreview;
+  $('c-max').oninput = renderPreview;
+
+  document.querySelectorAll('[data-pv]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-pv]').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      state.pvMode = btn.dataset.pv;
+      $('pv-ui').hidden = state.pvMode !== 'ui';
+      $('pv-schema').hidden = state.pvMode !== 'schema';
+    };
+  });
+
+  document.querySelectorAll('[data-state]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-state]').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      state.pvState = btn.dataset.state;
+      renderPreview();
+    };
+  });
+
+  $('btn-prev').onclick = () => {
+    const tabs = getTabs();
+    const idx = tabs.findIndex(t => t.id === state.tab);
+    if (idx > 0) { state.tab = tabs[idx - 1].id; renderAll(); }
+  };
+  $('btn-next').onclick = () => {
+    const tabs = getTabs();
+    const idx = tabs.findIndex(t => t.id === state.tab);
+    if (idx < tabs.length - 1) { state.tab = tabs[idx + 1].id; renderAll(); }
+    else { $('pv-log').textContent = '已完成全部配置步骤，可点击右上角「创建并上线」。'; }
+  };
+  $('btn-draft').onclick = () => { $('pv-log').textContent = '已保存草稿（设计稿演示）'; };
+  $('btn-create').onclick = () => { $('pv-log').textContent = `已创建「${$('f-name').value || '新组件'}」并提交上线（设计稿演示）`; };
+
+  // 初始化（支持 ?kind=single|composite & ?tpl=... & ?derive=preset|structure）
+  const qs = new URLSearchParams(location.search);
+  const initKind = qs.get('kind');
+  const initTpl = qs.get('tpl');
+  const initDerive = qs.get('derive');
+  if (initKind === 'composite' || initKind === 'single') {
+    state.kind = initKind;
+  }
+  if (state.kind === 'composite') {
+    if (initTpl && compositePresets[initTpl]) {
+      state.compositeSource = 'builtin';
+      state.compositeTpl = initTpl;
+    } else if (initTpl === 'blank') {
+      state.compositeSource = 'blank';
+    }
+    if (initDerive === 'preset' || initDerive === 'structure') {
+      state.deriveMode = initDerive;
+    }
+  } else if (initTpl && singlePresets[initTpl]) {
+    state.singleSource = 'builtin';
+    state.singleTpl = initTpl;
+    document.querySelectorAll('#builtin-picker .builtin-chip').forEach(c => {
+      c.classList.toggle('on', c.dataset.tpl === initTpl);
+    });
+  }
+  loadFormValues();
+  renderAll();
+})();
+</script>
+</body>
+</html>

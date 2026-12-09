@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>内置组件展示 · 智能交互助手</title>
+  <link rel="icon" href="../app/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../app/css/app.css?v=mx8rdqrp">
+  <link rel="stylesheet" href="../app/css/cards.css?v=mx8rdqrp">
+  <link rel="stylesheet" href="builtin-components.css">
+</head>
+<body class="catalog-page">
+  <header class="catalog-bar">
+    <div class="catalog-brand"><img src="../app/img/logo.svg" alt="">智能交互助手</div>
+    <a href="./">返回设计规范</a>
+  </header>
+  <main class="catalog-main">
+    <h1>内置组件展示</h1>
+    <p class="catalog-lead">浏览组件类型，试用交互并查看配置属性。</p>
+    <p id="load-status" role="status">正在加载内置组件…</p>
+    <div id="workspace" class="catalog-grid" hidden>
+      <aside class="catalog-panel catalog-sidebar" aria-label="组件目录">
+        <div class="catalog-search">
+          <input id="search" class="in" type="search" placeholder="搜索组件" aria-label="搜索组件">
+        </div>
+        <div id="categories" class="catalog-filters" role="group" aria-label="组件类型"></div>
+        <div id="component-list" class="catalog-list" role="group" aria-label="组件列表"></div>
+      </aside>
+      <section id="preview-panel" class="catalog-panel catalog-preview" aria-labelledby="component-name">
+        <div class="catalog-detail-head">
+          <div>
+            <h2 id="component-name"></h2>
+            <p id="component-description"></p>
+          </div>
+          <div class="catalog-segment" role="group" aria-label="预览色调">
+            <button id="light" type="button" aria-pressed="true">浅色</button>
+            <button id="dark" type="button" aria-pressed="false">深色</button>
+          </div>
+        </div>
+        <div class="catalog-preview-body">
+          <div class="catalog-tools">
+            <label id="template-control">模板 <select class="in" id="templates" aria-label="模板"></select></label>
+            <label id="variant-control" hidden>形态 <select class="in" id="variants" aria-label="形态"></select></label>
+            <span id="template-status" class="catalog-offline" hidden>已下线</span>
+            <button type="button" id="reset" class="btn s">重置预览</button>
+          </div>
+          <div class="catalog-stage" id="stage">
+            <div id="preview" class="catalog-card-preview"></div>
+            <p id="action-status" class="catalog-action-status" role="status" hidden></p>
+          </div>
+        </div>
+      </section>
+      <section id="inspector" class="catalog-panel catalog-inspector" aria-labelledby="inspector-title">
+        <h2 id="inspector-title">组件属性</h2>
+        <div class="catalog-segment catalog-inspector-switch" role="group" aria-label="属性查看方式">
+          <button type="button" id="parameters" aria-pressed="true">参数</button>
+          <button type="button" id="returns" aria-pressed="false">返回值</button>
+          <button type="button" id="usage" aria-pressed="false">选用规则</button>
+        </div>
+        <div id="property-list"></div>
+      </section>
+      <div id="empty" class="catalog-panel catalog-empty" hidden>
+        <h2>没有匹配的组件</h2>
+        <button type="button" id="clear-filter" class="btn">清除筛选</button>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="builtin-components.mjs"></script>
+</body>
+</html>

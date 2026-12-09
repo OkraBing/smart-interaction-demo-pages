@@ -1,0 +1,21 @@
+.btn.button-demo {
+  --button-accent:var(--blue); --button-height:var(--h-md);
+  max-width:100%; min-height:var(--button-height); height:auto;
+  padding:5px 14px; font-size:var(--fs-14); white-space:normal; overflow-wrap:anywhere;
+}
+.btn.button-demo[data-size=small] { --button-height:var(--h-sm); padding:2px 9px; font-size:var(--fs-13) }
+.btn.button-demo[data-size=large] { --button-height:var(--h-lg); padding:8px 18px; font-size:var(--fs-16) }
+.btn.button-demo[data-shape=circle] { min-width:var(--button-height); border-radius:50%; padding-inline:8px }
+.btn.button-demo[data-shape=circle]:not(.button-demo-block) { width:max-content; aspect-ratio:1 }
+.btn.button-demo[data-shape=round] { border-radius:999px }
+.button-demo-block { width:100% }
+.button-demo-icon { display:inline-flex; flex:none }
+.button-demo-icon[hidden] { display:none }
+.button-demo-icon-end { order:1 }
+.btn.button-demo-danger { --button-accent:var(--red); color:var(--button-accent); border-color:currentColor }
+.btn.button-demo[data-variant=primary] { background:var(--button-accent); border-color:var(--button-accent); color:white }
+.btn.button-demo[data-variant=dashed] { border-style:dashed }
+.btn.button-demo:is([data-variant=text],[data-variant=link]) { background:transparent; border-color:transparent }
+.btn.button-demo[data-variant=link] { color:var(--button-accent); text-decoration:underline; text-underline-offset:2px }
+.btn.button-demo[aria-disabled=true],.btn.button-demo:disabled { opacity:.55; cursor:default }
+.btn.button-demo:not(:disabled,[aria-disabled=true]):hover { filter:brightness(.94) }

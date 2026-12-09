@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新增 AI 组件 · 意图识别与组件配置工作台（设计稿）</title>
+  <link rel="icon" href="../app/img/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6fa;
+      --panel: #ffffff;
+      --soft: #f8fafc;
+      --sunken: #eef2f7;
+      --ink: #151922;
+      --t2: #475164;
+      --t3: #667085;
+      --t4: #98a2b3;
+      --line: #e4e8f0;
+      --line-strong: #cfd6e3;
+      --brand: #3e63dd;
+      --brand-hover: #3354c5;
+      --brand-soft: #eef2fd;
+      --brand-border: #c9d6fa;
+      --purple: #6d4aff;
+      --purple-soft: #f3effe;
+      --purple-border: #dcd2fd;
+      --green: #0b7a53;
+      --green-soft: #e7f6ef;
+      --green-border: #bce5d1;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --rose: #cf2e42;
+      --rose-hover: #b42336;
+      --rose-soft: #fdecee;
+      --rose-border: #f7c5cb;
+      --radius-comp: 10px;
+      --accent-comp: #3e63dd;
+      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", Menlo, ui-monospace, monospace;
+      --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+      --shadow-md: 0 8px 24px -4px rgba(16, 24, 40, 0.08), 0 2px 6px -1px rgba(16, 24, 40, 0.04);
+      --shadow-lg: 0 20px 44px -8px rgba(15, 23, 42, 0.18);
+      --ring: 0 0 0 3px rgba(62, 99, 221, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+      background: var(--panel);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d8dee9; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #b8c2d3; }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--brand); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .ico {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    .ico-sm { width: 13px; height: 13px; }
+    .ico-lg { width: 18px; height: 18px; }
+
+    /* ==================== 1. 顶部全局导航栏 ==================== */
+    .topbar {
+      height: 56px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--t2);
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all .15s;
+    }
+    .back-btn:hover { background: var(--soft); color: var(--ink); border-color: var(--line-strong); text-decoration: none; }
+    .v-sep { width: 1px; height: 18px; background: var(--line); flex-shrink: 0; }
+    .comp-badge-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #eef2fd, #f3effe);
+      border: 1px solid var(--brand-border);
+      color: var(--brand);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .title-stack { min-width: 0; }
+    .crumb-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--t3);
+      line-height: 1.2;
+    }
+    .title-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 2px;
+    }
+    .title-line h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mono-chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 5px;
+      background: var(--sunken);
+      color: var(--t2);
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .cat-pill {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      border: 1px solid var(--brand-border);
+      white-space: nowrap;
+    }
+    .draft-pill {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      white-space: nowrap;
+    }
+    .readiness-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .readiness-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    /* Switch */
+    .switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--t2);
+      cursor: pointer;
+      user-select: none;
+    }
+    .switch-btn {
+      position: relative;
+      width: 34px;
+      height: 19px;
+      border-radius: 999px;
+      border: 0;
+      background: #cbd5e1;
+      padding: 0;
+      transition: background .18s;
+    }
+    .switch-btn[aria-checked="true"] { background: var(--brand); }
+    .switch-btn::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0,0,0,.2);
+      transition: transform .18s;
+    }
+    .switch-btn[aria-checked="true"]::after { transform: translateX(15px); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: all .15s;
+    }
+    .btn:hover { background: var(--soft); border-color: #b7c1d3; }
+    .btn-primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+      box-shadow: 0 1px 2px rgba(62, 99, 221, 0.22);
+    }
+    .btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+    .btn-sm { height: 27px; padding: 0 9px; font-size: 11px; border-radius: 6px; }
+    .btn-ghost { border-color: transparent; background: transparent; color: var(--t2); }
+    .btn-ghost:hover { background: var(--sunken); color: var(--ink); }
+
+    /* ==================== 2. 新建起点模板快速切换条 ==================== */
+    .archetype-bar {
+      padding: 8px 18px;
+      background: #f8fafd;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+    .arch-left { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .arch-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--t3);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-right: 2px;
+    }
+    .arch-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 29px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--t2);
+      font-size: 12px;
+      font-weight: 500;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .arch-pill:hover { border-color: var(--brand-border); color: var(--ink); }
+    .arch-pill.active {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(62, 99, 221, 0.08);
+    }
+    .arch-pill small {
+      font-size: 10px;
+      padding: 0 5px;
+      border-radius: 4px;
+      background: rgba(100, 116, 139, 0.1);
+      color: var(--t3);
+      font-weight: 500;
+    }
+    .arch-pill.active small {
+      background: rgba(62, 99, 221, 0.14);
+      color: var(--brand);
+    }
+    .old-page-link {
+      font-size: 11px;
+      color: var(--t3);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .old-page-link:hover { color: var(--brand); }
+
+    /* ==================== 3. 主体双栏工作台 ==================== */
+    .workbench {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
+      overflow: hidden;
+    }
+    @media (max-width: 980px) {
+      .workbench { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    }
+
+    /* 左侧区域 */
+    .left-pane {
+      border-right: 1px solid var(--line);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+    .pane-subbar {
+      height: 46px;
+      padding: 0 16px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .seg-control {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--sunken);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    .seg-btn {
+      height: 28px;
+      padding: 0 11px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--t2);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active {
+      background: #fff;
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
+
+    .canvas-tools { display: flex; align-items: center; gap: 6px; }
+    .icon-toggle-group {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .icon-btn {
+      width: 26px;
+      height: 24px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--t3);
+      display: grid;
+      place-items: center;
+    }
+    .icon-btn:hover { color: var(--ink); }
+    .icon-btn.active { background: var(--brand-soft); color: var(--brand); }
+    .mini-select {
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--t2);
+    }
+
+    /* 画布舞台 */
+    .canvas-stage {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-image: radial-gradient(#cfd7e6 1px, transparent 1px);
+      background-size: 18px 18px;
+      transition: background-color .2s;
+    }
+    .canvas-stage.dark {
+      background-color: #0f172a;
+      background-image: radial-gradient(#334155 1px, transparent 1px);
+    }
+    .preview-frame {
+      width: 100%;
+      max-width: 500px;
+      transition: width .25s ease, max-width .25s ease;
+    }
+    .preview-frame.mobile { max-width: 348px; }
+
+    /* 对话流模拟卡片 */
+    .chat-sim { display: flex; flex-direction: column; gap: 14px; }
+    .user-utter-row { display: flex; justify-content: flex-end; }
+    .user-utter {
+      max-width: 85%;
+      padding: 9px 13px;
+      border-radius: 14px 14px 3px 14px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 12.5px;
+      line-height: 1.5;
+      box-shadow: var(--shadow-sm);
+    }
+    .intent-trace-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      align-self: flex-start;
+      margin-left: 40px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--purple-border);
+      color: var(--purple);
+      font-size: 11px;
+      font-weight: 500;
+      box-shadow: var(--shadow-sm);
+    }
+    .dark .intent-trace-bar {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: rgba(139, 92, 246, 0.4);
+      color: #c4b5fd;
+    }
+    .ai-row { display: flex; align-items: flex-start; gap: 10px; }
+    .ai-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #3e63dd, #6d4aff);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 12px;
+      box-shadow: 0 2px 6px rgba(62, 99, 221, 0.28);
+    }
+    .ai-col { flex: 1; min-width: 0; }
+    .ai-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 11.5px;
+    }
+    .ai-meta b { color: var(--ink); font-weight: 600; }
+    .dark .ai-meta b { color: #f1f5f9; }
+    .ai-meta span { color: var(--t3); font-family: var(--mono); font-size: 10.5px; }
+    .ai-bubble {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 4px 16px 16px 16px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow-md);
+      color: var(--t2);
+      transition: all .2s;
+    }
+    .dark .ai-bubble {
+      background: #1e293b;
+      border-color: #334155;
+      color: #cbd5e1;
+    }
+    .ai-reply-text { margin: 0 0 12px; font-size: 12.5px; line-height: 1.6; }
+
+    /* 动态渲染的 AI 交互组件样式 */
+    .widget-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-comp);
+      background: var(--soft);
+      padding: 13px;
+      transition: all .15s;
+    }
+    .dark .widget-card { background: #0f172a; border-color: #334155; }
+    .widget-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .widget-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .dark .widget-title { color: #f8fafc; }
+    .widget-tag {
+      font-size: 10.5px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--accent-comp);
+      font-weight: 600;
+    }
+    .plan-grid { display: flex; flex-direction: column; gap: 8px; }
+    .plan-option {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: calc(var(--radius-comp) - 2px);
+      border: 1.5px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      transition: all .15s;
+      text-align: left;
+      width: 100%;
+    }
+    .dark .plan-option { background: #1e293b; border-color: #334155; }
+    .plan-option:hover { border-color: var(--accent-comp); }
+    .plan-option.selected {
+      border-color: var(--accent-comp);
+      background: rgba(62, 99, 221, 0.04);
+      box-shadow: 0 0 0 2px rgba(62, 99, 221, 0.1);
+    }
+    .dark .plan-option.selected { background: rgba(62, 99, 221, 0.16); }
+    .plan-name { font-size: 12.5px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+    .dark .plan-name { color: #f1f5f9; }
+    .plan-rec {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--accent-comp);
+      color: #fff;
+      font-weight: 500;
+    }
+    .plan-desc { font-size: 11.5px; color: var(--t3); margin-top: 2px; }
+    .plan-price { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent-comp); white-space: nowrap; }
+
+    .chip-options { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 11px; }
+    .chip-opt {
+      padding: 6px 11px;
+      border-radius: calc(var(--radius-comp) - 2px);
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      font-size: 12px;
+      color: var(--t2);
+      transition: all .15s;
+    }
+    .dark .chip-opt { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+    .chip-opt.selected {
+      border-color: var(--accent-comp);
+      background: var(--brand-soft);
+      color: var(--accent-comp);
+      font-weight: 600;
+    }
+
+    .widget-footer {
+      margin-top: 11px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dark .widget-footer { border-color: #334155; }
+    .echo-hint { font-size: 11px; color: var(--t3); }
+
+    .cta-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: var(--radius-comp);
+      border: 1px solid transparent;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--accent-comp);
+      color: #fff;
+      transition: all .15s;
+    }
+    .cta-action-btn:hover:not(:disabled) { filter: brightness(0.94); }
+    .cta-action-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .cta-action-btn[data-intent="secondary"] {
+      background: #fff;
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+    .cta-action-btn[data-intent="danger"] {
+      background: var(--rose);
+      color: #fff;
+    }
+    .cta-action-btn[data-intent="ghost"] {
+      background: transparent;
+      color: var(--accent-comp);
+      border-color: transparent;
+    }
+
+    /* 底部 Mock 调试条 */
+    .mock-bar {
+      padding: 12px 16px 14px;
+      background: #fff;
+      border-top: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .mock-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 11.5px;
+    }
+    .mock-head b { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+    .mock-head span { color: var(--t3); font-size: 11px; }
+    .mock-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+
+    /* 视图 2：协议视图 (Schema & Router Manifest) */
+    .schema-pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      background: #0b1120;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .token-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #131c31;
+      border: 1px solid #1e293b;
+    }
+    .token-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 11.5px; font-family: var(--mono); }
+    .tok-badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .tok-badge.stage1 {
+      background: rgba(139, 92, 246, 0.14);
+      color: #c4b5fd;
+      border-color: rgba(139, 92, 246, 0.28);
+    }
+    .code-block-wrap { display: flex; flex-direction: column; gap: 7px; }
+    .code-block-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+    .code-block-head b { color: #f1f5f9; display: inline-flex; align-items: center; gap: 7px; }
+    .code-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+    }
+    .code-pre {
+      margin: 0;
+      padding: 14px;
+      border-radius: 10px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.65;
+      color: #c7d2fe;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+    .code-pre.router-pre { color: #a7f3d0; }
+
+    /* 视图 3：AI 意图选型沙盒 */
+    .sandbox-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg);
+    }
+    .sandbox-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sandbox-intro-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .sandbox-intro-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 11px; }
+    .sb-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--purple-soft);
+      color: var(--purple);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .preset-list { display: flex; flex-direction: column; gap: 7px; }
+    .preset-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      text-align: left;
+      font-size: 12px;
+      color: var(--ink);
+      transition: all .15s;
+    }
+    .preset-btn:hover { border-color: var(--brand); background: var(--brand-soft); }
+    .preset-expect {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    /* 意图选型打分对比卡 */
+    .routing-eval-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .eval-header { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; }
+    .cand-row {
+      display: grid;
+      grid-template-columns: 145px 1fr 44px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+    .cand-bar-bg { height: 6px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+    .cand-bar-fill { height: 100%; border-radius: 999px; background: #94a3b8; }
+    .cand-bar-fill.winner { background: var(--brand); }
+    .cand-bar-fill.alt { background: #f59e0b; }
+
+    .sandbox-input-bar {
+      padding: 11px 14px;
+      background: #fff;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 8px;
+    }
+
+    /* ==================== 右侧：四步配置面板 ==================== */
+    .right-pane {
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+    .right-tabs {
+      height: 46px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .rtab {
+      height: 100%;
+      padding: 0 2px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--t3);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all .15s;
+    }
+    .rtab:hover { color: var(--ink); }
+    .rtab.active {
+      color: var(--brand);
+      border-bottom-color: var(--brand);
+      font-weight: 600;
+    }
+    .rtab-num {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--sunken);
+      color: var(--t3);
+      font-size: 10.5px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+    }
+    .rtab.active .rtab-num { background: var(--brand-soft); color: var(--brand); }
+
+    .right-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px 32px;
+    }
+    .panel-wrap { max-width: 740px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+    .section-banner {
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f4f6ff, #f8f5ff);
+      border: 1px solid var(--brand-border);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12px;
+      color: #2b3a67;
+    }
+    .card-box {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sec-head h3 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .sec-sub { margin: 2px 0 0; font-size: 11.5px; color: var(--t3); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 640px) { .grid-2, .grid-3, .mock-grid { grid-template-columns: 1fr; } }
+
+    .form-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .form-field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--t2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .req-star { color: var(--rose); margin-left: 2px; }
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      background: #fff;
+      color: var(--ink);
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: var(--ring);
+    }
+    .input-mono { font-family: var(--mono); font-size: 12px; }
+    .textarea { resize: vertical; line-height: 1.55; }
+
+    /* 意图信号词 Tag 编辑器 */
+    .signal-tags-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      background: var(--soft);
+    }
+    .sig-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--brand-border);
+      color: var(--brand);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+    .sig-tag button {
+      border: 0;
+      background: none;
+      padding: 0;
+      color: var(--t3);
+      font-size: 13px;
+      line-height: 1;
+    }
+    .sig-tag button:hover { color: var(--rose); }
+    .sig-input {
+      border: 0;
+      background: transparent;
+      font-size: 12px;
+      min-width: 130px;
+      flex: 1;
+      padding: 2px 4px;
+    }
+    .sig-input:focus { outline: none; }
+
+    /* 规则条目列表 */
+    .rule-list { display: flex; flex-direction: column; gap: 7px; }
+    .rule-item { display: flex; align-items: center; gap: 7px; }
+    .dot-ind { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .del-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 0;
+      background: transparent;
+      color: var(--t4);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .del-btn:hover { background: var(--rose-soft); color: var(--rose); }
+
+    /* 相似组件区分表 */
+    .disambig-row {
+      display: grid;
+      grid-template-columns: 150px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+    }
+
+    /* 属性定义卡片 (Props) */
+    .props-toolbar {
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .owner-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .owner-ai { background: var(--purple-soft); color: var(--purple); border-color: var(--purple-border); }
+    .owner-platform { background: var(--sunken); color: var(--t2); border-color: var(--line-strong); }
+    .owner-system { background: #e8f3ff; color: #0369a1; border-color: #bae6fd; }
+
+    .prop-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      overflow: hidden;
+      transition: border-color .15s;
+    }
+    .prop-card.open { border-color: #a5b8f8; box-shadow: 0 2px 8px rgba(62, 99, 221, 0.06); }
+    .prop-summary {
+      padding: 10px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .prop-summary:hover { background: var(--soft); }
+    .prop-body {
+      padding: 13px 14px;
+      border-top: 1px solid var(--line);
+      background: #fafbfd;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .owner-seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--sunken);
+    }
+    .owner-seg button {
+      padding: 5px 8px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--t2);
+    }
+    .owner-seg button.active {
+      background: #fff;
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* 选项卡片 */
+    .choice-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .choice-card:hover { border-color: var(--line-strong); }
+    .choice-card.active {
+      border-color: var(--brand);
+      background: rgba(62, 99, 221, 0.04);
+    }
+    .swatch-dot { width: 15px; height: 15px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(2px);
+      display: grid;
+      place-items: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-lg);
+      max-width: 400px;
+      width: 100%;
+      padding: 20px;
+    }
+    .toast-stack {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 430px;
+      pointer-events: none;
+    }
+    .toast-item {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #151922;
+      color: #fff;
+      font-size: 12px;
+      box-shadow: var(--shadow-lg);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 1. 顶部全局导航栏 ==================== -->
+  <header class="topbar">
+    <div class="top-left">
+      <a class="back-btn" href="../console/#/library" title="返回原组件库列表（原页面已完整保留）">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+        <span>返回组件库</span>
+      </a>
+      <div class="v-sep"></div>
+      <div class="comp-badge-icon" aria-hidden="true">
+        <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+      </div>
+      <div class="title-stack">
+        <div class="crumb-line">
+          <span>智能交互</span>
+          <span>/</span>
+          <span>新增 AI 组件（意图路由驱动版）</span>
+          <span class="draft-pill">交互设计稿</span>
+        </div>
+        <div class="title-line">
+          <h1 id="hdr-name">方案比选卡</h1>
+          <code id="hdr-id" class="mono-chip">plan_selector</code>
+          <span id="hdr-cat" class="cat-pill">选择决策类</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div id="readiness-badge" class="readiness-pill" title="AI 意图识别特征与参数契约完整度">
+        <span class="readiness-dot"></span>
+        <span id="readiness-text">AI 意图就绪度 100%</span>
+      </div>
+      <label class="switch-wrap" onclick="toggleRoutingEnabled()">
+        <span id="routing-status-text">参与 AI 意图选型</span>
+        <button id="routing-switch" type="button" role="switch" aria-checked="true" class="switch-btn"></button>
+      </label>
+      <div class="v-sep"></div>
+      <button type="button" class="btn" onclick="showToast('已保存至组件库草稿箱，可随时继续调试意图规则', 'info')">保存草稿</button>
+      <button type="button" class="btn btn-primary" onclick="handlePublishComponent()">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        <span>创建并注册给 AI</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 2. 新建起点模板快速切换条 ==================== -->
+  <div class="archetype-bar">
+    <div class="arch-left">
+      <span class="arch-label">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        新建组件起点：
+      </span>
+      <button type="button" class="arch-pill active" data-arch="plan_selector" onclick="loadArchetype('plan_selector')">
+        <span>方案比选卡</span><small>选择决策</small>
+      </button>
+      <button type="button" class="arch-pill" data-arch="intent_clarifier" onclick="loadArchetype('intent_clarifier')">
+        <span>需求澄清卡</span><small>追问补槽</small>
+      </button>
+      <button type="button" class="arch-pill" data-arch="action_button" onclick="loadArchetype('action_button')">
+        <span>操作按钮</span><small>行动触发 · 附件同款</small>
+      </button>
+      <button type="button" class="arch-pill" data-arch="slot_booking" onclick="loadArchetype('slot_booking')">
+        <span>预约时段卡</span><small>信息采集</small>
+      </button>
+      <button type="button" class="arch-pill" data-arch="custom_blank" onclick="loadArchetype('custom_blank')">
+        <span>+ 从空白创建</span><small>自定义</small>
+      </button>
+    </div>
+
+    <a class="old-page-link" href="../console/#/library/new" target="_blank" rel="noopener">
+      <span>对比原版新增组件页</span>
+      <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg>
+    </a>
+  </div>
+
+  <!-- ==================== 3. 主体左右分栏工作台 ==================== -->
+  <main class="workbench">
+
+    <!-- ==================== 左栏：对话预览 / 选型协议 / 意图识别沙盒 (48%) ==================== -->
+    <section class="left-pane" aria-label="组件实时预览与 AI 意图验证">
+      <div class="pane-subbar">
+        <div class="seg-control" role="tablist">
+          <button type="button" id="ltab-canvas" class="seg-btn active" onclick="switchLeftTab('canvas')">对话预览</button>
+          <button type="button" id="ltab-schema" class="seg-btn" onclick="switchLeftTab('schema')">AI 选型与参数协议</button>
+          <button type="button" id="ltab-sandbox" class="seg-btn" onclick="switchLeftTab('sandbox')">
+            <span>意图选型沙盒</span>
+            <span class="live-dot"></span>
+          </button>
+        </div>
+
+        <div id="canvas-toolbar" class="canvas-tools">
+          <div class="icon-toggle-group">
+            <button type="button" id="vp-desktop" class="icon-btn active" onclick="setViewport('desktop')" title="桌面宽度">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            </button>
+            <button type="button" id="vp-mobile" class="icon-btn" onclick="setViewport('mobile')" title="手机宽度">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+            </button>
+          </div>
+          <button type="button" id="theme-btn" class="icon-btn" style="border:1px solid var(--line);background:#fff;border-radius:7px;width:28px;height:28px;" onclick="toggleDarkCanvas()" title="切换深浅背景">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <select id="sim-state" class="mini-select" onchange="setSimState(this.value)" aria-label="组件状态模拟">
+            <option value="interactive">状态：待交互</option>
+            <option value="loading">状态：提交加载中</option>
+            <option value="readonly">状态：已提交只读</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 左视图 1：对话流画布预览 -->
+      <div id="lview-canvas" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+        <div id="canvas-stage" class="canvas-stage">
+          <div id="preview-frame" class="preview-frame">
+            <div id="chat-preview-mount" class="chat-sim"></div>
+          </div>
+        </div>
+
+        <div class="mock-bar">
+          <div class="mock-head">
+            <b>
+              <svg class="ico ico-sm" style="color:var(--brand)" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
+              模拟 AI 提取参数（Mock Props）
+            </b>
+            <span>在上方卡片中可直接点击体验真实回传</span>
+          </div>
+          <div id="mock-controls-mount" class="mock-grid"></div>
+        </div>
+      </div>
+
+      <!-- 左视图 2：AI 选型与参数协议 (Two-stage Router + JSON Schema) -->
+      <div id="lview-schema" class="schema-pane" hidden>
+        <div class="token-bar">
+          <div class="token-metrics">
+            <span class="tok-badge stage1">Stage 1 选型目录索引: <strong id="tok-stage1">~64</strong> Tokens</span>
+            <span class="tok-badge">Stage 2 参数生成 Schema: <strong id="tok-stage2">~112</strong> Tokens</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="copyFullProtocol()">一键复制全部协议</button>
+        </div>
+
+        <div class="code-block-wrap">
+          <div class="code-block-head">
+            <b>
+              <span>1. AI 意图选型注册卡片 (Intent Router Manifest)</span>
+              <span class="code-tag">用于决定“选哪个组件”</span>
+            </b>
+            <button type="button" class="btn btn-sm" style="background:#1e293b;border-color:#334155;color:#cbd5e1;" onclick="copyPre('router-manifest-code')">复制选型规则</button>
+          </div>
+          <pre id="router-manifest-code" class="code-pre router-pre"></pre>
+        </div>
+
+        <div class="code-block-wrap">
+          <div class="code-block-head">
+            <b>
+              <span>2. 组件参数契约 (Tool / Props JSON Schema)</span>
+              <span class="code-tag">仅暴露「AI 生成」字段</span>
+            </b>
+            <button type="button" class="btn btn-sm" style="background:#1e293b;border-color:#334155;color:#cbd5e1;" onclick="copyPre('json-schema-code')">复制 JSON</button>
+          </div>
+          <pre id="json-schema-code" class="code-pre"></pre>
+        </div>
+      </div>
+
+      <!-- 左视图 3：AI 意图选型沙盒 -->
+      <div id="lview-sandbox" class="sandbox-pane" hidden>
+        <div id="sandbox-scroll" class="sandbox-scroll">
+          <div class="sandbox-intro-card">
+            <div class="sandbox-intro-top">
+              <div class="sb-icon">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </div>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--ink);">AI 意图识别与组件选型仿真器</div>
+                <div style="font-size:11.5px;color:var(--t3);margin-top:2px;">
+                  输入真实用户话术，检验大模型在候选组件池（方案比选 / 需求澄清 / 操作按钮 / 预约时段 / 纯文本）中能否准确命中或排除当前组件。
+                </div>
+              </div>
+            </div>
+            <div id="sandbox-presets" class="preset-list"></div>
+          </div>
+        </div>
+
+        <form class="sandbox-input-bar" onsubmit="handleSandboxInput(event)">
+          <input id="sandbox-query-input" class="input" type="text" placeholder="输入任意用户问题测试意图选型，例如：预算 3 万以内帮我对比几个客服套餐..." />
+          <button type="submit" class="btn btn-primary">测试意图选型</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 右栏：四步结构化配置面板 (52%) ==================== -->
+    <section class="right-pane" aria-label="新增 AI 组件配置面板">
+      <div class="right-tabs" role="tablist">
+        <button type="button" id="rtab-intent" class="rtab active" onclick="switchRightTab('intent')">
+          <span class="rtab-num">1</span>
+          <span>意图识别与选型</span>
+        </button>
+        <button type="button" id="rtab-props" class="rtab" onclick="switchRightTab('props')">
+          <span class="rtab-num">2</span>
+          <span>参数契约 (Props)</span>
+        </button>
+        <button type="button" id="rtab-style" class="rtab" onclick="switchRightTab('style')">
+          <span class="rtab-num">3</span>
+          <span>外观与变体</span>
+        </button>
+        <button type="button" id="rtab-runtime" class="rtab" onclick="switchRightTab('runtime')">
+          <span class="rtab-num">4</span>
+          <span>回传与容错</span>
+        </button>
+      </div>
+
+      <div class="right-scroll">
+
+        <!-- ==================== Tab 1: 意图识别与选型（核心重设计点） ==================== -->
+        <div id="rpanel-intent" class="panel-wrap">
+          <div class="section-banner">
+            <svg class="ico" style="color:var(--brand);margin-top:2px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <div>
+              <strong>这是大模型决定“用不用组件、选哪个组件”的决策依据。</strong>
+              系统会自动将下方的意图特征、上下文前置条件与易混组件边界编译进 AI 意图路由索引，无需手写长篇自由 Prompt。
+            </div>
+          </div>
+
+          <!-- 1.1 组件身份与选型摘要 -->
+          <div class="card-box">
+            <div class="sec-head">
+              <div>
+                <h3>组件身份与能力摘要</h3>
+                <p class="sec-sub">在组件库目录和 AI 第一阶段候选路由表中展示</p>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="form-field">
+                <label>组件中文名称 <span class="req-star">*</span></label>
+                <input id="f-comp-name" class="input" type="text" oninput="syncMetaFromForm()" placeholder="例如：方案比选卡" />
+              </div>
+              <div class="form-field">
+                <label>组件唯一标识 (Tool ID) <span class="req-star">*</span></label>
+                <input id="f-comp-id" class="input input-mono" type="text" oninput="syncMetaFromForm()" placeholder="例如：plan_selector" />
+              </div>
+              <div class="form-field">
+                <label>交互意图分类</label>
+                <select id="f-comp-cat" class="select" onchange="syncMetaFromForm()">
+                  <option value="选择决策类">选择决策类（多选一 / 方案对比）</option>
+                  <option value="追问补槽类">追问补槽类（模糊意图澄清）</option>
+                  <option value="行动触发类">行动触发类（操作确认 / 下载跳转）</option>
+                  <option value="信息采集类">信息采集类（表单 / 时段预约）</option>
+                  <option value="数据展示类">数据展示类（只读卡片 / 图表）</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-field">
+              <label>
+                <span>一句话选型能力描述（供 AI 路由检索） <span class="req-star">*</span></span>
+                <span style="font-weight:400;color:var(--t3);font-size:11px;">建议控制在 60 字内，写清解决什么用户意图</span>
+              </label>
+              <textarea id="f-comp-desc" class="textarea" rows="2" oninput="syncMetaFromForm()"></textarea>
+            </div>
+          </div>
+
+          <!-- 1.2 用户意图信号与前置条件 -->
+          <div class="card-box">
+            <div class="sec-head">
+              <div>
+                <h3>用户意图特征与上下文门禁</h3>
+                <p class="sec-sub">帮助意图识别模型快速捕捉高频问法信号，并校验前置槽位是否齐备</p>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label>高频意图信号词 / 语义触发词（回车新增）</label>
+              <div id="signal-tags-mount" class="signal-tags-box"></div>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-field">
+                <label>对话上下文前置条件 (Required Context)</label>
+                <select id="f-context-gate" class="select" onchange="state.intent.contextGate = this.value; renderSchemaPanel();">
+                  <option value="candidates_ready">上下文中已生成 ≥2 个明确候选方案/选项</option>
+                  <option value="missing_slots">用户诉求模糊，缺少预算/规模/偏好等关键信息</option>
+                  <option value="action_ready">已有明确可执行的单一动作标识或目标资源</option>
+                  <option value="any_turn">无特殊前置要求，任意对话轮次均可唤起</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>同轮调度优先级与并存规则</label>
+                <select id="f-priority" class="select" onchange="state.intent.priority = this.value; renderSchemaPanel();">
+                  <option value="high_exclusive">高优独占（命中后同轮不再挂载其他交互卡）</option>
+                  <option value="normal_composable">标准可组合（可与说明卡片/操作按钮并存）</option>
+                  <option value="strict_explicit">严格触发（仅用户明确要求操作时唤起）</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1.3 命中规则与防误触边界 -->
+          <div class="card-box">
+            <div class="sec-head">
+              <h3>
+                <span class="dot-ind" style="background:#10b981;"></span>
+                命中场景规则 (When to select)
+              </h3>
+              <button type="button" class="btn btn-sm" onclick="addRule('whenToUse')">+ 添加命中条件</button>
+            </div>
+            <div id="when-to-use-list" class="rule-list"></div>
+
+            <div style="height:1px;background:var(--line);margin:4px 0;"></div>
+
+            <div class="sec-head">
+              <h3>
+                <span class="dot-ind" style="background:var(--rose);"></span>
+                禁用边界与防误触约束 (When NOT to select)
+              </h3>
+              <button type="button" class="btn btn-sm" onclick="addRule('whenNotToUse')">+ 添加排除约束</button>
+            </div>
+            <div id="when-not-to-use-list" class="rule-list"></div>
+          </div>
+
+          <!-- 1.4 易混淆组件区分指南 (Disambiguation) —— 专为“看使用哪些组件”设计 -->
+          <div class="card-box">
+            <div class="sec-head">
+              <div>
+                <h3>相似组件区分指南 (Component Disambiguation)</h3>
+                <p class="sec-sub">明确告知 AI 当意图处于临界区时，该选当前组件还是改选库内其他组件</p>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="addDisambigRow()">+ 新增区分规则</button>
+            </div>
+            <div id="disambig-list" class="rule-list"></div>
+          </div>
+        </div>
+
+        <!-- ==================== Tab 2: 参数契约 (Props Schema) ==================== -->
+        <div id="rpanel-props" class="panel-wrap" hidden>
+          <div class="props-toolbar">
+            <div id="props-stats" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            <button type="button" class="btn btn-sm" style="border-color:var(--brand-border);color:var(--brand);" onclick="addPropField()">
+              + 新增参数字段
+            </button>
+          </div>
+          <div id="props-cards-mount" style="display:flex;flex-direction:column;gap:9px;"></div>
+        </div>
+
+        <!-- ==================== Tab 3: 外观与变体 ==================== -->
+        <div id="rpanel-style" class="panel-wrap" hidden>
+          <div class="section-banner">
+            <svg class="ico" style="color:var(--brand);margin-top:2px;" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <div>
+              <strong>视觉样式由平台 Design Tokens 统一托管。</strong>
+              不向大模型开放原始 CSS 或十六进制色值，AI 仅能输出下方授权的业务语义枚举，确保多端视觉严格一致。
+            </div>
+          </div>
+
+          <div class="card-box">
+            <div class="sec-head"><h3>品牌主色 Token</h3></div>
+            <div class="grid-2" id="brand-color-options"></div>
+
+            <div class="sec-head" style="margin-top:4px;"><h3>组件圆角规范</h3></div>
+            <div class="grid-3" id="radius-options"></div>
+          </div>
+
+          <div class="card-box">
+            <div class="sec-head">
+              <div>
+                <h3>允许 AI 选用的语义变体</h3>
+                <p class="sec-sub">取消勾选后将自动从 JSON Schema 枚举中移除，防止 AI 调用未授权样式</p>
+              </div>
+            </div>
+            <div id="allowed-variants-mount" class="grid-2"></div>
+          </div>
+
+          <div class="card-box">
+            <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--ink);">开启群体决策回显（产品特色能力）</div>
+                <div class="sec-sub">用户提交选择后，在卡片底部展示其他用户的选择占比（如“68% 同规模团队选了专业版”）</div>
+              </div>
+              <input id="echo-checkbox" type="checkbox" checked onchange="state.style.echoOn = this.checked; renderCanvas();" style="width:16px;height:16px;accent-color:var(--brand);" />
+            </label>
+          </div>
+        </div>
+
+        <!-- ==================== Tab 4: 回传与容错 ==================== -->
+        <div id="rpanel-runtime" class="panel-wrap" hidden>
+          <div class="card-box">
+            <div class="sec-head">
+              <h3>用户交互后回传给 AI 的动作 <code class="mono-chip">onSubmit / onClick</code></h3>
+            </div>
+            <div class="form-field">
+              <label>触发动作类型</label>
+              <select id="rt-action-type" class="select" onchange="setRuntimeActionType(this.value)">
+                <option value="send_message">回传结构化决策并推进下一轮对话 (send_message)</option>
+                <option value="trigger_api">调用业务执行接口并返回状态 (trigger_api)</option>
+                <option value="open_url">打开白名单安全外链 (open_url)</option>
+              </select>
+            </div>
+            <div id="rt-action-detail"></div>
+          </div>
+
+          <div class="card-box">
+            <div class="sec-head"><h3>执行保护与安全护栏</h3></div>
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;">
+              <div>
+                <div style="font-size:12.5px;font-weight:600;">高危语义二次确认 <code class="mono-chip" style="color:var(--rose);background:var(--rose-soft);border-color:var(--rose-border);">intent === danger</code></div>
+                <div class="sec-sub">当 AI 将动作标记为高危（删除/注销/退订）时，点击强制唤起平台确认弹窗</div>
+              </div>
+              <input type="checkbox" checked onchange="state.runtime.confirmDanger = this.checked; showToast('已更新高危二次确认策略')" style="width:16px;height:16px;accent-color:var(--brand);" />
+            </label>
+            <div style="height:1px;background:var(--line);"></div>
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;">
+              <div>
+                <div style="font-size:12.5px;font-weight:600;">防连点与提交后锁定</div>
+                <div class="sec-sub">用户点击提交后自动进入 Loading 并转为已提交只读态，防止重复触发多轮对话</div>
+              </div>
+              <input type="checkbox" checked onchange="state.runtime.lockAfterSubmit = this.checked; showToast('已更新防连点保护策略')" style="width:16px;height:16px;accent-color:var(--brand);" />
+            </label>
+          </div>
+
+          <div class="card-box">
+            <div class="sec-head">
+              <div>
+                <h3>AI 参数缺失或格式异常时的降级策略 (Fallback)</h3>
+                <p class="sec-sub">当大模型输出字段漏填或枚举越界时的运行时保护方案</p>
+              </div>
+            </div>
+            <div id="fallback-options" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- 高危操作确认弹窗 -->
+  <div id="danger-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div style="display:flex;align-items:flex-start;gap:12px;">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--rose-soft);color:var(--rose);display:grid;place-items:center;flex-shrink:0;">
+          <svg class="ico" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
+        </div>
+        <div>
+          <h3 style="margin:0;font-size:14.5px;font-weight:600;">平台级高危操作二次确认</h3>
+          <p style="margin:6px 0 0;font-size:12.5px;color:var(--t2);line-height:1.55;">
+            当前操作语义为 <code class="mono-chip" style="color:var(--rose);background:var(--rose-soft);">danger</code>，确认后将向对话引擎回传不可逆执行指令。是否继续？
+          </p>
+        </div>
+      </div>
+      <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" onclick="closeDangerModal()">取消</button>
+        <button type="button" class="btn" style="background:var(--rose);border-color:var(--rose);color:#fff;" onclick="confirmDangerModal()">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 容器 -->
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <script>
+    // ==================== 5 套新建组件起点模板（贴合 AI 意图识别选型） ====================
+    const ARCHETYPES = {
+      plan_selector: {
+        name: '方案比选卡',
+        id: 'plan_selector',
+        category: '选择决策类',
+        desc: '当用户已知预算或核心诉求，需要在 2–4 个具体套餐、报价或配置方案中对比并选定一个时调用。',
+        signals: ['套餐推荐', '对比报价', '选哪个好', '方案比选', '性价比对比'],
+        contextGate: 'candidates_ready',
+        priority: 'high_exclusive',
+        whenToUse: [
+          '当上下文已筛选出 2–4 个具体候选套餐/服务商，需引导用户横向对比价格与亮点并做单选决策时',
+          '当用户明确询问“哪款套餐更适合我”“帮我对比这几个方案”且预算/规模已知时'
+        ],
+        whenNotToUse: [
+          '用户需求极度模糊（如仅说“想买客服系统”但未告知人数或预算）时禁止直接推荐方案',
+          '候选条目超过 5 项且需要多列排序筛选时，不要使用本卡片',
+          '纯概念解释或单一操作确认场景禁止调用'
+        ],
+        disambig: [
+          { rival: 'intent_clarifier (需求澄清卡)', rule: '缺少预算/团队规模等前置条件时先调需求澄清卡；条件齐备给出候选方案时才调本组件' },
+          { rival: 'action_button (操作按钮)', rule: '只有一个确定方案需立即下单/下载时用操作按钮；有 ≥2 个方案需权衡时用本组件' }
+        ],
+        userUtter: '我们团队 25 人，预算 3 万以内，帮我推荐几款合适的客服系统套餐',
+        aiReply: '结合您 25 人团队规模与 3 万以内年预算，为您筛选出以下 3 套匹配的客服系统方案，点选后可继续生成采购清单：',
+        mock: {
+          title: '推荐客服系统套餐对比',
+          highlightTag: '预算 ≤ 3万/年',
+          selectedIdx: 0,
+          ctaLabel: '选定此方案并继续',
+          intent: 'primary'
+        },
+        plans: [
+          { name: '灵犀客服 · 成长版', desc: '含智能工单 + 全渠道接入，支持 30 坐席', price: '¥19,800/年', rec: true, share: '68%' },
+          { name: '云捷通 · 标准企业版', desc: '基础在线客服 + 知识库，支持 25 坐席', price: '¥14,500/年', rec: false, share: '21%' },
+          { name: '智语 AI · 旗舰轻量包', desc: '内置大模型自动回复 80% 常见问题', price: '¥28,000/年', rec: false, share: '11%' }
+        ],
+        props: [
+          { id: 'p1', name: 'title', label: '比选卡标题', type: 'String', owner: 'ai', required: true, maxLength: 24, defaultVal: '候选方案对比', fixedVal: '推荐方案', sysVar: '{{session.topic}}', desc: '概括本次对比主题的简短标题，如“客服系统套餐对比”', open: true },
+          { id: 'p2', name: 'plans', label: '候选方案列表', type: 'Array', owner: 'ai', required: true, maxLength: 4, defaultVal: '[]', fixedVal: '[]', sysVar: '{{data.plans}}', desc: '2-4 个候选方案对象数组，每项含 name、desc、price、recommended 布尔标记', open: false },
+          { id: 'p3', name: 'intent', label: '主按钮语义', type: 'Enum', owner: 'ai', required: false, enumVals: ['primary', 'secondary', 'danger', 'ghost'], defaultVal: 'primary', fixedVal: 'primary', sysVar: '{{ui.intent}}', desc: '确认按钮的语义级别，常规选型使用 primary', open: false },
+          { id: 'p4', name: 'currency_unit', label: '币种格式', type: 'Enum', owner: 'platform', required: false, enumVals: ['CNY (¥)', 'USD ($)', '不显示符号'], defaultVal: 'CNY (¥)', fixedVal: 'CNY (¥)', sysVar: '{{tenant.currency}}', desc: '平台统一价格单位展示', open: false },
+          { id: 'p5', name: 'tenant_id', label: '租户空间标识', type: 'String', owner: 'system', required: true, defaultVal: '', fixedVal: '', sysVar: '{{tenant.id}}', desc: '运行时自动注入当前企业租户 ID', open: false }
+        ]
+      },
+
+      intent_clarifier: {
+        name: '需求澄清卡',
+        id: 'intent_clarifier',
+        category: '追问补槽类',
+        desc: '当用户提问宽泛、缺少关键决策槽位（如预算区间、使用人数、部署方式）时，用结构化选项辅助用户一键把需求说清楚。',
+        signals: ['帮我推荐', '怎么选', '有什么方案', '想找一款', '大概多少钱'],
+        contextGate: 'missing_slots',
+        priority: 'high_exclusive',
+        whenToUse: [
+          '用户表达了采购、选型或规划诉求，但缺少 ≥1 个核心约束槽位（预算/规模/时间）时优先调用',
+          '直接回答会导致长篇泛泛而谈，通过 3–5 个快捷选项能显著收敛回答范围时'
+        ],
+        whenNotToUse: [
+          '用户已经在提问中明确给出了完整预算、人数与具体对比目标时禁止重复追问',
+          '连续两轮对话已追问过一次时，下一轮必须直接给出结论，禁止无限追问'
+        ],
+        disambig: [
+          { rival: 'plan_selector (方案比选卡)', rule: '槽位缺失时先调本组件收集条件；槽位补齐后再调方案比选卡给出结果' },
+          { rival: '纯文本直接回答', rule: '事实性单点提问（如“专业版支持几个坐席”）直接纯文本回答，禁止弹澄清卡' }
+        ],
+        userUtter: '我想给公司配一套智能客服系统，有什么推荐？',
+        aiReply: '为了给您推荐最贴合的方案，先帮我确认一下贵司当前的客服坐席规模与关注重点：',
+        mock: {
+          title: '补充您的团队规模与核心诉求',
+          highlightTag: '可多选 · 1步到位',
+          selectedChips: [0, 2],
+          ctaLabel: '按此条件生成推荐',
+          intent: 'primary'
+        },
+        chips: ['10–30 人团队', '预算 3 万以内/年', '需大模型自动回复', '支持企微/飞书接入', '支持私有化部署'],
+        props: [
+          { id: 'c1', name: 'question_title', label: '追问标题', type: 'String', owner: 'ai', required: true, maxLength: 28, defaultVal: '请补充以下关键偏好', fixedVal: '请选择偏好', sysVar: '{{session.intent}}', desc: '温和简洁的追问引导标题', open: true },
+          { id: 'c2', name: 'options', label: '候选澄清标签', type: 'Array', owner: 'ai', required: true, maxLength: 6, defaultVal: '[]', fixedVal: '[]', sysVar: '{{data.slots}}', desc: '3-6 个高频候选条件短语，每项不超过 10 个字', open: false },
+          { id: 'c3', name: 'allow_multiple', label: '允许多选', type: 'Enum', owner: 'platform', required: false, enumVals: ['true', 'false'], defaultVal: 'true', fixedVal: 'true', sysVar: '{{ui.multi}}', desc: '是否允许用户同时勾选多个条件', open: false },
+          { id: 'c4', name: 'session_id', label: '会话上下文 ID', type: 'String', owner: 'system', required: true, defaultVal: '', fixedVal: '', sysVar: '{{session.id}}', desc: '绑定当前多轮补槽会话 ID', open: false }
+        ]
+      },
+
+      action_button: {
+        name: '操作按钮',
+        id: 'action_button',
+        category: '行动触发类',
+        desc: '在对话流末尾提供明确、单一的可点击下一步操作引导，承接报表下载、页面跳转或高危变更确认。',
+        signals: ['下载报告', '导出文件', '确认注销', '立即升级', '前往控制台'],
+        contextGate: 'action_ready',
+        priority: 'normal_composable',
+        whenToUse: [
+          '当回复中已生成明确可下载资源、目标跳转页或待确认指令时使用',
+          '当涉及删除、注销、退订等高风险变更，必须由用户显式点击确认时使用（intent 设为 danger）'
+        ],
+        whenNotToUse: [
+          '不要用于纯文本概念科普或普通闲聊回答',
+          '禁止捏造上下文中不存在的下载链接或业务指令参数',
+          '存在多个候选方案需对比优劣时，应调用 plan_selector 而非堆叠多个按钮'
+        ],
+        disambig: [
+          { rival: 'plan_selector (方案比选卡)', rule: '单一明确动作（如“下载 PDF”）用操作按钮；多方案含价格描述对比用方案比选卡' },
+          { rival: '纯文本链接', rule: '需要防连点保护、鉴权注入或高危二次确认弹窗的关键动作必须使用本组件' }
+        ],
+        userUtter: '帮我导出 2026 年度财务汇总报表 PDF',
+        aiReply: '我已为您整理好 2026 年度财务汇总报表（含各季度营收、净利润与成本明细），点击下方按钮即可获取完整文件：',
+        mock: {
+          title: '下载年度财务报告',
+          highlightTag: 'download_report_2026',
+          icon: 'download',
+          ctaLabel: '下载年度财务报告',
+          intent: 'primary'
+        },
+        props: [
+          { id: 'b1', name: 'label', label: '按钮文案', type: 'String', owner: 'ai', required: true, maxLength: 12, defaultVal: '确认操作', fixedVal: '立即查看', sysVar: '{{workspace.cta}}', desc: '简短明确的动词短语，如“下载财务报告”“确认注销账号”', open: true },
+          { id: 'b2', name: 'intent', label: '语义意图', type: 'Enum', owner: 'ai', required: true, enumVals: ['primary', 'secondary', 'danger', 'ghost'], defaultVal: 'primary', fixedVal: 'primary', sysVar: '{{ui.intent}}', desc: '根据操作重要性和风险程度选择语义，高危删除/注销必须选 danger', open: false },
+          { id: 'b3', name: 'icon', label: '前置图标', type: 'Enum', owner: 'ai', required: false, enumVals: ['download', 'arrow-right', 'external-link', 'trash', 'none'], defaultVal: 'download', fixedVal: 'arrow-right', sysVar: '{{ui.icon}}', desc: '匹配动作语义的图标标识', open: false },
+          { id: 'b4', name: 'action_payload', label: '动作载荷', type: 'String', owner: 'ai', required: true, maxLength: 120, defaultVal: 'confirm_action', fixedVal: 'open_console', sysVar: '{{session.last_action}}', desc: '点击后回传给对话或业务接口的指令参数', open: false },
+          { id: 'b5', name: 'auth_token', label: '鉴权凭证', type: 'String', owner: 'system', required: true, defaultVal: '', fixedVal: '', sysVar: '{{session.user_token}}', desc: '运行时自动注入会话鉴权 Token，对大模型不可见', open: false }
+        ]
+      },
+
+      slot_booking: {
+        name: '预约时段卡',
+        id: 'slot_booking',
+        category: '信息采集类',
+        desc: '当用户需要预约上门安装、专家演示、会议或取件时间时，展示可用日期与时间段供一键选定。',
+        signals: ['预约上门', '约个时间', '下周安装', '安排演示', '改约时段'],
+        contextGate: 'any_turn',
+        priority: 'high_exclusive',
+        whenToUse: [
+          '当用户提出预约上门服务、产品演示、技术回访等需要确定具体日期与时间段的诉求时'
+        ],
+        whenNotToUse: [
+          '仅询问营业时间或服务时效（如“你们几点下班”）而无预约意图时禁止调用'
+        ],
+        disambig: [
+          { rival: 'intent_clarifier (需求澄清卡)', rule: '涉及具体日历日期与上下午时段锁定的一律调用预约时段卡' }
+        ],
+        userUtter: '帮我预约下周上门安装智能门禁设备',
+        aiReply: '已为您查询到下周可安排工程师上门安装的空闲时段，请选择您方便的日期与时间：',
+        mock: {
+          title: '选择上门安装时段',
+          highlightTag: '工程师余量充足',
+          selectedChips: [1],
+          ctaLabel: '确认预约此时段',
+          intent: 'primary'
+        },
+        chips: ['周二 (12/15) 09:30-11:30', '周三 (12/16) 14:00-16:00', '周四 (12/17) 10:00-12:00', '周五 (12/18) 15:00-17:00'],
+        props: [
+          { id: 's1', name: 'service_title', label: '预约事项名称', type: 'String', owner: 'ai', required: true, maxLength: 20, defaultVal: '选择预约时段', fixedVal: '预约服务', sysVar: '{{service.name}}', desc: '展示在卡片顶部的预约服务名，如“上门安装时段预约”', open: true },
+          { id: 's2', name: 'available_slots', label: '可选时段列表', type: 'Array', owner: 'ai', required: true, maxLength: 6, defaultVal: '[]', fixedVal: '[]', sysVar: '{{calendar.free_slots}}', desc: '可选的日期+时间段字符串列表', open: false },
+          { id: 's3', name: 'timezone', label: '默认时区', type: 'Enum', owner: 'platform', required: false, enumVals: ['Asia/Shanghai (UTC+8)', 'UTC'], defaultVal: 'Asia/Shanghai (UTC+8)', fixedVal: 'Asia/Shanghai (UTC+8)', sysVar: '{{user.tz}}', desc: '平台固定时区基准', open: false }
+        ]
+      },
+
+      custom_blank: {
+        name: '自定义新组件',
+        id: 'custom_ai_widget',
+        category: '选择决策类',
+        desc: '请描述当用户表达什么意图时，AI 应当优先选用该组件进行结构化交互。',
+        signals: ['示例触发词', '业务关键词'],
+        contextGate: 'any_turn',
+        priority: 'normal_composable',
+        whenToUse: [
+          '当用户的提问满足特定业务结构化交互条件，使用图形组件比纯文本更高效时'
+        ],
+        whenNotToUse: [
+          '纯知识问答或简单寒暄场景不调用此组件'
+        ],
+        disambig: [
+          { rival: '纯文本回复', rule: '无需用户点击交互或做结构化选择时保持纯文本回复' }
+        ],
+        userUtter: '测试触发自定义新增组件的用户提问示例',
+        aiReply: 'AI 识别到您的业务意图，已唤起新定义的自定义交互组件：',
+        mock: {
+          title: '自定义交互卡片标题',
+          highlightTag: 'AI 动态生成',
+          selectedChips: [0],
+          ctaLabel: '确认提交',
+          intent: 'primary'
+        },
+        chips: ['选项示例 A', '选项示例 B', '选项示例 C'],
+        props: [
+          { id: 'n1', name: 'title', label: '卡片主标题', type: 'String', owner: 'ai', required: true, maxLength: 24, defaultVal: '请选择', fixedVal: '固定标题', sysVar: '{{session.topic}}', desc: '由 AI 根据当前对话主题生成的标题', open: true },
+          { id: 'n2', name: 'intent', label: '操作语义', type: 'Enum', owner: 'ai', required: false, enumVals: ['primary', 'secondary', 'danger', 'ghost'], defaultVal: 'primary', fixedVal: 'primary', sysVar: '{{ui.intent}}', desc: '主操作按钮的语义类型', open: false }
+        ]
+      }
+    };
+
+    // ==================== 全局响应式状态 ====================
+    const state = {
+      currentArch: 'plan_selector',
+      routingEnabled: true,
+      leftTab: 'canvas',
+      rightTab: 'intent',
+      viewport: 'desktop',
+      darkCanvas: false,
+      simState: 'interactive', // 'interactive' | 'loading' | 'readonly'
+      meta: { name: '', id: '', category: '', desc: '' },
+      intent: {
+        signals: [],
+        contextGate: 'candidates_ready',
+        priority: 'high_exclusive',
+        whenToUse: [],
+        whenNotToUse: [],
+        disambig: []
+      },
+      props: [],
+      mock: {},
+      plans: [],
+      chips: [],
+      style: {
+        brandColor: '#3e63dd',
+        radius: '10px',
+        allowedVariants: ['primary', 'secondary', 'danger', 'ghost'],
+        echoOn: true
+      },
+      runtime: {
+        actionType: 'send_message',
+        msgTemplate: '我已选定：{{selected_value}}，请继续下一步',
+        apiUrl: 'https://api.lingxi.ai/v2/component-callback',
+        whitelist: '*.lingxi.ai, docs.lingxi.ai',
+        confirmDanger: true,
+        lockAfterSubmit: true,
+        fallback: 'default'
+      }
+    };
+
+    let pendingDangerFn = null;
+
+    // ==================== 加载新建组件模板 ====================
+    function loadArchetype(key) {
+      const tpl = ARCHETYPES[key];
+      if (!tpl) return;
+      state.currentArch = key;
+      state.simState = 'interactive';
+      document.getElementById('sim-state').value = 'interactive';
+
+      state.meta = { name: tpl.name, id: tpl.id, category: tpl.category, desc: tpl.desc };
+      state.intent = {
+        signals: [...tpl.signals],
+        contextGate: tpl.contextGate,
+        priority: tpl.priority,
+        whenToUse: [...tpl.whenToUse],
+        whenNotToUse: [...tpl.whenNotToUse],
+        disambig: tpl.disambig.map(d => ({ ...d }))
+      };
+      state.props = tpl.props.map(p => ({ ...p, enumVals: p.enumVals ? [...p.enumVals] : undefined }));
+      state.mock = JSON.parse(JSON.stringify(tpl.mock));
+      state.plans = tpl.plans ? JSON.parse(JSON.stringify(tpl.plans)) : [];
+      state.chips = tpl.chips ? [...tpl.chips] : [];
+      state.userUtter = tpl.userUtter;
+      state.aiReply = tpl.aiReply;
+
+      document.querySelectorAll('.arch-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.arch === key);
+      });
+
+      populateIntentForm();
+      renderPropsPanel();
+      renderStylePanel();
+      renderRuntimePanel();
+      renderMockControls();
+      renderCanvas();
+      renderSchemaPanel();
+      renderSandboxPresets();
+      updateReadiness();
+    }
+
+    // ==================== 顶部与表单同步 ====================
+    function populateIntentForm() {
+      document.getElementById('f-comp-name').value = state.meta.name;
+      document.getElementById('f-comp-id').value = state.meta.id;
+      document.getElementById('f-comp-cat').value = state.meta.category;
+      document.getElementById('f-comp-desc').value = state.meta.desc;
+      document.getElementById('f-context-gate').value = state.intent.contextGate;
+      document.getElementById('f-priority').value = state.intent.priority;
+
+      syncHeaderDisplay();
+      renderSignalTags();
+      renderRuleList('whenToUse', 'when-to-use-list', '#10b981');
+      renderRuleList('whenNotToUse', 'when-not-to-use-list', '#cf2e42');
+      renderDisambigList();
+    }
+
+    function syncMetaFromForm() {
+      state.meta.name = document.getElementById('f-comp-name').value.trim() || '未命名组件';
+      state.meta.id = document.getElementById('f-comp-id').value.trim() || 'unnamed_widget';
+      state.meta.category = document.getElementById('f-comp-cat').value;
+      state.meta.desc = document.getElementById('f-comp-desc').value.trim();
+      syncHeaderDisplay();
+      renderCanvas();
+      renderSchemaPanel();
+      updateReadiness();
+    }
+
+    function syncHeaderDisplay() {
+      document.getElementById('hdr-name').textContent = state.meta.name;
+      document.getElementById('hdr-id').textContent = state.meta.id;
+      document.getElementById('hdr-cat').textContent = state.meta.category;
+    }
+
+    function updateReadiness() {
+      let score = 40;
+      if (state.meta.name && state.meta.id) score += 15;
+      if (state.meta.desc.length >= 12) score += 15;
+      if (state.intent.signals.length >= 2) score += 10;
+      if (state.intent.whenToUse.filter(Boolean).length >= 1) score += 10;
+      if (state.intent.whenNotToUse.filter(Boolean).length >= 1) score += 10;
+      score = Math.min(100, score);
+
+      const badge = document.getElementById('readiness-badge');
+      document.getElementById('readiness-text').textContent = `AI 意图就绪度 ${score}%`;
+      if (score >= 85) {
+        badge.style.background = 'var(--green-soft)';
+        badge.style.color = 'var(--green)';
+        badge.style.borderColor = 'var(--green-border)';
+      } else {
+        badge.style.background = 'var(--amber-soft)';
+        badge.style.color = 'var(--amber)';
+        badge.style.borderColor = '#fcd34d';
+      }
+    }
+
+    // ==================== 意图信号词、命中规则与区分列表 ====================
+    function renderSignalTags() {
+      const box = document.getElementById('signal-tags-mount');
+      const tagsHtml = state.intent.signals.map((sig, i) => `
+        <span class="sig-tag">
+          <span>${esc(sig)}</span>
+          <button type="button" onclick="removeSignal(${i})" title="移除">×</button>
+        </span>
+      `).join('');
+      box.innerHTML = `
+        ${tagsHtml}
+        <input class="sig-input" type="text" placeholder="输入意图信号词后按回车..." onkeydown="handleSignalKey(event)" />
+      `;
+    }
+
+    function handleSignalKey(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const val = e.target.value.trim();
+        if (val && !state.intent.signals.includes(val)) {
+          state.intent.signals.push(val);
+          renderSignalTags();
+          renderCanvas();
+          renderSchemaPanel();
+          updateReadiness();
+        }
+      }
+    }
+
+    function removeSignal(idx) {
+      state.intent.signals.splice(idx, 1);
+      renderSignalTags();
+      renderCanvas();
+      renderSchemaPanel();
+      updateReadiness();
+    }
+
+    function renderRuleList(key, containerId, dotColor) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = state.intent[key].map((txt, idx) => `
+        <div class="rule-item">
+          <span class="dot-ind" style="background:${dotColor};opacity:.65;"></span>
+          <input class="input" type="text" value="${esc(txt)}" oninput="state.intent['${key}'][${idx}] = this.value; renderSchemaPanel(); updateReadiness();" placeholder="输入明确、可判定的场景描述..." />
+          <button type="button" class="del-btn" onclick="removeRule('${key}', ${idx})" title="删除此条">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function addRule(key) {
+      state.intent[key].push('');
+      renderRuleList(key, key === 'whenToUse' ? 'when-to-use-list' : 'when-not-to-use-list', key === 'whenToUse' ? '#10b981' : '#cf2e42');
+      renderSchemaPanel();
+    }
+
+    function removeRule(key, idx) {
+      state.intent[key].splice(idx, 1);
+      renderRuleList(key, key === 'whenToUse' ? 'when-to-use-list' : 'when-not-to-use-list', key === 'whenToUse' ? '#10b981' : '#cf2e42');
+      renderSchemaPanel();
+      updateReadiness();
+    }
+
+    function renderDisambigList() {
+      const el = document.getElementById('disambig-list');
+      el.innerHTML = state.intent.disambig.map((item, idx) => `
+        <div class="disambig-row">
+          <input class="input input-mono" style="font-size:11.5px;" value="${esc(item.rival)}" oninput="state.intent.disambig[${idx}].rival = this.value; renderSchemaPanel();" placeholder="易混淆对比组件" />
+          <input class="input" style="font-size:12px;" value="${esc(item.rule)}" oninput="state.intent.disambig[${idx}].rule = this.value; renderSchemaPanel();" placeholder="说明两者如何按意图边界分工..." />
+          <button type="button" class="del-btn" onclick="state.intent.disambig.splice(${idx},1); renderDisambigList(); renderSchemaPanel();" title="删除">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function addDisambigRow() {
+      state.intent.disambig.push({ rival: 'table_view (数据表格)', rule: '纯数据浏览无需单选确认时用数据表格；需要选定一项推进流程时用当前组件' });
+      renderDisambigList();
+      renderSchemaPanel();
+    }
+
+    // ==================== Tab 2: 参数契约 (Props) ====================
+    function renderPropsPanel() {
+      const aiCnt = state.props.filter(p => p.owner === 'ai').length;
+      const platCnt = state.props.filter(p => p.owner === 'platform').length;
+      const sysCnt = state.props.filter(p => p.owner === 'system').length;
+
+      document.getElementById('props-stats').innerHTML = `
+        <span class="owner-pill owner-ai">AI 意图提取生成: ${aiCnt}</span>
+        <span class="owner-pill owner-platform">平台固定值: ${platCnt}</span>
+        <span class="owner-pill owner-system">系统运行时注入: ${sysCnt}</span>
+      `;
+
+      const ownerTag = {
+        ai: '<span class="owner-pill owner-ai">AI 生成</span>',
+        platform: '<span class="owner-pill owner-platform">平台固定</span>',
+        system: '<span class="owner-pill owner-system">系统注入</span>'
+      };
+
+      document.getElementById('props-cards-mount').innerHTML = state.props.map(p => {
+        const enumList = p.name === 'intent' ? state.style.allowedVariants : (p.enumVals || []);
+        return `
+          <div class="prop-card ${p.open ? 'open' : ''}">
+            <div class="prop-summary" onclick="togglePropCard('${p.id}')">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <svg class="ico ico-sm" style="color:var(--t3);transform:rotate(${p.open ? 90 : 0}deg);transition:transform .15s;" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+                <code class="mono-chip" style="font-weight:600;color:var(--ink);">${esc(p.name)}</code>
+                <span style="font-size:12px;color:var(--t2);">${esc(p.label)}</span>
+                <span style="font-family:var(--mono);font-size:10.5px;color:var(--t3);">${p.type}</span>
+                ${p.owner === 'ai' && p.required ? '<span style="font-size:10.5px;color:var(--rose);font-weight:600;">*必填</span>' : ''}
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                ${ownerTag[p.owner]}
+              </div>
+            </div>
+
+            ${p.open ? `
+              <div class="prop-body">
+                <div>
+                  <div style="font-size:11.5px;font-weight:600;color:var(--t3);margin-bottom:5px;">字段值控制权归属</div>
+                  <div class="owner-seg">
+                    <button type="button" class="${p.owner === 'platform' ? 'active' : ''}" onclick="setPropField('${p.id}', 'owner', 'platform')">平台固定（对 AI 隐藏）</button>
+                    <button type="button" class="${p.owner === 'ai' ? 'active' : ''}" onclick="setPropField('${p.id}', 'owner', 'ai')">AI 根据意图生成</button>
+                    <button type="button" class="${p.owner === 'system' ? 'active' : ''}" onclick="setPropField('${p.id}', 'owner', 'system')">系统上下文注入</button>
+                  </div>
+                </div>
+
+                ${p.owner === 'ai' ? `
+                  <div class="form-field">
+                    <label>AI 提取与填写说明 (Schema description)</label>
+                    <textarea class="textarea" rows="2" oninput="setPropField('${p.id}', 'desc', this.value, false)">${esc(p.desc || '')}</textarea>
+                  </div>
+                  ${p.type === 'Enum' ? `
+                    <div class="form-field">
+                      <label>允许 AI 输出的枚举范围</label>
+                      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                        ${enumList.map(v => `<code class="mono-chip" style="background:#fff;">${esc(v)}</code>`).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                  <div class="grid-3">
+                    <div class="form-field">
+                      <label>兜底默认值</label>
+                      <input class="input input-mono" value="${esc(p.defaultVal || '')}" oninput="setPropField('${p.id}', 'defaultVal', this.value, false)" />
+                    </div>
+                    <div class="form-field">
+                      <label>${p.type === 'Array' ? '最大条目数' : '最大长度约束'}</label>
+                      <input class="input input-mono" type="number" value="${p.maxLength || 30}" oninput="setPropField('${p.id}', 'maxLength', Number(this.value), false)" />
+                    </div>
+                    <div class="form-field" style="justify-content:flex-end;">
+                      <label style="cursor:pointer;padding-bottom:6px;">
+                        <span>设为 AI 必填项</span>
+                        <input type="checkbox" ${p.required ? 'checked' : ''} onchange="setPropField('${p.id}', 'required', this.checked)" style="width:15px;height:15px;accent-color:var(--brand);" />
+                      </label>
+                    </div>
+                  </div>
+                ` : ''}
+
+                ${p.owner === 'platform' ? `
+                  <div class="form-field">
+                    <label>平台固定配置值（直接作用于渲染器，不消耗大模型 Token）</label>
+                    ${p.type === 'Enum' && p.enumVals ? `
+                      <select class="select" onchange="setPropField('${p.id}', 'fixedVal', this.value)">
+                        ${p.enumVals.map(v => `<option value="${esc(v)}" ${p.fixedVal === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+                      </select>
+                    ` : `
+                      <input class="input" value="${esc(p.fixedVal || '')}" oninput="setPropField('${p.id}', 'fixedVal', this.value, false)" />
+                    `}
+                  </div>
+                ` : ''}
+
+                ${p.owner === 'system' ? `
+                  <div class="form-field">
+                    <label>绑定运行时上下文变量（前端宿主自动注入，杜绝 AI 伪造凭证）</label>
+                    <select class="select input-mono" onchange="setPropField('${p.id}', 'sysVar', this.value)">
+                      <option value="{{session.user_token}}" ${p.sysVar === '{{session.user_token}}' ? 'selected' : ''}>{{session.user_token}} · 当前用户鉴权凭证</option>
+                      <option value="{{tenant.id}}" ${p.sysVar === '{{tenant.id}}' ? 'selected' : ''}>{{tenant.id}} · 当前企业租户空间 ID</option>
+                      <option value="{{session.id}}" ${p.sysVar === '{{session.id}}' ? 'selected' : ''}>{{session.id}} · 当前多轮对话会话 ID</option>
+                    </select>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function togglePropCard(id) {
+      state.props.forEach(p => { if (p.id === id) p.open = !p.open; });
+      renderPropsPanel();
+    }
+
+    function setPropField(id, key, val, rerender = true) {
+      const target = state.props.find(p => p.id === id);
+      if (!target) return;
+      target[key] = val;
+      if (rerender) renderPropsPanel();
+      renderCanvas();
+      renderSchemaPanel();
+    }
+
+    function addPropField() {
+      state.props.forEach(p => p.open = false);
+      state.props.push({
+        id: 'p_' + Date.now(),
+        name: 'helper_note',
+        label: '补充决策提示',
+        type: 'String',
+        owner: 'ai',
+        required: false,
+        maxLength: 40,
+        defaultVal: '',
+        fixedVal: '',
+        sysVar: '{{session.id}}',
+        desc: '展示在组件底部的简短辅助决策提示语（可选）',
+        open: true
+      });
+      renderPropsPanel();
+      renderSchemaPanel();
+      showToast('已新增 AI 参数字段 helper_note，协议已同步编译');
+    }
+
+    // ==================== Tab 3: 外观与变体 ====================
+    function renderStylePanel() {
+      const colors = [
+        { hex: '#3e63dd', name: '灵犀品牌蓝', sub: '配置端默认主色' },
+        { hex: '#4f46e5', name: '靛紫科技', sub: '附件工作台同款色' },
+        { hex: '#0d9488', name: '翡翠青绿', sub: '服务预约与健康态' },
+        { hex: '#1e293b', name: '深岩商务灰', sub: '极简中性企业风' }
+      ];
+      document.getElementById('brand-color-options').innerHTML = colors.map(c => `
+        <div class="choice-card ${state.style.brandColor === c.hex ? 'active' : ''}" onclick="setBrandColor('${c.hex}')">
+          <span class="swatch-dot" style="background:${c.hex};"></span>
+          <div>
+            <div style="font-size:12.5px;font-weight:600;">${c.name}</div>
+            <div style="font-size:11px;color:var(--t3);">${c.sub}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const radii = [
+        { val: '5px', name: '紧凑直角 (5px)' },
+        { val: '10px', name: '标准圆角 (10px)' },
+        { val: '16px', name: '柔和圆润 (16px)' }
+      ];
+      document.getElementById('radius-options').innerHTML = radii.map(r => `
+        <div class="choice-card ${state.style.radius === r.val ? 'active' : ''}" style="justify-content:center;padding:8px;" onclick="setCompRadius('${r.val}')">
+          <span style="font-size:12px;font-weight:600;">${r.name}</span>
+        </div>
+      `).join('');
+
+      const variants = [
+        { id: 'primary', name: '主推进操作', desc: '核心推荐行动或确认提交' },
+        { id: 'secondary', name: '次级备选', desc: '低权重辅助操作' },
+        { id: 'danger', name: '高危警示', desc: '删除、注销、退订等不可逆操作' },
+        { id: 'ghost', name: '轻量幽灵态', desc: '低视觉干扰折叠操作' }
+      ];
+      document.getElementById('allowed-variants-mount').innerHTML = variants.map(v => {
+        const on = state.style.allowedVariants.includes(v.id);
+        return `
+          <label class="choice-card ${on ? 'active' : ''}">
+            <input type="checkbox" ${on ? 'checked' : ''} onchange="toggleVariant('${v.id}', this.checked)" style="margin-top:2px;accent-color:var(--brand);" />
+            <div>
+              <div style="font-size:12.5px;font-weight:600;">${v.name} <code class="mono-chip">${v.id}</code></div>
+              <div style="font-size:11px;color:var(--t3);margin-top:2px;">${v.desc}</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      document.documentElement.style.setProperty('--accent-comp', state.style.brandColor);
+      document.documentElement.style.setProperty('--radius-comp', state.style.radius);
+    }
+
+    function setBrandColor(hex) {
+      state.style.brandColor = hex;
+      renderStylePanel();
+      renderCanvas();
+    }
+
+    function setCompRadius(r) {
+      state.style.radius = r;
+      renderStylePanel();
+      renderCanvas();
+    }
+
+    function toggleVariant(id, checked) {
+      if (checked) {
+        if (!state.style.allowedVariants.includes(id)) state.style.allowedVariants.push(id);
+      } else {
+        if (state.style.allowedVariants.length <= 1) {
+          showToast('至少需保留 1 个允许 AI 使用的语义变体');
+          renderStylePanel();
+          return;
+        }
+        state.style.allowedVariants = state.style.allowedVariants.filter(v => v !== id);
+      }
+      renderStylePanel();
+      renderPropsPanel();
+      renderMockControls();
+      renderSchemaPanel();
+    }
+
+    // ==================== Tab 4: 回传与容错 ====================
+    function renderRuntimePanel() {
+      setRuntimeActionType(state.runtime.actionType);
+      const fallbacks = [
+        { id: 'default', title: '使用兜底默认值渲染（推荐）', desc: '当 AI 漏填非核心字段时，自动读取属性契约中的默认值完成渲染' },
+        { id: 'text', title: '优雅降级为纯文本列表 / 链接', desc: '当核心结构校验失败时，自动转换为 Markdown 文本展示，不阻断对话' },
+        { id: 'hide', title: '静默隐藏异常组件', desc: '不渲染组件卡片，仅保留大模型的自然语言回复正文' }
+      ];
+      document.getElementById('fallback-options').innerHTML = fallbacks.map(f => `
+        <label class="choice-card ${state.runtime.fallback === f.id ? 'active' : ''}" onclick="state.runtime.fallback='${f.id}'; renderRuntimePanel(); showToast('已切换异常降级策略：${f.title}');">
+          <input type="radio" name="fb" ${state.runtime.fallback === f.id ? 'checked' : ''} style="margin-top:3px;accent-color:var(--brand);" />
+          <div>
+            <div style="font-size:12.5px;font-weight:600;">${f.title}</div>
+            <div style="font-size:11.5px;color:var(--t3);margin-top:2px;">${f.desc}</div>
+          </div>
+        </label>
+      `).join('');
+    }
+
+    function setRuntimeActionType(val) {
+      state.runtime.actionType = val;
+      const box = document.getElementById('rt-action-detail');
+      if (val === 'send_message') {
+        box.innerHTML = `
+          <div class="form-field">
+            <label>回传给 AI 对话流的自然语言/结构化模板</label>
+            <input class="input input-mono" value="${esc(state.runtime.msgTemplate)}" oninput="state.runtime.msgTemplate = this.value" />
+          </div>
+        `;
+      } else if (val === 'trigger_api') {
+        box.innerHTML = `
+          <div class="form-field">
+            <label>业务回调接口地址 (POST Webhook)</label>
+            <input class="input input-mono" value="${esc(state.runtime.apiUrl)}" oninput="state.runtime.apiUrl = this.value" />
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="form-field">
+            <label>受信任外链域名白名单（拦截大模型幻觉外链）</label>
+            <input class="input input-mono" value="${esc(state.runtime.whitelist)}" oninput="state.runtime.whitelist = this.value" />
+          </div>
+        `;
+      }
+    }
+
+    // ==================== 左视图 1：对话流画布与 Mock 调试条 ====================
+    function renderMockControls() {
+      const mount = document.getElementById('mock-controls-mount');
+      const intentOpts = state.style.allowedVariants.map(v =>
+        `<option value="${v}" ${state.mock.intent === v ? 'selected' : ''}>语义: ${v}</option>`
+      ).join('');
+
+      if (state.currentArch === 'action_button') {
+        mount.innerHTML = `
+          <input class="input" value="${esc(state.mock.ctaLabel)}" oninput="state.mock.ctaLabel = this.value; renderCanvas();" placeholder="按钮文案" />
+          <select class="select" onchange="state.mock.intent = this.value; renderCanvas();">${intentOpts}</select>
+          <select class="select" onchange="state.mock.icon = this.value; renderCanvas();">
+            <option value="download" ${state.mock.icon === 'download' ? 'selected' : ''}>图标: download</option>
+            <option value="arrow-right" ${state.mock.icon === 'arrow-right' ? 'selected' : ''}>图标: arrow-right</option>
+            <option value="external-link" ${state.mock.icon === 'external-link' ? 'selected' : ''}>图标: external-link</option>
+            <option value="trash" ${state.mock.icon === 'trash' ? 'selected' : ''}>图标: trash</option>
+            <option value="none" ${state.mock.icon === 'none' ? 'selected' : ''}>图标: none</option>
+          </select>
+        `;
+      } else {
+        mount.innerHTML = `
+          <input class="input" value="${esc(state.mock.title)}" oninput="state.mock.title = this.value; renderCanvas();" placeholder="组件主标题" />
+          <input class="input" value="${esc(state.mock.ctaLabel)}" oninput="state.mock.ctaLabel = this.value; renderCanvas();" placeholder="提交按钮文案" />
+          <select class="select" onchange="state.mock.intent = this.value; renderCanvas();">${intentOpts}</select>
+        `;
+      }
+    }
+
+    function buildInteractiveWidgetHTML(mode = 'canvas') {
+      const isLoading = state.simState === 'loading';
+      const isReadonly = state.simState === 'readonly';
+      const disabledAttr = (isLoading || isReadonly) ? 'disabled' : '';
+      const intent = state.mock.intent || 'primary';
+
+      // 1) 操作按钮形态（附件 HTML 同款能力）
+      if (state.currentArch === 'action_button') {
+        const iconMap = { download: '↓', 'arrow-right': '→', 'external-link': '↗', trash: '✕', none: '' };
+        const prefix = isLoading ? '⟳ ' : (iconMap[state.mock.icon] ? iconMap[state.mock.icon] + ' ' : '');
+        return `
+          <div style="padding-top:2px;">
+            <button type="button" class="cta-action-btn" data-intent="${esc(intent)}" ${disabledAttr} onclick="handleWidgetSubmit('${esc(state.mock.ctaLabel)}')">
+              <span>${prefix}${esc(state.mock.ctaLabel || '确认操作')}</span>
+            </button>
+          </div>
+        `;
+      }
+
+      // 2) 方案比选卡形态
+      if (state.currentArch === 'plan_selector') {
+        const selectedPlan = state.plans[state.mock.selectedIdx || 0];
+        return `
+          <div class="widget-card">
+            <div class="widget-head">
+              <span class="widget-title">${esc(state.mock.title)}</span>
+              <span class="widget-tag">${esc(state.mock.highlightTag || 'AI 意图推荐')}</span>
+            </div>
+            <div class="plan-grid">
+              ${state.plans.map((pl, idx) => `
+                <button type="button" class="plan-option ${state.mock.selectedIdx === idx ? 'selected' : ''}" ${isReadonly ? 'disabled' : ''} onclick="selectPlanOption(${idx})">
+                  <div>
+                    <div class="plan-name">
+                      <span>${esc(pl.name)}</span>
+                      ${pl.rec ? '<span class="plan-rec">AI 推荐</span>' : ''}
+                    </div>
+                    <div class="plan-desc">${esc(pl.desc)}</div>
+                    ${(isReadonly && state.style.echoOn) ? `<div style="font-size:10.5px;color:var(--brand);margin-top:4px;font-weight:500;">群体决策回显：${pl.share} 同类企业选择了此项</div>` : ''}
+                  </div>
+                  <div class="plan-price">${esc(pl.price)}</div>
+                </button>
+              `).join('')}
+            </div>
+            <div class="widget-footer">
+              <span class="echo-hint">${isReadonly ? '✓ 已提交选择并回传给 AI' : (state.style.echoOn ? '提交后展示同类团队选择占比' : '点选方案后确认')}</span>
+              <button type="button" class="cta-action-btn" data-intent="${esc(intent)}" style="padding:6px 13px;font-size:12px;" ${disabledAttr} onclick="handleWidgetSubmit('${esc(selectedPlan ? selectedPlan.name : '默认方案')}')">
+                ${isLoading ? '⟳ 正在回传...' : (isReadonly ? '已确认选型' : esc(state.mock.ctaLabel))}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // 3) 需求澄清卡 / 预约时段卡 / 自定义卡片形态
+      const selArr = state.mock.selectedChips || [0];
+      const chosenLabels = selArr.map(i => state.chips[i]).filter(Boolean).join('、') || '默认项';
+      return `
+        <div class="widget-card">
+          <div class="widget-head">
+            <span class="widget-title">${esc(state.mock.title)}</span>
+            <span class="widget-tag">${esc(state.mock.highlightTag)}</span>
+          </div>
+          <div class="chip-options">
+            ${state.chips.map((ch, idx) => `
+              <button type="button" class="chip-opt ${selArr.includes(idx) ? 'selected' : ''}" ${isReadonly ? 'disabled' : ''} onclick="toggleChipOption(${idx})">
+                ${selArr.includes(idx) ? '✓ ' : ''}${esc(ch)}
+              </button>
+            `).join('')}
+          </div>
+          <div class="widget-footer">
+            <span class="echo-hint">${isReadonly ? '✓ 已回传结构化槽位至对话流' : `已选 ${selArr.length} 项条件`}</span>
+            <button type="button" class="cta-action-btn" data-intent="${esc(intent)}" style="padding:6px 13px;font-size:12px;" ${disabledAttr} onclick="handleWidgetSubmit('${esc(chosenLabels)}')">
+              ${isLoading ? '⟳ 提交中...' : (isReadonly ? '已提交' : esc(state.mock.ctaLabel))}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCanvas() {
+      const mount = document.getElementById('chat-preview-mount');
+      const topSig = state.intent.signals.slice(0, 2).join(' / ') || '业务意图匹配';
+      const replyText = (state.currentArch === 'action_button' && state.mock.intent === 'danger')
+        ? '警告：您正在请求执行不可逆的高风险变更操作，相关数据清理后无法恢复，请核对无误后点击下方按钮确认：'
+        : state.aiReply;
+
+      mount.innerHTML = `
+        <div class="user-utter-row">
+          <div class="user-utter">${esc(state.userUtter)}</div>
+        </div>
+        <div class="intent-trace-bar">
+          <span>✦ 意图识别命中：<strong>${esc(state.meta.id)}</strong></span>
+          <span style="opacity:.65;">| 信号词: ${esc(topSig)}</span>
+        </div>
+        <div class="ai-row">
+          <div class="ai-avatar">AI</div>
+          <div class="ai-col">
+            <div class="ai-meta">
+              <b>智能交互助手</b>
+              <span>已调度 ${esc(state.meta.name)}</span>
+            </div>
+            <div class="ai-bubble">
+              <p class="ai-reply-text">${esc(replyText)}</p>
+              ${buildInteractiveWidgetHTML('canvas')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectPlanOption(idx) {
+      state.mock.selectedIdx = idx;
+      renderCanvas();
+    }
+
+    function toggleChipOption(idx) {
+      const singleMode = state.currentArch === 'slot_booking';
+      if (singleMode) {
+        state.mock.selectedChips = [idx];
+      } else {
+        const cur = state.mock.selectedChips || [];
+        state.mock.selectedChips = cur.includes(idx) ? cur.filter(i => i !== idx) : [...cur, idx];
+      }
+      renderCanvas();
+    }
+
+    function handleWidgetSubmit(selectedVal) {
+      const execute = () => {
+        if (state.runtime.lockAfterSubmit) {
+          state.simState = 'loading';
+          document.getElementById('sim-state').value = 'loading';
+          renderCanvas();
+          setTimeout(() => {
+            state.simState = state.currentArch === 'action_button' ? 'interactive' : 'readonly';
+            document.getElementById('sim-state').value = state.simState;
+            renderCanvas();
+            showToast(`[${state.runtime.actionType}] 已回传给 AI: "${selectedVal}" (系统鉴权变量已自动注入)`, 'success');
+          }, 650);
+        } else {
+          showToast(`[${state.runtime.actionType}] 已回传给 AI: "${selectedVal}"`, 'success');
+        }
+      };
+
+      if (state.mock.intent === 'danger' && state.runtime.confirmDanger) {
+        pendingDangerFn = execute;
+        document.getElementById('danger-modal').hidden = false;
+        return;
+      }
+      execute();
+    }
+
+    function closeDangerModal() {
+      document.getElementById('danger-modal').hidden = true;
+      pendingDangerFn = null;
+    }
+
+    function confirmDangerModal() {
+      document.getElementById('danger-modal').hidden = true;
+      if (pendingDangerFn) {
+        const fn = pendingDangerFn;
+        pendingDangerFn = null;
+        fn();
+      }
+    }
+
+    // ==================== 左视图 2：编译两阶段选型协议 & JSON Schema ====================
+    function renderSchemaPanel() {
+      const gateLabels = {
+        candidates_ready: '上下文中已生成 ≥2 个明确候选方案',
+        missing_slots: '用户提问模糊，缺失预算/规模等核心槽位',
+        action_ready: '存在明确可执行的单一动作或下载资源',
+        any_turn: '任意对话轮次均可按需唤起'
+      };
+
+      const routerManifest = `### [Component Candidate] ${state.meta.id} (${state.meta.name})
+- 分类: ${state.meta.category} | 路由状态: ${state.routingEnabled ? 'ENABLED' : 'DISABLED'}
+- 核心选型摘要: ${state.meta.desc}
+- 意图触发信号词: ${state.intent.signals.join(', ') || '无'}
+- 上下文前置门禁: ${gateLabels[state.intent.contextGate] || state.intent.contextGate}
+- 何时选用 (When to select):
+${state.intent.whenToUse.filter(Boolean).map(r => `  * ${r}`).join('\n') || '  * (未配置)'}
+- 禁用边界 (When NOT to select):
+${state.intent.whenNotToUse.filter(Boolean).map(r => `  * ${r}`).join('\n') || '  * (未配置)'}
+- 相似组件区分 (Disambiguation):
+${state.intent.disambig.map(d => `  * 对比 ${d.rival}: ${d.rule}`).join('\n') || '  * (无)'}`;
+
+      const aiProps = state.props.filter(p => p.owner === 'ai');
+      const properties = {};
+      const required = [];
+      aiProps.forEach(p => {
+        const item = {
+          type: p.type === 'Enum' ? 'string' : p.type.toLowerCase(),
+          description: p.desc || ''
+        };
+        if (p.type === 'Enum') {
+          item.enum = p.name === 'intent' ? state.style.allowedVariants : (p.enumVals || []);
+        }
+        if (p.type === 'String' && p.maxLength) item.maxLength = p.maxLength;
+        if (p.type === 'Array' && p.maxLength) item.maxItems = p.maxLength;
+        properties[p.name] = item;
+        if (p.required) required.push(p.name);
+      });
+
+      const toolSchema = JSON.stringify({
+        name: state.meta.id,
+        description: state.meta.desc,
+        parameters: {
+          type: 'object',
+          properties,
+          required
+        }
+      }, null, 2);
+
+      document.getElementById('router-manifest-code').textContent = routerManifest;
+      document.getElementById('json-schema-code').textContent = toolSchema;
+
+      const estTok = str => {
+        const cn = (str.match(/[\u4e00-\u9fa5]/g) || []).length;
+        return Math.round(cn * 0.68 + (str.length - cn) * 0.26);
+      };
+      document.getElementById('tok-stage1').textContent = `~${estTok(routerManifest)}`;
+      document.getElementById('tok-stage2').textContent = `~${estTok(toolSchema)}`;
+    }
+
+    // ==================== 左视图 3：AI 意图识别与组件选型沙盒 ====================
+    function renderSandboxPresets() {
+      const box = document.getElementById('sandbox-presets');
+      const cases = [
+        {
+          q: state.userUtter,
+          tag: `预期命中: ${state.meta.id}`,
+          tagStyle: 'background:var(--green-soft);color:var(--green);',
+          mode: 'hit_current'
+        },
+        {
+          q: '我想买一套系统，但还没想好预算和人数，你先问问我吧',
+          tag: state.meta.id === 'intent_clarifier' ? '预期命中: intent_clarifier' : '预期分流 → intent_clarifier',
+          tagStyle: 'background:var(--purple-soft);color:var(--purple);',
+          mode: 'route_clarifier'
+        },
+        {
+          q: '请确认永久注销当前企业工作区账号',
+          tag: state.meta.id === 'action_button' ? '预期命中: action_button (danger)' : '预期分流 → action_button',
+          tagStyle: 'background:var(--rose-soft);color:var(--rose);',
+          mode: 'route_danger'
+        },
+        {
+          q: '请用一句话解释一下什么是 SaaS 多租户架构？',
+          tag: '边界拦截 → 纯文本回复',
+          tagStyle: 'background:var(--sunken);color:var(--t2);',
+          mode: 'pure_text'
+        }
+      ];
+
+      box.innerHTML = cases.map((c, idx) => `
+        <button type="button" class="preset-btn" onclick="runSandboxEvaluation(${idx})">
+          <span>${idx + 1}. “${esc(c.q)}”</span>
+          <span class="preset-expect" style="${c.tagStyle}">${esc(c.tag)}</span>
+        </button>
+      `).join('');
+      window.__sbCases = cases;
+    }
+
+    function runSandboxEvaluation(idx) {
+      const item = window.__sbCases[idx];
+      if (item) evaluateQueryInSandbox(item.q, item.mode);
+    }
+
+    function handleSandboxInput(e) {
+      e.preventDefault();
+      const input = document.getElementById('sandbox-query-input');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+
+      let mode = 'hit_current';
+      if (/什么是|解释|科普|原理/.test(q)) mode = 'pure_text';
+      else if (/注销|删除|清空/.test(q)) mode = 'route_danger';
+      else if (/没想好|不知道怎么选|先问问/.test(q) && state.meta.id !== 'intent_clarifier') mode = 'route_clarifier';
+      else if (state.intent.signals.some(s => q.includes(s))) mode = 'hit_current';
+
+      evaluateQueryInSandbox(q, mode);
+    }
+
+    function evaluateQueryInSandbox(query, mode) {
+      const container = document.getElementById('sandbox-scroll');
+      let winnerId = state.meta.id;
+      let winnerName = state.meta.name;
+      let reason = `检测到意图信号与前置条件匹配，优先调度当前组件 ${state.meta.id}。`;
+      let candidates = [];
+
+      if (mode === 'hit_current') {
+        candidates = [
+          { name: `${state.meta.name} (${state.meta.id})`, score: 94, cls: 'winner' },
+          { name: '需求澄清卡 (intent_clarifier)', score: 31, cls: '' },
+          { name: '纯文本直接回复 (plain_text)', score: 15, cls: '' }
+        ];
+      } else if (mode === 'route_clarifier') {
+        winnerId = 'intent_clarifier';
+        winnerName = '需求澄清卡';
+        reason = state.meta.id === 'intent_clarifier'
+          ? '用户关键槽位（预算/人数）缺失，精准命中当前需求澄清卡！'
+          : `触发「相似组件区分规则」：用户缺失预算与人数槽位，拦截 ${state.meta.id}，自动改选 intent_clarifier 先行补槽。`;
+        candidates = [
+          { name: '需求澄清卡 (intent_clarifier)', score: 92, cls: 'winner' },
+          { name: `${state.meta.name} (${state.meta.id})`, score: state.meta.id === 'intent_clarifier' ? 92 : 34, cls: 'alt' },
+          { name: '纯文本直接回复 (plain_text)', score: 18, cls: '' }
+        ];
+        if (state.meta.id === 'intent_clarifier') candidates.splice(1, 1);
+      } else if (mode === 'route_danger') {
+        winnerId = 'action_button';
+        winnerName = '操作按钮 (danger)';
+        reason = '识别到不可逆高危账户变更意图，调度 action_button 并注入 intent="danger" 二次确认保护。';
+        candidates = [
+          { name: '操作按钮 (action_button)', score: 96, cls: 'winner' },
+          { name: `${state.meta.name} (${state.meta.id})`, score: 22, cls: '' },
+          { name: '纯文本直接回复 (plain_text)', score: 10, cls: '' }
+        ];
+        if (state.meta.id === 'action_button') candidates.splice(1, 1);
+      } else {
+        winnerId = 'plain_text';
+        winnerName = '不调用组件（纯文本回复）';
+        reason = `触发「禁用边界规则」：纯知识概念解释无需结构化交互，已抑制 ${state.meta.id} 唤起。`;
+        candidates = [
+          { name: '纯文本直接回复 (plain_text)', score: 95, cls: 'winner' },
+          { name: `${state.meta.name} (${state.meta.id})`, score: 9, cls: '' }
+        ];
+      }
+
+      const turnEl = document.createElement('div');
+      turnEl.style.display = 'flex';
+      turnEl.style.flexDirection = 'column';
+      turnEl.style.gap = '9px';
+      turnEl.innerHTML = `
+        <div class="user-utter-row">
+          <div class="user-utter">${esc(query)}</div>
+        </div>
+        <div class="routing-eval-card">
+          <div class="eval-header">
+            <strong style="color:var(--ink);">✦ AI 意图路由选型决策面板</strong>
+            <span class="mono-chip" style="background:var(--brand-soft);color:var(--brand);border-color:var(--brand-border);">最终选用: ${esc(winnerId)}</span>
+          </div>
+          ${candidates.map(c => `
+            <div class="cand-row">
+              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--t2);font-weight:${c.cls === 'winner' ? '600' : '400'};">${esc(c.name)}</span>
+              <div class="cand-bar-bg"><div class="cand-bar-fill ${c.cls}" style="width:${c.score}%;"></div></div>
+              <span style="font-family:var(--mono);text-align:right;font-weight:600;color:${c.cls === 'winner' ? 'var(--brand)' : 'var(--t3)'};">${c.score}%</span>
+            </div>
+          `).join('')}
+          <div style="font-size:11.5px;color:var(--t2);background:var(--soft);padding:7px 10px;border-radius:7px;border:1px solid var(--line);">
+            <strong>选型推理依据：</strong>${esc(reason)}
+          </div>
+        </div>
+      `;
+      container.appendChild(turnEl);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // ==================== 视图与工具栏控制 ====================
+    function switchLeftTab(tab) {
+      state.leftTab = tab;
+      ['canvas', 'schema', 'sandbox'].forEach(t => {
+        document.getElementById(`lview-${t}`).hidden = t !== tab;
+        document.getElementById(`ltab-${t}`).classList.toggle('active', t === tab);
+      });
+      document.getElementById('canvas-toolbar').hidden = tab !== 'canvas';
+      if (tab === 'schema') renderSchemaPanel();
+    }
+
+    function switchRightTab(tab) {
+      state.rightTab = tab;
+      ['intent', 'props', 'style', 'runtime'].forEach(t => {
+        document.getElementById(`rpanel-${t}`).hidden = t !== tab;
+        document.getElementById(`rtab-${t}`).classList.toggle('active', t === tab);
+      });
+    }
+
+    function setViewport(vp) {
+      state.viewport = vp;
+      document.getElementById('preview-frame').classList.toggle('mobile', vp === 'mobile');
+      document.getElementById('vp-desktop').classList.toggle('active', vp === 'desktop');
+      document.getElementById('vp-mobile').classList.toggle('active', vp === 'mobile');
+    }
+
+    function toggleDarkCanvas() {
+      state.darkCanvas = !state.darkCanvas;
+      document.getElementById('canvas-stage').classList.toggle('dark', state.darkCanvas);
+    }
+
+    function setSimState(val) {
+      state.simState = val;
+      renderCanvas();
+    }
+
+    function toggleRoutingEnabled() {
+      state.routingEnabled = !state.routingEnabled;
+      const btn = document.getElementById('routing-switch');
+      btn.setAttribute('aria-checked', String(state.routingEnabled));
+      document.getElementById('routing-status-text').textContent = state.routingEnabled ? '参与 AI 意图选型' : '已暂停 AI 选型';
+      renderSchemaPanel();
+      showToast(state.routingEnabled ? '已开启：大模型意图识别器可自动选用此组件' : '已暂停：大模型在对话中将不再自动调度此组件');
+    }
+
+    function handlePublishComponent() {
+      showToast(`组件「${state.meta.name} (${state.meta.id})」已成功注册至 AI 意图选型池！`, 'success');
+    }
+
+    function copyPre(id) {
+      const text = document.getElementById(id).textContent;
+      navigator.clipboard?.writeText(text).then(
+        () => showToast('已复制到剪贴板', 'success'),
+        () => showToast('已复制内容', 'success')
+      );
+    }
+
+    function copyFullProtocol() {
+      const full = document.getElementById('router-manifest-code').textContent + '\n\n' + document.getElementById('json-schema-code').textContent;
+      navigator.clipboard?.writeText(full).then(
+        () => showToast('已复制完整 AI 意图选型规则 + JSON Schema', 'success'),
+        () => showToast('已复制全部协议', 'success')
+      );
+    }
+
+    function showToast(msg, type = 'info') {
+      const stack = document.getElementById('toast-stack');
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      const dotColor = type === 'success' ? '#34d399' : '#818cf8';
+      el.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${dotColor};flex-shrink:0;"></span><span>${esc(msg)}</span>`;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity .2s';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadArchetype('plan_selector');
+    });
+  </script>
+</body>
+</html>

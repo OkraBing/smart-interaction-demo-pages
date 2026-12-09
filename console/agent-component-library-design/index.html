@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>内置组件库 · Agent 调用</title>
+  <link rel="stylesheet" href="../../app/css/app.css">
+  <link rel="stylesheet" href="../builtin-components/catalog.css">
+  <link rel="stylesheet" href="./design.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="product" href="../#/home"><img src="../../app/img/logo.svg" alt="">智能交互助手</a>
+    <span class="breadcrumb">系统设置 <span aria-hidden="true">/</span> 内置组件库</span>
+    <a class="original" href="../builtin-contract-design/">查看现有页面</a>
+  </header>
+  <div class="workspace">
+    <aside class="component-nav" aria-label="组件目录">
+      <div class="directory-header">
+        <div class="directory-heading"><h2>内置组件库</h2><span id="component-count"></span></div>
+        <label class="search-box"><span id="search-icon" aria-hidden="true"></span><input id="component-search" type="search" placeholder="搜索名称或组件 ID" aria-label="搜索组件"></label>
+      </div>
+      <nav id="directory" aria-label="组件分类"></nav>
+    </aside>
+    <main id="main" class="reference" aria-label="组件详情">
+      <p id="loading" role="status">正在加载组件目录…</p>
+    </main>
+  </div>
+  <script type="module" src="./design.mjs"></script>
+</body>
+</html>

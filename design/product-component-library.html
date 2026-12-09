@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>产品组件库 · 交互设计稿</title>
+<link rel="stylesheet" href="../app/css/app.css">
+<link rel="icon" href="../app/img/favicon.svg">
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--p, #151a24); font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif }
+  h1,h2,h3,p { margin:0 }
+  button,select,input { font:inherit }
+  button,select { cursor:pointer }
+  button:disabled { cursor:default; opacity:.45 }
+  :focus-visible { outline:2px solid var(--blue); outline-offset:2px }
+  .frame { display:grid; grid-template-columns:212px minmax(0,1fr); min-height:100dvh }
+  .rail { display:flex; flex-direction:column; padding:19px 10px 14px; min-height:100dvh; background:#fff; border-right:1px solid #e1e5ee }
+  .brand,.rail-entry { display:flex; gap:12px; align-items:center; padding:8px 12px }
+  .brand img { width:28px }
+  .brand strong { font-size:15px }
+  .muted { color:#68748a }
+  .rail-entry { min-height:38px; border-radius:24px; color:#465269 }
+  .rail-entry.selected { background:#ebf0fd; color:#3056d5; font-weight:650 }
+  .nav-label { margin:23px 12px 7px; color:#758196; font-size:12px }
+  .rail .user-link { margin-top:19px; background:#f2f2fd; border:1px solid #d9e1ff; border-radius:14px; color:#151a24; font-weight:650 }
+  .rail-foot { margin-top:auto; border-top:1px solid #e1e5ee; padding-top:12px }
+  .avatar,.product-icon,.mini-icon { display:grid; place-items:center; width:32px; height:32px; border-radius:9px; flex:none; background:#eaf0fe; color:#304fb8; font-weight:650 }
+  .avatar { border-radius:50%; color:#35425a; background:#e2e6ef }
+  .nav-icon { width:16px; text-align:center; font-size:17px; color:inherit }
+  .stage { padding:23px 32px 36px; min-width:0 }
+  .back { color:#68748a; font-size:13px }
+  .page-head { margin:10px 0 30px; display:flex; justify-content:space-between; align-items:flex-start; gap:16px }
+  h1 { font-size:26px; letter-spacing:.02em; margin-bottom:5px }
+  .button,.field { border:1px solid #d1d8e6; border-radius:10px; min-height:34px; padding:6px 12px; background:white; color:#19202e }
+  .button { white-space:nowrap; font-weight:550 }
+  .button:hover:not(:disabled) { background:#f5f7fc }
+  .primary { background:var(--blue); color:white; border-color:var(--blue) }
+  .primary:hover:not(:disabled) { background:#3458ce }
+  .product-bar { display:flex; align-items:center; gap:16px; padding:14px 17px; background:linear-gradient(180deg,#f5f7ff,#fff); border:1px solid #d7e1ff; border-radius:14px; box-shadow:0 1px 2px #17284c10 }
+  .product-picker { display:flex; align-items:center; gap:9px; min-width:212px }
+  .product-icon { background:#3e63dd; color:#fff }
+  .product-picker select { border:0; padding:4px 6px; font-weight:700; min-width:156px; color:#151a24; background:transparent }
+  .product-summary { margin-left:auto; display:flex; align-items:center; justify-content:flex-end; gap:16px; color:#68748a; white-space:nowrap }
+  .product-summary b { color:#151a24 }
+  .tabs { display:flex; gap:23px; align-items:end; border-bottom:1px solid #e0e5ee; margin-top:23px }
+  .tab { padding:12px 0 11px; color:#47546a; border:0; border-bottom:2px solid transparent; background:transparent; white-space:nowrap }
+  .tab[aria-selected=true] { border-color:var(--blue); color:#141a23; font-weight:650 }
+  .tab span { color:#68748a; font-size:12px; margin-left:5px }
+  .component-filters { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-bottom:1px solid #e0e5ee; padding:15px 0 12px }
+  .component-types,.filter-fields { display:flex; align-items:center; flex-wrap:wrap; gap:7px }
+  .filter-fields { gap:9px }
+  .pill { background:white; color:#47546a; border:1px solid #d3d9e6; padding:5px 12px; border-radius:999px; white-space:nowrap }
+  .pill[aria-pressed=true] { background:#151922; color:white; border-color:#151922 }
+  .search { width:210px; max-width:100% }
+  .list-title { display:flex; align-items:baseline; gap:10px; padding:19px 0 11px }
+  .list-title h2 { font-size:15px }
+  .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px }
+  .component { min-width:0; background:white; border:1px solid #dce2ec; border-radius:16px; box-shadow:0 1px 2px #18254816; overflow:hidden }
+  .preview { height:144px; padding:12px; margin:8px 8px 0; border-radius:11px; background:#f0f2f7; overflow:hidden }
+  .preview-body { min-height:119px; padding:11px 12px; background:white; border:1px solid #e2e6ed; box-shadow:0 1px 4px #2438580b; border-radius:9px; color:#171e2a; font-size:11px }
+  .preview-body b { font-size:12px }
+  .preview-body p { margin:3px 0 8px; color:#68748a }
+  .sample-label { display:block; margin:5px 0 3px }
+  .sample-input { display:block; border:1px solid #d4dce9; border-radius:6px; height:19px }
+  .sample-options,.sample-properties { display:grid; gap:5px; margin-top:7px }
+  .sample-options span { border:1px solid #dbe1eb; border-radius:6px; padding:4px 7px }
+  .sample-price { display:grid; grid-template-columns:1fr 1fr; gap:7px }
+  .sample-price div { border:1px solid #dce2ed; border-radius:7px; padding:6px 8px }
+  .sample-price strong { display:block; font-size:15px; margin-top:2px }
+  .sample-confirm { display:inline-block; padding:4px 8px; margin-top:6px; border-radius:5px; background:#3e63dd; color:white }
+  .component-info { padding:12px 15px 11px }
+  .component-name { display:flex; align-items:center; gap:7px }
+  .component h3 { font-size:15px }
+  .meta { display:flex; align-items:center; justify-content:space-between; gap:7px; margin:6px 0; font-size:12px }
+  code { font:12px ui-monospace,SFMono-Regular,monospace; color:#445169 }
+  .meta code { background:#eff1f5; border-radius:6px; padding:2px 7px }
+  .tags { display:flex; flex-wrap:wrap; gap:5px }
+  .tag { display:inline-block; border-radius:6px; background:#eef1f6; color:#455269; padding:2px 7px; font-size:12px; white-space:nowrap }
+  .tag.type,.tag.version { background:#eaf0ff; color:#2e50bb }
+  .tag.special { background:#f1edff; color:#6245b2 }
+  .component-foot { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:7px; border-top:1px solid #edf0f5; padding:8px 12px }
+  .component-foot .button { min-height:29px; border-radius:8px; padding:4px 9px; font-size:12px }
+  .empty { grid-column:1/-1; color:#68748a; background:white; border:1px solid #dce2ec; border-radius:12px; padding:36px; text-align:center }
+  dialog { inset:0 0 0 auto; border:0; padding:0; margin:0; width:min(560px,100%); max-width:none; height:100dvh; max-height:none; background:#fff; color:#161c27; box-shadow:-12px 0 40px #141c3026 }
+  dialog[open] { display:flex; flex-direction:column }
+  dialog::backdrop { background:#171b2760 }
+  .drawer-head,.drawer-foot { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:18px 23px }
+  .drawer-head { border-bottom:1px solid #e1e6ee }
+  .drawer-head h2 { font-size:18px }
+  .close { border:0; background:transparent; color:#5c677d; font-size:22px; padding:0 6px }
+  .drawer-main { padding:20px 23px; flex:1; overflow:auto }
+  .drawer-foot { border-top:1px solid #e1e6ee }
+  .drawer-actions { display:flex; gap:8px; align-items:center }
+  .method-list { display:grid; gap:10px; margin-top:16px }
+  .method-option { display:flex; align-items:center; gap:12px; width:100%; padding:14px; border:1px solid #dce2ec; border-radius:12px; background:white; color:#161c27; text-align:left }
+  .method-option:hover,.method-option:focus-visible { border-color:#a9bbf4; background:#f5f7ff }
+  .method-copy { display:grid; gap:3px; flex:1 }
+  .method-copy .muted { font-size:13px }
+  .method-arrow { color:#68748a; font-size:20px }
+  .drawer-search { width:100%; margin:16px 0 13px }
+  .options { display:grid; gap:8px }
+  .option { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid #dce2ec; border-radius:10px }
+  .option:has(input:checked:not(:disabled)) { border-color:#90a6f0; background:#f5f7ff }
+  .option input,.check-line input { accent-color:#3e63dd; width:16px; height:16px; flex:none }
+  .option-info { min-width:0; flex:1 }
+  .option-info strong,.option-info code { display:block }
+  .option-info code { margin-top:2px }
+  .settings-box { padding:15px; margin-top:16px; display:flex; gap:8px; align-items:flex-start; background:#f6f8fc; border:1px solid #e1e7f2; border-radius:10px }
+  .settings-box p { margin-top:2px; font-size:12px }
+  .editor-label { display:grid; gap:7px; margin:17px 0 }
+  .toast { position:fixed; z-index:2; bottom:22px; left:50%; transform:translateX(-50%); background:#172039; color:white; padding:9px 16px; border-radius:8px }
+  .toast:empty { display:none }
+  @media (max-width:1060px) {
+    .frame { grid-template-columns:170px minmax(0,1fr) }
+    .stage { padding-inline:22px }
+    .grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  }
+  @media (max-width:700px) {
+    .frame { display:block }
+    .rail { display:none }
+    .stage { padding:16px }
+    .page-head { margin-bottom:19px; flex-wrap:wrap; gap:10px }
+    .product-bar { flex-wrap:wrap; gap:8px; padding:12px }
+    .product-summary { margin-left:0; flex-wrap:wrap; justify-content:flex-start; gap:9px }
+    .tabs { gap:15px; overflow:auto; margin-top:12px }
+    .grid { grid-template-columns:1fr }
+    .search { width:175px }
+    .drawer-head,.drawer-foot,.drawer-main { padding-inline:16px }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <aside class="rail" aria-label="配置端导航">
+    <div class="brand"><img src="../app/img/logo.svg" alt=""><div><strong>智能交互助手</strong><div class="muted">配置端</div></div></div>
+    <div class="rail-entry user-link"><span class="product-icon">▤</span>用户端</div>
+    <div class="nav-label">智能交互</div>
+    <div class="rail-entry selected" aria-current="page"><span class="nav-icon">▱</span>组件库</div>
+    <div class="rail-entry"><span class="nav-icon">◉</span>风格主题</div>
+    <div class="nav-label">模型路由</div>
+    <div class="rail-entry"><span class="nav-icon">⊙</span>模型接入</div>
+    <div class="rail-entry"><span class="nav-icon">≡</span>模型画像</div>
+    <div class="rail-entry"><span class="nav-icon">⋈</span>路由策略</div>
+    <div class="nav-label">数据分析</div>
+    <div class="rail-entry"><span class="nav-icon">▥</span>智能组件分析</div>
+    <div class="rail-entry"><span class="nav-icon">⋈</span>智能路由分析</div>
+    <div class="rail-foot">
+      <div class="rail-entry"><span class="nav-icon">◇</span>产品接入</div>
+      <div class="rail-entry"><span class="nav-icon">≡</span>操作日志</div>
+      <div class="rail-entry"><span class="avatar">Z</span><div>ZHANG<div class="muted">用户账户</div></div></div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="back" aria-hidden="true">‹ 返回</div>
+    <header class="page-head">
+      <div><h1>组件库</h1><p id="page-description" class="muted">管理产品对话中可用的交互组件。</p></div>
+      <div class="drawer-actions" id="page-actions">
+        <button type="button" class="button primary" id="open-create">＋ 新增组件</button>
+      </div>
+    </header>
+
+    <section class="product-bar" aria-label="组件库范围">
+      <div class="product-picker"><span id="scope-icon" class="product-icon" aria-hidden="true">官</span><select id="scope" aria-label="切换组件库"><option value="product">官网智能客服</option><option value="global">内置组件库</option></select></div>
+      <div id="scope-details" class="muted"><code>prod-7c3d6d54</code></div>
+      <div class="product-summary"><span id="counts"></span><button type="button" class="button" id="settings-button">组件设置</button></div>
+    </section>
+
+    <div class="tabs" aria-label="组件状态" id="tabs"></div>
+
+    <section class="component-filters" aria-label="筛选组件">
+      <div class="component-types" id="types" aria-label="组件类型"></div>
+      <div class="filter-fields">
+        <select class="field" id="source" aria-label="组件来源"><option value="all">全部来源</option><option value="builtin">内置组件</option><option value="special">产品专属</option></select>
+        <input type="search" class="field search" id="query" placeholder="搜索名称、ID 或意图" aria-label="搜索名称、ID 或意图">
+      </div>
+    </section>
+    <div class="list-title"><h2 id="list-heading">组件</h2><span id="list-count" class="muted" aria-live="polite"></span></div>
+    <div class="grid" id="cards"></div>
+  </main>
+</div>
+
+<dialog id="create" aria-labelledby="create-title">
+  <div class="drawer-head"><h2 id="create-title">新增组件</h2><button class="close" type="button" data-close aria-label="关闭">×</button></div>
+  <div class="drawer-main">
+    <p class="muted">选择为「官网智能客服」新增组件的方式。</p>
+    <div class="method-list">
+      <button class="method-option" type="button" id="choose-builtin"><span class="mini-icon" aria-hidden="true">▱</span><span class="method-copy"><strong>基于内置组件</strong><span class="muted">从内置组件库选择组件并添加到当前产品。</span></span><span class="method-arrow" aria-hidden="true">›</span></button>
+      <button class="method-option" type="button" id="choose-other"><span class="mini-icon" aria-hidden="true">＋</span><span class="method-copy"><strong>其他</strong><span class="muted">从空白开始，创建当前产品的专属组件。</span></span><span class="method-arrow" aria-hidden="true">›</span></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="catalog" aria-labelledby="catalog-title">
+  <div class="drawer-head"><h2 id="catalog-title">基于内置组件</h2><button class="close" type="button" data-close aria-label="关闭">×</button></div>
+  <div class="drawer-main">
+    <p class="muted">所选组件将加入「官网智能客服」并在该产品上线。</p>
+    <input type="search" class="field drawer-search" id="catalog-query" placeholder="搜索内置组件名称或 ID" aria-label="搜索内置组件名称或 ID">
+    <div class="options" id="catalog-options"></div>
+  </div>
+  <div class="drawer-foot"><span id="selected-count" class="muted" aria-live="polite"></span><div class="drawer-actions"><button class="button" type="button" data-back>上一步</button><button class="button primary" type="button" id="add-selection">添加到产品</button></div></div>
+</dialog>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="drawer-head"><h2 id="settings-title">组件设置</h2><button class="close" type="button" data-close aria-label="关闭">×</button></div>
+  <div class="drawer-main">
+    <strong>官网智能客服</strong>
+    <label class="settings-box check-line"><input type="checkbox" id="auto-join"><span><strong>自动加入新上线的内置组件</strong><p>开启后，后续上线的内置组件会自动加入此产品。已手动下线的组件保持下线。</p></span></label>
+  </div>
+  <div class="drawer-foot"><span></span><div class="drawer-actions"><button class="button" type="button" data-close>取消</button><button class="button primary" type="button" id="save-settings">保存</button></div></div>
+</dialog>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <div class="drawer-head"><h2 id="editor-title">新建专属组件</h2><button class="close" type="button" data-close aria-label="关闭">×</button></div>
+  <form id="editor-form" class="drawer-main">
+    <p class="muted">保存后进入「官网智能客服」的草稿箱。</p>
+    <label class="editor-label">组件名称<input class="field" name="name" required maxlength="30"></label>
+    <label class="editor-label">组件类型<select class="field" name="type"><option>展示</option><option>选择</option><option>填写</option><option>确认</option></select></label>
+  </form>
+  <div class="drawer-foot"><span></span><div class="drawer-actions"><button class="button" type="button" data-close id="cancel-copy">取消</button><button class="button" type="button" data-back id="editor-back">上一步</button><button class="button primary" type="submit" form="editor-form">保存草稿</button></div></div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<script>
+  const $ = id => document.getElementById(id);
+  const make = (tag, className, text) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+
+  const examples = {
+    form: '<b>登记信息</b><p>提交后会有专人联系你</p><span class="sample-label">联系人 *</span><span class="sample-input"></span><span class="sample-label">手机号 *</span>',
+    plans: '<b>符合条件的 3 个方案</b><p>按团队 10 人以内、预算 1–3 万筛选</p><div class="sample-price"><div>基础版<strong>¥9,800</strong></div><div>标准版<strong>¥19,800</strong></div></div>',
+    refund: '<b>提交售后申请</b><p>填写订单和申请原因</p><span class="sample-label">订单编号 *</span><span class="sample-input"></span><span class="sample-label">申请原因 *</span>',
+    options: '<b>你更关注哪些方面？</b><p>可多选，最多 2 项</p><div class="sample-options"><span>□　价格 · 总拥有成本</span><span>□　上线速度 · 一周内可用</span></div>',
+    confirm: '<b>确认开通标准版？</b><div class="sample-properties"><span>方案　　　 标准版 · 10 坐席</span><span>年费　　　 ¥19,800</span></div><span class="sample-confirm">确认</span>',
+    table: '<b>本周待办</b><div class="sample-properties"><span>事项　　　　　负责人　　　截止</span><span>确认报价　　　王敏　　　　11-28</span><span>签署合同　　　李想　　　　12-02</span></div>',
+    info: '<b>服务进度</b><p>查看当前需处理的事项</p><div class="sample-options"><span>已收到请求</span><span>等待处理</span></div>'
+  };
+  const builtin = [
+    {id:'cmp-form', name:'结构化表单', type:'填写', version:'v3', date:'11-24', preview:'form', state:'active', intent:'登记信息 联系人'},
+    {id:'cmp-plans', name:'方案比选', type:'选择', version:'v3', date:'11-23', preview:'plans', state:'active', intent:'套餐 价格'},
+    {id:'cmp-options', name:'多项选择', type:'选择', version:'v3', date:'11-22', preview:'options', state:'active', intent:'偏好'},
+    {id:'cmp-confirm', name:'确认卡', type:'确认', version:'v2', date:'11-20', preview:'confirm', state:'active', intent:'确认开通'},
+    {id:'cmp-table', name:'数据表', type:'展示', version:'v1', date:'11-17', preview:'table', state:'offline', intent:'数据 待办'},
+    {id:'cmp-progress', name:'进度卡', type:'展示', version:'v1', date:'11-19', preview:'info', state:null, intent:'状态'},
+    {id:'cmp-number', name:'数值选择', type:'填写', version:'v2', date:'11-18', preview:'form', state:null, intent:'预算'},
+    {id:'cmp-details', name:'详情卡', type:'展示', version:'v1', date:'11-15', preview:'table', state:null, intent:'详情'}
+  ].map(item => ({...item, source:'builtin'}));
+  const special = [
+    {id:'cmp-support-request', name:'售后申请卡', type:'填写', version:'v2', date:'11-24', preview:'refund', state:'active', intent:'退款 售后'},
+    {id:'cmp-ticket-progress', name:'工单进度卡', type:'展示', version:'v1', date:'11-21', preview:'info', state:'draft', intent:'查询工单'},
+    {id:'cmp-order-status', name:'订单状态卡', type:'展示', version:'v1', date:'11-19', preview:'info', state:'review', intent:'订单查询'}
+  ].map(item => ({...item, source:'special'}));
+
+  const tabs = [['active','已上线'],['offline','已下线'],['draft','草稿箱'],['review','待审核']];
+  const types = ['全部','展示','选择','填写','确认'];
+  const selected = new Set();
+  let scope = 'product';
+  let status = 'active';
+  let type = '全部';
+  let autoJoin = false;
+  let copying;
+  let toastTimer;
+
+  function notify(text) {
+    clearTimeout(toastTimer);
+    $('toast').textContent = text;
+    toastTimer = setTimeout(() => {$('toast').textContent = '';}, 3000);
+  }
+
+  function setTab(next) {
+    status = next;
+    type = '全部';
+    render();
+  }
+
+  function action(label, onClick) {
+    const button = make('button', 'button', label);
+    button.type = 'button';
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  function renderCard(item) {
+    const card = make('article','component');
+    const preview = make('div','preview');
+    preview.setAttribute('aria-hidden','true');
+    preview.innerHTML = '<div class="preview-body">' + examples[item.preview] + '</div>';
+    const info = make('div','component-info');
+    const name = make('div','component-name');
+    name.append(make('h3','',item.name), make('span','tag version',item.version));
+    const meta = make('div','meta');
+    meta.append(make('code','',item.id), make('span','muted',item.date + ' 更新'));
+    const tags = make('div','tags');
+    tags.append(make('span','tag type',item.type), make('span', item.source === 'builtin' ? 'tag' : 'tag special',item.source === 'builtin' ? '内置' : '产品专属'));
+    info.append(name,meta,tags);
+    card.append(preview,info);
+
+    if (scope === 'product') {
+      const footer = make('div','component-foot');
+      if (item.source === 'builtin') footer.append(action('复制为专属', () => openEditor(item)));
+      if (item.state === 'active' || item.state === 'offline') {
+        footer.append(action(item.state === 'active' ? '下线' : '上线', () => {
+          const next = item.state === 'active' ? 'offline' : 'active';
+          item.state = next;
+          render();
+          notify(item.name + (next === 'active' ? '已在官网智能客服上线' : '已在官网智能客服下线'));
+        }));
+      }
+      if (footer.children.length) card.append(footer);
+    }
+    return card;
+  }
+
+  function render() {
+    const isProduct = scope === 'product';
+    const inProduct = [...builtin.slice(0, 2), ...special, ...builtin.slice(2)].filter(item => item.state);
+    const inScope = isProduct ? inProduct : builtin;
+    const stateOf = item => isProduct ? item.state : 'active';
+    const source = $('source').value;
+    const query = $('query').value.trim().toLowerCase();
+    $('scope-icon').textContent = isProduct ? '官' : '▱';
+    $('scope-details').textContent = isProduct ? 'prod-7c3d6d54' : '平台提供，可添加到各产品';
+    $('page-description').textContent = isProduct ? '管理产品对话中可用的交互组件。' : '查看可供各产品使用的内置组件。';
+    $('page-actions').hidden = !isProduct;
+    $('page-actions').style.display = isProduct ? '' : 'none';
+    $('settings-button').hidden = !isProduct;
+    $('source').hidden = !isProduct;
+    const builtinCount = inScope.filter(item => item.source === 'builtin').length;
+    $('counts').replaceChildren(make('b','',String(inScope.length)), document.createTextNode(' 组件' + (isProduct ? '　·　' + builtinCount + ' 内置　·　' + (inScope.length-builtinCount) + ' 产品专属' : '')));
+    $('tabs').replaceChildren(...(isProduct ? tabs : tabs.slice(0,1)).map(([key,label]) => {
+      const button = make('button','tab',label);
+      button.type = 'button';
+      button.setAttribute('role','tab');
+      button.setAttribute('aria-selected',String(status === key));
+      button.append(make('span','',String(inScope.filter(item => stateOf(item) === key).length)));
+      button.addEventListener('click',() => setTab(key));
+      return button;
+    }));
+    $('tabs').setAttribute('role','tablist');
+    const byStatus = inScope.filter(item => stateOf(item) === status);
+    const bySource = byStatus.filter(item => source === 'all' || item.source === source);
+    $('types').replaceChildren(...types.map(label => {
+      const count = bySource.filter(item => label === '全部' || label === item.type).length;
+      const button = make('button','pill',label + ' ' + count);
+      button.type = 'button';
+      button.setAttribute('aria-pressed',String(type === label));
+      button.onclick = () => {type = label; render();};
+      return button;
+    }));
+    const visible = bySource.filter(item =>
+      (type === '全部' || item.type === type) &&
+      [item.name,item.id,item.intent].some(value => value.toLowerCase().includes(query))
+    );
+    $('list-heading').textContent = source === 'all' ? '全部组件' : source === 'builtin' ? '内置组件' : '产品专属组件';
+    $('list-count').textContent = visible.length + ' 个';
+    $('cards').replaceChildren(...(visible.length ? visible.map(renderCard) : [make('div','empty','没有符合条件的组件')]));
+  }
+
+  function renderSelected() {
+    $('selected-count').textContent = '已选 ' + selected.size + ' 个';
+    $('add-selection').disabled = selected.size === 0;
+  }
+
+  function renderCatalog() {
+    const query = $('catalog-query').value.trim().toLowerCase();
+    const candidates = [...builtin].sort((left,right) => Number(Boolean(left.state)) - Number(Boolean(right.state)))
+      .filter(item => item.name.includes(query) || item.id.includes(query));
+    $('catalog-options').replaceChildren(...candidates.map(item => {
+      const row = make('label','option');
+      const choice = document.createElement('input');
+      choice.type = 'checkbox';
+      choice.disabled = Boolean(item.state);
+      choice.checked = item.state === 'active' || selected.has(item.id);
+      choice.setAttribute('aria-label',item.name);
+      choice.onchange = () => {
+        if (choice.checked) selected.add(item.id);
+        else selected.delete(item.id);
+        renderSelected();
+      };
+      const info = make('div','option-info');
+      info.append(make('strong','',item.name),make('code','',item.id));
+      row.append(choice, make('span','mini-icon',item.type.slice(0,1)), info, make('span','tag type',item.type));
+      if (item.state) row.append(make('span','tag',item.state === 'offline' ? '在本产品已下线' : '已添加'));
+      return row;
+    }));
+    if (!candidates.length) $('catalog-options').append(make('div','empty','没有匹配的内置组件'));
+    renderSelected();
+  }
+
+  function openCatalog() {
+    selected.clear();
+    $('catalog-query').value = '';
+    renderCatalog();
+    $('catalog').showModal();
+  }
+
+  function openEditor(item) {
+    copying = item;
+    $('cancel-copy').hidden = !item;
+    $('editor-back').hidden = Boolean(item);
+    $('editor-title').textContent = item ? '复制为产品专属组件' : '新建专属组件';
+    const form = $('editor-form');
+    form.elements.name.value = item ? item.name + '（官网智能客服）' : '';
+    form.elements.type.value = item ? item.type : '展示';
+    $('editor').showModal();
+  }
+
+  $('scope').onchange = () => {
+    scope = $('scope').value;
+    $('source').value = 'all';
+    $('query').value = '';
+    setTab('active');
+  };
+  $('source').onchange = () => {type = '全部'; render();};
+  $('query').oninput = render;
+  $('open-create').onclick = () => $('create').showModal();
+  $('choose-builtin').onclick = () => {$('create').close(); openCatalog();};
+  $('choose-other').onclick = () => {$('create').close(); openEditor();};
+  $('catalog-query').oninput = renderCatalog;
+  $('add-selection').onclick = () => {
+    const count = selected.size;
+    builtin.filter(item => selected.has(item.id)).forEach(item => {item.state = 'active';});
+    $('catalog').close();
+    $('source').value = 'builtin';
+    $('query').value = '';
+    setTab('active');
+    notify('已添加 ' + count + ' 个内置组件到官网智能客服');
+  };
+  $('settings-button').onclick = () => {$('auto-join').checked = autoJoin; $('settings').showModal();};
+  $('save-settings').onclick = () => {autoJoin = $('auto-join').checked; $('settings').close(); notify('组件设置已保存');};
+  $('editor-form').onsubmit = event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = form.get('name').trim();
+    if (!name) return;
+    special.push({id:'cmp-local-' + (special.length+1), name, type:form.get('type'), version:'v1', date:'刚刚', preview:copying?.preview || 'info', state:'draft', source:'special', intent:''});
+    $('editor').close();
+    $('source').value = 'special';
+    $('query').value = '';
+    setTab('draft');
+    notify('专属组件已保存到草稿箱');
+  };
+  document.querySelectorAll('[data-close]').forEach(button => {
+    button.onclick = () => button.closest('dialog').close();
+  });
+  document.querySelectorAll('[data-back]').forEach(button => {
+    button.onclick = () => {
+      button.closest('dialog').close();
+      $('create').showModal();
+    };
+  });
+  render();
+  const initialView = new URLSearchParams(location.search).get('state');
+  if (initialView === 'create') $('open-create').click();
+  if (initialView === 'add') openCatalog();
+  if (initialView === 'settings') $('settings-button').click();
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 使用说明设计稿 · 智能交互助手</title>
+<link rel="stylesheet" href="../../app/css/app.css">
+<style>
+  body { margin:0; background:#f0f2f6 }
+  .design-shell { display:grid; grid-template-columns:210px 216px minmax(0,1fr); min-height:100dvh }
+  .design-nav,.directory { background:var(--panel); border-right:1px solid var(--line) }
+  .design-nav { padding:16px 12px; display:flex; flex-direction:column }
+  .design-nav .brand { margin:0 0 18px; padding:0 5px }
+  .design-nav .brand img { width:30px; height:30px }
+  .design-nav .tp { margin:12px 8px 6px; color:var(--t3); font-size:var(--fs-12) }
+  .nav-row { display:block; padding:8px 12px; color:var(--t2) }
+  .nav-row[aria-current] { background:var(--blue-w); color:var(--blue-a); border-radius:var(--r-md); font-weight:600 }
+  .directory { padding:18px 12px }
+  .directory h2 { font-size:var(--fs-14); margin:0 }
+  .directory small,.muted-label { color:var(--t3); font-size:var(--fs-12) }
+  .directory .directory-group { margin:16px 0 6px; padding:8px; border-top:1px solid var(--line); color:var(--t2) }
+  .directory .directory-row { border-radius:var(--r-md); padding:7px 8px; font-size:var(--fs-13) }
+  .directory .directory-row[aria-current] { color:var(--blue-a); background:var(--blue-w); font-weight:600 }
+  .directory code { font-size:var(--fs-11) }
+  .split { display:flex; align-items:center; justify-content:space-between; gap:8px 14px; flex-wrap:wrap }
+  .work { width:100%; min-width:0; max-width:1100px; margin:0 auto; padding:26px 32px 40px }
+  .component-title { justify-content:flex-start; margin:0 0 4px; font-size:24px; line-height:1.35 }
+  .component-meta { margin:0; color:var(--t3); font:12px var(--mono) }
+  .section-nav { margin:18px 0 16px; display:flex; gap:22px; white-space:nowrap; overflow-x:auto; border-bottom:1px solid var(--line) }
+  .section-nav > * { display:inline-block; padding:8px 0 10px; color:var(--t2) }
+  .section-nav [aria-current] { color:var(--t1); font-weight:600; border-bottom:2px solid var(--blue) }
+  .layout { display:grid; gap:14px }
+  .design-card { min-width:0; padding:18px 20px }
+  .design-card h2 { margin:0; font-size:15px }
+  .design-card h3 { margin:0; font-size:var(--fs-13) }
+  .labels { display:flex; align-items:center; gap:8px }
+  .auto-caption { margin:12px 0 16px; padding:10px 12px; background:var(--blue-w); border-radius:var(--r-md); color:var(--blue-a) }
+  .rules { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 20px; margin:0 0 16px }
+  .rules dt { font-weight:600; margin-bottom:4px }
+  .rules dd,.card-copy { color:var(--t2); margin:0; line-height:1.65 }
+  .details { border-top:1px solid var(--line); padding-top:12px }
+  summary { cursor:pointer; width:fit-content; color:var(--blue-a); font-weight:550 }
+  .prompt-head { margin-top:12px }
+  .prompt-block { margin:8px 0 0; padding:12px; max-height:280px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--sunken); border:1px solid var(--line); border-radius:var(--r-md); color:var(--t2); font:12px/1.65 var(--mono) }
+  .card-copy { margin-top:8px }
+  .preference-value { margin:12px 0 0; border-inline-start:2px solid var(--blue); padding-inline-start:12px; white-space:pre-wrap; overflow-wrap:anywhere }
+  .editor { margin-top:14px }
+  .editor label { display:block; font-weight:550; margin-bottom:6px }
+  .editor textarea { width:100%; height:auto; min-height:90px; resize:vertical; padding:9px 10px }
+  .editor-footer { margin-top:8px }
+  .editor-actions { display:flex; gap:8px }
+  .status:empty { display:none }
+  .status { color:var(--t3); font-size:var(--fs-12) }
+  [hidden] { display:none !important }
+  @media (max-width:1050px) { .design-shell { grid-template-columns:190px minmax(0,1fr) } .design-nav { display:none } }
+  @media (max-width:650px) {
+    .design-shell { grid-template-columns:minmax(0,1fr) }
+    .directory { border-right:0; border-bottom:1px solid var(--line); padding:10px 16px }
+    .desktop-directory { display:none }
+    .work { padding:20px 16px 28px }
+    .section-nav { gap:16px }
+    .design-card { padding:14px }
+    .rules { grid-template-columns:minmax(0,1fr) }
+  }
+</style>
+</head>
+<body>
+<div class="design-shell">
+  <aside class="design-nav" aria-label="配置端">
+    <div class="brand"><img src="../../app/img/logo.svg" alt=""><div><b>智能交互助手</b><small>配置端</small></div></div>
+    <div class="tp">智能对话</div><span class="nav-row">新建对话</span><span class="nav-row">对话体验</span>
+    <div class="tp">智能交互</div><span class="nav-row">组件库</span><span class="nav-row">风格主题</span><span class="nav-row">智能组件分析</span>
+    <div class="tp">智能路由</div><span class="nav-row">路由策略</span><span class="nav-row">智能路由分析</span>
+    <div class="tp">系统设置</div><span class="nav-row">模型管理</span><span class="nav-row">模型画像</span><span class="nav-row">Agent 管理</span><span class="nav-row" aria-current="page">内置组件库</span>
+  </aside>
+  <aside class="directory" aria-label="组件目录">
+    <div class="split"><h2>内置组件库</h2><small>74 个组件</small></div>
+    <div class="desktop-directory">
+      <div class="directory-group">通用</div>
+      <div class="directory-row split" aria-current="true">按钮 <code>Button</code></div>
+      <div class="directory-row split">悬浮按钮 <code>FloatButton</code></div>
+      <div class="directory-row split">图标 <code>Icon</code></div>
+      <div class="directory-row split">排版 <code>Typography</code></div>
+      <div class="directory-group">布局</div><div class="directory-group">导航</div><div class="directory-group">数据录入</div>
+      <div class="directory-group">数据展示</div><div class="directory-group">反馈</div>
+    </div>
+  </aside>
+  <main class="work">
+    <header>
+      <h1 class="component-title split">Button 按钮 <span class="tag blue">内置</span></h1>
+      <p class="component-meta">basic.button · v1.0.0 · 通用</p>
+      <div class="section-nav" aria-label="组件详情页签">
+        <span>基本信息</span><span>样式预览</span><span aria-current="page">AI 使用说明</span><span>数据</span><span>组合</span>
+      </div>
+    </header>
+    <div class="layout">
+      <section class="card design-card" aria-labelledby="rules-title">
+        <div class="split">
+          <div class="labels"><h2 id="rules-title">内置使用规则</h2><span class="tag">平台维护</span></div>
+          <a class="lnk s" href="../builtin-contract-design/?component=basic.button">查看数据</a>
+        </div>
+        <p class="auto-caption">平台向模型提供候选组件时，会自动附上这份说明。</p>
+        <dl class="rules">
+          <div><dt>何时使用</dt><dd>用户需要确认、提交或跳转，且已有明确的下一步操作。</dd></div>
+          <div><dt>调用限制</dt><dd>绑定已授权的动作或可信链接。加载和禁用状态由运行时决定。</dd></div>
+        </dl>
+        <details class="details" id="prompt-details">
+          <summary>查看模型 Prompt</summary>
+          <div class="prompt-head split"><h3>模型上下文</h3><button class="btn s" type="button" id="copy">复制 Prompt</button></div>
+          <pre class="prompt-block" id="prompt" tabindex="0" aria-label="只读模型 Prompt"><code># Button（basic.button）
+
+## 选用规则
+用户需要执行明确的确认、提交、查看或跳转动作时，使用 Button。
+仅需说明步骤、展示信息，或缺少授权动作时，直接用文本说明。
+每个操作区最多设置一个主按钮（variant=primary）。
+
+## 调用要求
+设置 componentId 为 basic.button，并在 props 中提供相应参数。
+- label（必填）写明操作，例如「查看详情」。
+- actionType 可选 action、navigate、submit 或 reset。
+- action 使用已授权的 actionId，navigate 使用可信 href。
+- submit 或 reset 需要绑定表单。
+- disabled 和 loading 由运行时管理。
+
+## 输出事件
+用户点击可用按钮后触发 onClick，宿主根据按钮配置执行对应操作并回报结果。</code></pre>
+          <p class="status" id="copy-status" role="status"></p>
+        </details>
+      </section>
+      <section class="card design-card" aria-labelledby="preferences-title">
+        <div class="split">
+          <div class="labels"><h2 id="preferences-title">业务偏好</h2><span class="muted-label">可选</span></div>
+          <button class="btn s" type="button" id="edit">添加业务偏好</button>
+        </div>
+        <p class="card-copy">可为当前产品补充业务要求，保存后随组件说明提供给模型。</p>
+        <p class="preference-value" id="saved-preference" hidden></p>
+        <form class="editor" id="editor" hidden>
+          <label for="preference">当前产品的业务偏好</label>
+          <textarea class="in" id="preference" rows="3" placeholder="例如：涉及退款时，先请用户确认。"></textarea>
+          <div class="editor-footer split">
+            <span class="muted-label">内置权限和运行时约束始终生效。</span>
+            <div class="editor-actions">
+              <button class="btn s" type="button" id="cancel">取消</button>
+              <button class="btn p s" type="submit">保存</button>
+            </div>
+          </div>
+        </form>
+        <p class="status" id="save-status" role="status"></p>
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+  const byId = id => document.getElementById(id);
+  const editor = byId('editor');
+  const preference = byId('preference');
+  const saved = byId('saved-preference');
+  const edit = byId('edit');
+  const prompt = byId('prompt');
+  const promptText = prompt.querySelector('code');
+  const basePrompt = promptText.textContent;
+  const key = 'builtin-ai-usage-design:assistant:basic.button';
+  let value = '';
+  try { value = localStorage.getItem(key) || ''; } catch {}
+
+  function showPreference() {
+    saved.textContent = value;
+    saved.hidden = !value;
+    edit.textContent = value ? '编辑业务偏好' : '添加业务偏好';
+    promptText.textContent = value ? basePrompt + '\n\n## 当前产品的业务偏好\n' + value : basePrompt;
+  }
+
+  function closeEditor() {
+    editor.hidden = true;
+    edit.hidden = false;
+    edit.focus();
+    showPreference();
+  }
+
+  edit.addEventListener('click', () => {
+    preference.value = value;
+    saved.hidden = true;
+    byId('save-status').textContent = '';
+    edit.hidden = true;
+    editor.hidden = false;
+    preference.focus();
+  });
+  byId('cancel').addEventListener('click', closeEditor);
+  editor.addEventListener('submit', event => {
+    event.preventDefault();
+    value = preference.value.trim();
+    let message = value ? '已保存业务偏好' : '已清空业务偏好';
+    try { localStorage.setItem(key, value); } catch { message = '已更新本次预览'; }
+    closeEditor();
+    byId('save-status').textContent = message;
+  });
+  byId('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(prompt.textContent);
+      byId('copy-status').textContent = '已复制 Prompt';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(prompt);
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      byId('copy-status').textContent = '已选中 Prompt，可手动复制';
+    }
+  });
+  showPreference();
+</script>
+</body>
+</html>
