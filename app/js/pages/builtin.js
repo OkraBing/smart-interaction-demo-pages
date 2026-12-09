@@ -38,6 +38,50 @@ const buttonEventModes = {
   navigate: '链接跳转',
   'submit / reset': '提交或重置表单'
 };
+// 组件目录按 Ant Design 6.7.3 核对后，部分属性改成了官方名（2026-12-09）。预览里的示例渲染仍按旧名取值，这里做新旧对照。
+const PROP_LEGACY = {"composite.entity_detail_card": {"statusTone": {"from": "statusTone", "value_map": {"neutral": "default", "info": "processing", "success": "success", "warning": "warning", "danger": "error"}}, "size": {"from": "size", "value_map": {"small": "small", "medium": "medium", "large": "medium"}}}, "composite.action_confirm_card": {"size": {"from": "size", "value_map": {"small": "small", "medium": "medium", "large": "medium"}}, "items": {"from": "rows", "value_map": null, "wrap_array": false}}, "composite.clarify_card": {"size": {"from": "size", "value_map": {"small": "small", "medium": "medium", "large": "medium"}}}, "composite.plan_select_card": {"size": {"from": "size", "value_map": {"small": "small", "medium": "medium", "large": "medium"}}}, "basic.button": {"type": {"from": "variant", "value_map": null, "wrap_array": false}}, "basic.floatbutton": {"content": {"from": "label", "value_map": null, "wrap_array": false}, "type": {"from": "variant", "value_map": null, "wrap_array": false}}, "basic.typography": {"type": {"from": "tone", "value_map": {"default": null}, "wrap_array": false}}, "basic.divider": {"titlePlacement": {"from": "labelPlacement", "value_map": null, "wrap_array": false}, "orientation": {"from": "direction", "value_map": null, "wrap_array": false}}, "basic.flex": {"orientation": {"from": "direction", "value_map": {"row": "horizontal", "column": "vertical", "rowReverse": "horizontal", "columnReverse": "vertical"}, "wrap_array": false}, "justify": {"from": "justify", "value_map": {"spaceBetween": "space-between", "spaceAround": "space-around"}}, "gap": {"from": "gap", "value_map": {"none": null, "xs": "small", "sm": "small", "md": "medium", "lg": "large"}}}, "basic.grid": {"gutter": {"from": "gap", "value_map": {"none": 0, "xs": 4, "sm": 8, "md": 16, "lg": 24}, "wrap_array": false}, "rowGap": {"from": "rowGap", "value_map": {"none": 0, "xs": 4, "sm": 8, "md": 16, "lg": 24}}, "align": {"from": "align", "value_map": {"start": "top", "center": "middle", "end": "bottom"}}}, "basic.space": {"orientation": {"from": "direction", "value_map": {"row": "horizontal", "column": "vertical"}, "wrap_array": false}, "size": {"from": "gap", "value_map": {"none": 0, "xs": "small", "sm": "small", "md": "medium", "lg": "large"}, "wrap_array": false}}, "basic.masonry": {"gutter": {"from": "gap", "value_map": {"none": 0, "xs": 4, "sm": 8, "md": 16, "lg": 24}, "wrap_array": false}}, "basic.layout": {"width": {"from": "asideWidth", "value_map": null, "wrap_array": false}, "breakpoint": {"from": "collapseAt", "value_map": null, "wrap_array": false}, "collapsible": {"from": "collapsibleAside", "value_map": null, "wrap_array": false}}, "basic.splitter": {"orientation": {"from": "direction", "value_map": null, "wrap_array": false}}, "basic.anchor": {"targetOffset": {"from": "offset", "value_map": null, "wrap_array": false}}, "basic.dropdown": {"placement": {"from": "placement", "value_map": {"bottomStart": "bottomLeft", "bottomEnd": "bottomRight", "topStart": "topLeft", "topEnd": "topRight"}}, "trigger": {"from": "triggerMode", "value_map": null, "wrap_array": false}}, "basic.menu": {"theme": {"from": "variant", "value_map": {"subtle": "light"}, "wrap_array": false}, "mode": {"from": "direction", "value_map": null, "wrap_array": false}, "inlineCollapsed": {"from": "collapsed", "value_map": null, "wrap_array": false}, "selectedKeys": {"from": "selectedKey", "value_map": null, "wrap_array": true}, "defaultOpenKeys": {"from": "openKeys", "value_map": null, "wrap_array": false}}, "basic.pagination": {"current": {"from": "page", "value_map": null, "wrap_array": false}}, "basic.steps": {"type": {"from": "variant", "value_map": null, "wrap_array": false}, "size": {"from": "size", "value_map": {"large": "medium"}}, "orientation": {"from": "direction", "value_map": null, "wrap_array": false}}, "basic.tabs": {"type": {"from": "variant", "value_map": {"pill": "card"}, "wrap_array": false}, "tabPlacement": {"from": "tabPosition", "value_map": null, "wrap_array": false}, "items": {"from": "tabs", "value_map": null, "wrap_array": false}, "destroyOnHidden": {"from": "destroyOnHide", "value_map": null, "wrap_array": false}}, "basic.input": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "variant": {"from": "bordered", "value_map": {"true": "outlined", "false": "borderless"}, "wrap_array": false}, "type": {"from": "inputType", "value_map": null, "wrap_array": false}}, "basic.inputnumber": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "variant": {"from": "bordered", "value_map": {"true": "outlined", "false": "borderless"}, "wrap_array": false}, "suffix": {"from": "unit", "value_map": null, "wrap_array": false}}, "basic.select": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "variant": {"from": "bordered", "value_map": {"true": "outlined", "false": "borderless"}, "wrap_array": false}, "mode": {"from": "multiple", "value_map": {"true": "multiple", "false": null}, "wrap_array": false}, "showSearch": {"from": "searchable", "value_map": null, "wrap_array": false}}, "basic.radio": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "optionType": {"from": "variant", "value_map": {"default": "default", "button": "button", "card": "default"}, "wrap_array": false}, "orientation": {"from": "direction", "value_map": null, "wrap_array": false}}, "basic.checkbox": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}}, "basic.switch": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "checkedChildren": {"from": "checkedText", "value_map": null, "wrap_array": false}, "unCheckedChildren": {"from": "uncheckedText", "value_map": null, "wrap_array": false}}, "basic.datepicker": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "variant": {"from": "bordered", "value_map": {"true": "outlined", "false": "borderless"}, "wrap_array": false}}, "basic.timepicker": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "variant": {"from": "bordered", "value_map": {"true": "outlined", "false": "borderless"}, "wrap_array": false}, "minuteStep": {"from": "stepMinutes", "value_map": null, "wrap_array": false}}, "basic.slider": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "orientation": {"from": "direction", "value_map": null, "wrap_array": false}}, "basic.rate": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "tooltips": {"from": "labels", "value_map": null, "wrap_array": false}}, "basic.cascader": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "variant": {"from": "bordered", "value_map": {"true": "outlined", "false": "borderless"}, "wrap_array": false}, "changeOnSelect": {"from": "allowIntermediate", "value_map": null, "wrap_array": false}, "showSearch": {"from": "searchable", "value_map": null, "wrap_array": false}, "options": {"from": "nodes", "value_map": null, "wrap_array": false}}, "basic.treeselect": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "variant": {"from": "bordered", "value_map": {"true": "outlined", "false": "borderless"}, "wrap_array": false}, "showSearch": {"from": "searchable", "value_map": null, "wrap_array": false}, "treeData": {"from": "nodes", "value_map": null, "wrap_array": false}, "treeDefaultExpandedKeys": {"from": "defaultExpandedKeys", "value_map": null, "wrap_array": false}}, "basic.autocomplete": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "variant": {"from": "bordered", "value_map": {"true": "outlined", "false": "borderless"}, "wrap_array": false}}, "basic.mentions": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "prefix": {"from": "triggerChar", "value_map": null, "wrap_array": false}}, "basic.transfer": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "showSearch": {"from": "searchable", "value_map": null, "wrap_array": false}, "dataSource": {"from": "options", "value_map": null, "wrap_array": false}}, "basic.upload": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "listType": {"from": "listType", "value_map": {"pictureCard": "picture-card"}}, "maxCount": {"from": "maxFiles", "value_map": null, "wrap_array": false}, "fileList": {"from": "value", "value_map": null, "wrap_array": false}}, "basic.colorpicker": {"extra": {"from": "helperText", "value_map": null, "wrap_array": false}, "disabledAlpha": {"from": "allowAlpha", "value_map": {"true": false, "false": true}, "wrap_array": false}, "format": {"from": "format", "value_map": {"hsl": "hsb"}}}, "basic.form": {"layout": {"from": "formLayout", "value_map": null, "wrap_array": false}, "validateTrigger": {"from": "validateTrigger", "value_map": {"onSubmit": []}}}, "basic.card": {"variant": {"from": "variant", "value_map": {"elevated": "outlined", "filled": "borderless"}}, "size": {"from": "size", "value_map": {"large": "medium"}}}, "basic.table": {"sticky": {"from": "stickyHeader", "value_map": null, "wrap_array": false}, "dataSource": {"from": "rows", "value_map": null, "wrap_array": false}}, "basic.descriptions": {"column": {"from": "columns", "value_map": null, "wrap_array": false}, "layout": {"from": "labelLayout", "value_map": null, "wrap_array": false}}, "basic.statistic": {"title": {"from": "label", "value_map": null, "wrap_array": false}, "trendTone": {"from": "trendTone", "value_map": {"auto": null, "positive": "success", "negative": "danger", "neutral": "default"}}}, "basic.listy": {"height": {"from": "maxHeight", "value_map": null, "wrap_array": false}}, "basic.tag": {"color": {"from": "tone", "value_map": {"neutral": "default", "info": "processing", "success": "success", "warning": "warning", "danger": "error", "brand": "processing"}, "wrap_array": false}, "variant": {"from": "variant", "value_map": {"subtle": "filled", "solid": "solid", "outlined": "outlined"}}}, "basic.badge": {"text": {"from": "label", "value_map": null, "wrap_array": false}, "status": {"from": "tone", "value_map": {"danger": "error", "info": "processing", "success": "success", "warning": "warning", "processing": "processing", "neutral": "default"}, "wrap_array": false}, "overflowCount": {"from": "maxCount", "value_map": null, "wrap_array": false}}, "basic.image": {"fit": {"from": "fit", "value_map": {"scaleDown": "scale-down"}}}, "basic.timeline": {"mode": {"from": "variant", "value_map": {"left": "start", "alternate": "alternate", "right": "end"}, "wrap_array": false}, "reverse": {"from": "order", "value_map": {"asc": "false", "desc": "true"}, "wrap_array": false}}, "basic.tree": {"height": {"from": "maxHeight", "value_map": null, "wrap_array": false}, "treeData": {"from": "nodes", "value_map": null, "wrap_array": false}}, "basic.collapse": {"expandIconPlacement": {"from": "expandIconPosition", "value_map": null, "wrap_array": false}, "activeKey": {"from": "openKeys", "value_map": null, "wrap_array": false}, "destroyOnHidden": {"from": "destroyOnClose", "value_map": null, "wrap_array": false}}, "basic.carousel": {"arrows": {"from": "showArrows", "value_map": null, "wrap_array": false}, "dots": {"from": "showDots", "value_map": null, "wrap_array": false}, "infinite": {"from": "loop", "value_map": null, "wrap_array": false}, "autoplaySpeed": {"from": "intervalMs", "value_map": null, "wrap_array": false}}, "basic.calendar": {"mode": {"from": "mode", "value_map": {"week": "month", "agenda": "month"}}, "value": {"from": "selectedDate", "value_map": null, "wrap_array": false}}, "basic.empty": {"imageType": {"from": "imageType", "value_map": {"search": "simple"}}}, "basic.qrcode": {"status": {"from": "expired", "value_map": {"true": "expired", "false": "active"}, "wrap_array": false}}, "basic.popover": {"arrow": {"from": "showArrow", "value_map": null, "wrap_array": false}, "placement": {"from": "placement", "value_map": {"start": "left", "end": "right", "topStart": "topLeft", "topEnd": "topRight", "bottomStart": "bottomLeft", "bottomEnd": "bottomRight"}}, "trigger": {"from": "triggerMode", "value_map": null, "wrap_array": false}}, "basic.tooltip": {"title": {"from": "text", "value_map": null, "wrap_array": false}, "placement": {"from": "placement", "value_map": {"start": "left", "end": "right"}}, "trigger": {"from": "triggerMode", "value_map": null, "wrap_array": false}, "mouseEnterDelay": {"from": "delayMs", "value_map": null, "wrap_array": false}}, "basic.tour": {"type": {"from": "tone", "value_map": null, "wrap_array": false}, "placement": {"from": "placement", "value_map": {"start": "left", "end": "right"}}}, "basic.alert": {"type": {"from": "tone", "value_map": {"info": "info", "success": "success", "warning": "warning", "danger": "error"}, "wrap_array": false}, "variant": {"from": "variant", "value_map": {"subtle": "filled", "outlined": "outlined", "solid": "filled"}}}, "basic.result": {"subTitle": {"from": "description", "value_map": null, "wrap_array": false}}, "basic.progress": {"type": {"from": "shape", "value_map": null, "wrap_array": false}, "status": {"from": "status", "value_map": {"running": "active", "success": "success", "error": "exception", "paused": "normal"}}, "percent": {"from": "value", "value_map": null, "wrap_array": false}}, "basic.popconfirm": {"okText": {"from": "confirmLabel", "value_map": null, "wrap_array": false}, "cancelText": {"from": "cancelLabel", "value_map": null, "wrap_array": false}, "placement": {"from": "placement", "value_map": {"top": "top", "bottom": "bottom", "start": "left", "end": "right"}}}, "basic.modal": {"okText": {"from": "confirmLabel", "value_map": null, "wrap_array": false}, "cancelText": {"from": "cancelLabel", "value_map": null, "wrap_array": false}, "width": {"from": "width", "value_map": {"small": "420", "medium": "560", "large": "760"}}, "mask.closable": {"from": "maskClosable", "value_map": null, "wrap_array": false}, "destroyOnHidden": {"from": "destroyOnClose", "value_map": null, "wrap_array": false}}, "basic.drawer": {"placement": {"from": "placement", "value_map": {"end": "right", "start": "left", "top": "top", "bottom": "bottom"}}, "size": {"from": "width", "value_map": {"small": "default", "medium": "default", "large": "large"}, "wrap_array": false}, "mask.closable": {"from": "maskClosable", "value_map": null, "wrap_array": false}, "destroyOnHidden": {"from": "destroyOnClose", "value_map": null, "wrap_array": false}}, "basic.message": {"content": {"from": "text", "value_map": null, "wrap_array": false}, "tone": {"from": "tone", "value_map": {"info": "info", "success": "success", "warning": "warning", "danger": "error", "loading": "loading"}}, "top": {"from": "topOffset", "value_map": null, "wrap_array": false}, "duration": {"from": "durationMs", "value_map": null, "wrap_array": false}, "key": {"from": "dedupeKey", "value_map": null, "wrap_array": false}}, "basic.notification": {"tone": {"from": "tone", "value_map": {"info": "info", "success": "success", "warning": "warning", "danger": "error"}}, "placement": {"from": "placement", "value_map": {"topEnd": "topRight", "topStart": "topLeft", "bottomEnd": "bottomRight", "bottomStart": "bottomLeft"}}, "duration": {"from": "durationMs", "value_map": null, "wrap_array": false}, "key": {"from": "dedupeKey", "value_map": null, "wrap_array": false}}, "basic.skeleton": {"active": {"from": "animated", "value_map": null, "wrap_array": false}}, "basic.spin": {"description": {"from": "label", "value_map": null, "wrap_array": false}, "spinning": {"from": "active", "value_map": null, "wrap_array": false}, "delay": {"from": "delayMs", "value_map": null, "wrap_array": false}}, "basic.watermark": {"content": {"from": "text", "value_map": null, "wrap_array": false}}, "basic.borderbeam": {"color": {"from": "tone", "value_map": {"accent": "primary", "info": "primary", "success": "success", "warning": "warning"}, "wrap_array": false}, "lineWidth": {"from": "borderWidth", "value_map": null, "wrap_array": false}, "duration": {"from": "durationMs", "value_map": null, "wrap_array": false}}, "basic.proform": {"layout": {"from": "formLayout", "value_map": null, "wrap_array": false}}, "basic.protable": {"headerTitle": {"from": "title", "value_map": null, "wrap_array": false}, "sticky": {"from": "stickyHeader", "value_map": null, "wrap_array": false}, "search": {"from": "searchable", "value_map": {"true": {}, "false": false}, "wrap_array": false}, "dataSource": {"from": "rows", "value_map": null, "wrap_array": false}}, "basic.prodescriptions": {"column": {"from": "columns", "value_map": null, "wrap_array": false}}, "basic.prolist": {"headerTitle": {"from": "title", "value_map": null, "wrap_array": false}, "variant": {"from": "variant", "value_map": {"card": "outlined", "divided": "borderless", "plain": "borderless"}}, "grid": {"from": "columns", "value_map": null, "wrap_array": false}, "rowSelection": {"from": "selectable", "value_map": {"true": {}, "false": false}, "wrap_array": false}, "dataSource": {"from": "items", "value_map": null, "wrap_array": false}}, "basic.editableprotable": {"headerTitle": {"from": "title", "value_map": null, "wrap_array": false}, "editMode": {"from": "editMode", "value_map": {"single": "single", "multiple": "multiple", "cell": "single"}}, "value": {"from": "rows", "value_map": null, "wrap_array": false}, "maxLength": {"from": "maxRows", "value_map": null, "wrap_array": false}}};
+const legacyKey = v => v === true ? 'true' : v === false ? 'false' : typeof v === 'string' ? v : JSON.stringify(v);
+function toLegacyProps(componentId, props) {
+  const map = PROP_LEGACY[componentId];
+  if (!map || !props) return props;
+  const out = {...props};
+  for (const [name, info] of Object.entries(map)) {
+    if (!(name in props)) continue;
+    let value = props[name];
+    if (info.wrap_array && Array.isArray(value)) value = value[0];
+    if (info.value_map) {
+      const hit = Object.entries(info.value_map).find(([, next]) => legacyKey(next) === legacyKey(value));
+      if (hit) value = hit[0] === 'true' ? true : hit[0] === 'false' ? false : hit[0];
+    }
+    out[info.from] = value;
+  }
+  return out;
+}
+function fromLegacyProps(componentId, sample) {
+  const map = PROP_LEGACY[componentId];
+  if (!map || !sample) return sample;
+  const out = {...sample};
+  for (const [name, info] of Object.entries(map)) {
+    if (!(info.from in sample)) continue;
+    let value = sample[info.from];
+    if (info.value_map && legacyKey(value) in info.value_map) value = info.value_map[legacyKey(value)];
+    if (info.wrap_array && value != null && !Array.isArray(value)) value = [value];
+    if (info.from !== name) delete out[info.from];
+    out[name] = value;
+  }
+  return out;
+}
+function legacyComposition(node) {
+  if (Array.isArray(node)) return node.map(legacyComposition);
+  if (!node || typeof node !== 'object') return node;
+  const out = {};
+  for (const [key, value] of Object.entries(node)) out[key] = legacyComposition(value);
+  if (node.componentId && node.props) {
+    const id = node.componentId.includes('.') ? node.componentId : 'basic.' + node.componentId.toLowerCase();
+    out.props = toLegacyProps(id, node.props);
+  }
+  return out;
+}
 const buttonStyleLabels = {
   variant: {primary: '主按钮', default: '次按钮', dashed: '虚线按钮', text: '文字按钮', link: '链接按钮'},
   shape: {default: '默认', round: '圆角', circle: '圆形'}
@@ -329,7 +373,7 @@ function demoConfiguration(component) {
     }
   }
   const styleFields = new Set(styleGroups.flatMap(group => Object.keys(component.props_schema[group] || {})));
-  for (const [key, value] of Object.entries(demos[component.metadata.name] || {})) {
+  for (const [key, value] of Object.entries(fromLegacyProps(component.metadata.component_id, demos[component.metadata.name] || {}))) {
     if (!styleFields.has(key)) configuration[key] = value;
   }
   return structuredClone(configuration);
@@ -1086,7 +1130,7 @@ function scalarEditor(field, id, value, change, inline) {
 
   if (field.enum?.length) {
     const allowEmpty = !field.required && isUnset(field.default);
-    const labels = field.prop_id?.startsWith('basic.button.') ? buttonStyleLabels[field.name] : null;
+    const labels = field.prop_id?.startsWith('basic.button.') ? buttonStyleLabels[field.name === 'type' ? 'variant' : field.name] : null;
     const fieldLabels = field.name === 'borderStyle' ? {solid: '实线', dashed: '虚线', dotted: '点线'}
       : field.name === 'fontWeight' ? {medium: '中等 500'} : null;
     const emptyLabel = styleFallbackLabel(field);
@@ -1241,7 +1285,7 @@ function renderTrialParams(component, preview, onEdit) {
     for (const {field, node} of rowEntries) {
       const {configuration} = preview;
       const hiddenTableHeader = component.metadata.name === 'Table' &&
-        field.name === 'stickyHeader' && configuration.showHeader === false;
+        field.name === 'sticky' && configuration.showHeader === false;
       node.hidden = hiddenTableHeader || !isFieldVisible(field, configuration);
     }
   };
@@ -1518,7 +1562,7 @@ function buttonPreview(component, onConfigurationChange) {
 
   function renderInteractive(props) {
     const {state, actionType} = props;
-    const button = createButton(props, {
+    const button = createButton(toLegacyProps('basic.button', props), {
       onAction: payload => output.emit('onClick', payload)
     });
     button.setState(state);
@@ -1556,9 +1600,10 @@ function createPreview(component, onConfigurationChange) {
   let draft = {};
 
   function renderSample(props, emit = () => {}, values = {}) {
+    props = toLegacyProps(component.metadata.component_id, props);
     if (name === 'DatePicker') return applyDemoAppearance(datePreview(props, emit), props);
     if (name === 'Form' || name === 'ProForm') return applyDemoAppearance(formPreview(props, emit, values, name === 'Form'), props);
-    return renderDemo(name, props, emit, defaultComp);
+    return renderDemo(name, props, emit, legacyComposition(defaultComp));
   }
 
   function update(field) {
@@ -2256,7 +2301,7 @@ function tabsToolParameters(slots) {
   return {
     type: 'object',
     properties: {
-      tabs: {
+      items: {
         type: 'array',
         description: '按表单顺序排列的页签。页签标识必须唯一。',
         minItems: 1,
@@ -2267,13 +2312,13 @@ function tabsToolParameters(slots) {
           additionalProperties: false
         }
       },
-      activeKey: {type: 'string', description: '默认页签标识，必须与 tabs 中的一项对应。'},
+      activeKey: {type: 'string', description: '默认页签标识，必须与 items 中的一项对应。'},
       composition: {
         type: 'object',
         properties: {
           tabPanel: {
             type: 'object',
-            description: '按 tabs 的页签标识配置内容，每个页签对应一个根控件。',
+            description: '按 items 的页签标识配置内容，每个页签对应一个根控件。',
             minProperties: 1,
             additionalProperties: reference(panels)
           },
@@ -2283,7 +2328,7 @@ function tabsToolParameters(slots) {
         additionalProperties: false
       }
     },
-    required: ['tabs', 'activeKey', 'composition'],
+    required: ['items', 'activeKey', 'composition'],
     additionalProperties: false
   };
 }
