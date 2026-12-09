@@ -1132,6 +1132,7 @@
 </div>
 
 <script src="../shared/actions.js"></script>
+<script src="../shared/component-edit.js"></script>
 <script>
 (() => {
   // 授权动作清单（console/shared/actions.js）。脚本没加载到时按空清单处理，页面不报错。
@@ -1586,17 +1587,23 @@
   const enumList = f => String(f.enumVals || '').split(/[,，、|\n]/).map(x => x.trim()).filter(Boolean);
   const isNum = v => String(v ?? '').trim() !== '' && Number.isFinite(Number(v));
   const rangeKind = type => (type === 'enum' || type === 'string') ? 'enum' : (type === 'number' || type === 'array') ? 'span' : null;
+  // 编辑已有组件时：字符串参数原来限的是字数，带 rk: 'len'；原来只限了一头（如最多几项）的带 loose，允许只填一头
+  const rkOf = f => f.rk || rangeKind(f.type);
 
   function rangeOk(f) {
-    const kind = rangeKind(f.type);
+    const kind = rkOf(f);
     if (kind === 'enum') return enumList(f).length > 0;
+    if (kind === 'len' || (kind === 'span' && f.loose)) {
+      if (!isNum(f.min) && !isNum(f.max)) return false;
+      return !isNum(f.min) || !isNum(f.max) || Number(f.min) <= Number(f.max);
+    }
     if (kind === 'span') return isNum(f.min) && isNum(f.max) && Number(f.min) <= Number(f.max);
     return false;
   }
 
   // 派生预设时档位只能收紧：内置是固定值、仅运行时的不能放开
   function permOptionAllowed(f, v) {
-    if (v === 'restrict' && !rangeKind(f.type)) return false;
+    if (v === 'restrict' && !rkOf(f)) return false;
     if (!isLocked() || !f.basePerm) return true;
     if (f.basePerm === 'allow') return true;
     if (f.basePerm === 'restrict') return v !== 'allow';
@@ -2062,19 +2069,20 @@
 
   function rangeCellHtml(f, idx, perm) {
     if (perm !== 'restrict') return '<span class="xs muted">—</span>';
-    const kind = rangeKind(f.type);
+    const kind = rkOf(f);
     if (kind === 'enum') {
       return `<input class="in ${enumList(f).length ? '' : 'err'}" data-pi="${idx}" data-pk="enumVals" aria-label="可选值" value="${esc(f.enumVals)}" placeholder="可选值，用逗号分隔">`;
     }
-    if (kind === 'span') {
+    if (kind === 'span' || kind === 'len') {
       const bad = rangeOk(f) ? '' : 'err';
-      const isArr = f.type === 'array';
+      const isArr = f.type === 'array', isLen = kind === 'len';
+      const [lo, hi] = isLen ? ['最少字数', '最多字数'] : isArr ? ['最少项数', '最多项数'] : ['最小值', '最大值'];
       return `
         <div class="range-pair">
-          <input type="number" class="in mono w-num ${bad}" data-pi="${idx}" data-pk="min" aria-label="${isArr ? '最少项数' : '最小值'}" value="${esc(f.min)}" placeholder="${isArr ? '最少' : '最小'}">
+          <input type="number" class="in mono w-num ${bad}" data-pi="${idx}" data-pk="min" aria-label="${lo}" value="${esc(f.min)}" placeholder="${isArr || isLen ? '最少' : '最小'}">
           <span>–</span>
-          <input type="number" class="in mono w-num ${bad}" data-pi="${idx}" data-pk="max" aria-label="${isArr ? '最多项数' : '最大值'}" value="${esc(f.max)}" placeholder="${isArr ? '最多' : '最大'}">
-          ${isArr ? '<span>项</span>' : ''}
+          <input type="number" class="in mono w-num ${bad}" data-pi="${idx}" data-pk="max" aria-label="${hi}" value="${esc(f.max)}" placeholder="${isArr || isLen ? '最多' : '最大'}">
+          ${isLen ? '<span>字</span>' : isArr ? '<span>项</span>' : ''}
         </div>`;
     }
     return '<span class="xs muted">—</span>';
@@ -2139,7 +2147,8 @@
             f.req = el.checked;
           } else if (k === 'type') {
             f.type = el.value;
-            if (f.perm === 'restrict' && !rangeKind(f.type)) f.perm = 'allow';
+            delete f.rk;
+            if (f.perm === 'restrict' && !rkOf(f)) f.perm = 'allow';
             if (f.type !== 'array') state.children.forEach(c => { if (c.repeat?.param === f.name.trim()) c.repeat = null; });
           } else if (k === 'perm') {
             f.perm = el.value;
@@ -2892,8 +2901,12 @@
       if (Array.isArray(sample) && sample.length) out.items = { type: sample[0] && typeof sample[0] === 'object' ? 'object' : typeof sample[0] };
     }
     if (perm === 'restrict') {
-      const kind = rangeKind(f.type);
+      const kind = rkOf(f);
       if (kind === 'enum' && enumList(f).length) out.enum = enumList(f);
+      if (kind === 'len') {
+        if (isNum(f.min)) out.minLength = Number(f.min);
+        if (isNum(f.max)) out.maxLength = Number(f.max);
+      }
       if (kind === 'span') {
         const [lo, hi] = f.type === 'array' ? ['minItems', 'maxItems'] : ['minimum', 'maximum'];
         if (isNum(f.min)) out[lo] = Number(f.min);
@@ -3302,6 +3315,362 @@
     if (e.key === 'sia-candidate-tokens') renderChecks();
   });
 
+  // ===================== 编辑已有组件（?edit=<组件 ID>） =====================
+  // 带入组件的当前值；结构跟随内置组合只读，底部换成「取消」「确认」，确认后按组件库原来的规则存新版本，回到组件详情
+  async function startEdit() {
+    const E = window.SiaEdit;
+    const TITLE = '编辑组合组件';
+    E.header({ title: TITLE });
+    let ctx;
+    try {
+      ctx = await E.load(E.id);
+    } catch (err) {
+      E.missing();
+      E.toast(err.message || '组件读取失败', { error: true });
+      return;
+    }
+    if (ctx.redirect) { location.replace(ctx.redirect); return; }
+    if (ctx.missing) { E.missing(); return; }
+    const comp = ctx.comp;
+    if (!E.isComposite(comp)) { location.replace(E.pageUrl(comp)); return; }
+    await E.loadCards().catch(() => null);
+    E.header({ title: TITLE, comp, editOf: ctx.editOf, onlineHere: ctx.onlineHere });
+
+    const [tpl, atoms] = E.SPEC[comp.renderer];
+    const interactive = comp.kind !== 'display';
+    const aiFixed0 = !!comp.echo?.on;
+    const texts0 = comp.texts || {};
+
+    // ----- 基本信息：结构跟随内置组合（派生预设），类型、适用范围编辑时不能改 -----
+    state.createSource = 'builtin';
+    state.deriveMode = 'preset';
+    state.preset = presets[tpl] ? tpl : 'entity_detail_card';
+    state.container = 'card';
+    state.aiMode = aiFixed0 ? 'fixed' : 'ai_fill';
+    state.scope = comp.group ? 'product' : 'global';
+    state.step = 'basic';
+    $('f-name').value = comp.name || '';
+    $('f-name').maxLength = 20;
+    $('f-id').value = comp.edit_of || comp.id;
+    $('f-id').readOnly = true;
+    $('f-id').title = '组件标识不能修改';
+    $('f-tpl').value = state.preset;
+    $('f-tpl').disabled = true;
+    $('csrc-builtin').disabled = true;
+    $('csrc-blank').disabled = true;
+    document.querySelectorAll('[data-derive]').forEach(b => { b.disabled = true; });
+    const cat = $('f-cat');
+    if (![...cat.options].some(o => o.value === comp.category)) cat.add(new Option(comp.category || '—', comp.category || ''));
+    cat.value = comp.category || '';
+    cat.disabled = true;
+    cat.title = '类型决定组件模板，编辑时不能改';
+    document.querySelectorAll('#scope-seg [data-scope]').forEach(b => { b.disabled = true; });
+    $('f-routing').checked = !!ctx.onlineHere;
+    $('f-routing').disabled = true;
+    $('f-tags').value = (comp.keywords || []).join(', ');
+    $('f-desc').value = comp.description || comp.intent || '';
+    const fixedBtn = document.querySelector('[data-aimode="fixed"]');
+    if (!E.echoSupported(comp) && !aiFixed0) { fixedBtn.disabled = true; fixedBtn.title = '这个组件类型不能内容固化'; fixedBtn.style.opacity = '.5'; fixedBtn.style.cursor = 'not-allowed'; }
+
+    // ----- AI 使用说明 -----
+    $('f-prompt').value = E.editorPrompt(comp, { similar: '与单组件区分', guide: '参数收敛要求' });
+
+    // ----- 子组件：内置组合的构成；按钮文案可以改 -----
+    const ATOM_NAMES = {
+      Typography: '文本', Radio: '单选框', Checkbox: '多选框', Segmented: '分段控制器', Form: '表单', Input: '输入框', Select: '选择器',
+      DatePicker: '日期选择', Slider: '滑动输入条', InputNumber: '数字输入框', Listy: '列表', Table: '表格', Alert: '提示条',
+      Descriptions: '描述列表', Tag: '标签', Grid: '栅格', Image: '图片', Statistic: '指标', Timeline: '时间轴', Steps: '步骤条', Rate: '评分'
+    };
+    const INPUT_ATOMS = new Set(['Radio', 'Checkbox', 'Segmented', 'Form', 'Input', 'Select', 'DatePicker', 'Slider', 'InputNumber', 'Rate']);
+    const kids = [];
+    let seq = 0;
+    const addKid = (slot, key, alias, variant, extra = {}) => kids.push({
+      uid: `e${seq++}`, slot, comp: key, alias, variant, req: true, enabled: true,
+      cond: { type: 'always', field: '', value: '' }, repeat: null, origAlias: alias, isPresetChild: true, ...extra
+    });
+    for (const atom of atoms) {
+      if (atom === 'Button × 2') {
+        addKid('footer', 'Button', texts0.submit || '提交', 'primary', { role: 'submit' });
+        addKid('footer', 'Button', texts0.skip || '跳过', 'default', { role: 'skip' });
+        continue;
+      }
+      if (atom === 'Button') {
+        addKid('footer', 'Button', interactive ? texts0.submit || '提交' : '查看详情', 'primary', { role: interactive ? 'submit' : 'link' });
+        continue;
+      }
+      const key = atom.split(/\s*[\/×]\s*/)[0].trim();
+      if (!atomicCatalog[key]) atomicCatalog[key] = { label: `${key} ${ATOM_NAMES[key] || ''}`.trim(), defaultProp: 'value', props: ['value'], interactive: INPUT_ATOMS.has(key), input: INPUT_ATOMS.has(key) };
+      const slot = key === 'Typography' && !kids.length ? 'header' : 'body';
+      addKid(slot, key, ATOM_NAMES[key] || key, key === 'Typography' ? (slot === 'header' ? 'title' : 'body') : 'default');
+    }
+    state.children = kids;
+    state.bindings = [];
+
+    // ----- 对外参数：从参数定义生成，档位和取值范围按组件详情的推导 -----
+    const props = comp.params_schema?.properties || {};
+    const required = new Set(comp.params_schema?.required || []);
+    const baseProps = ctx.base?.params_schema?.properties || {};
+    state.params = Object.entries(props).map(([key, def]) => {
+      const type = E.typeOf(def);
+      const rng = E.rangeOf(def, type);
+      const perm = E.levelOf(def);
+      const bdef = baseProps[key];
+      const fixedVal = aiFixed0 ? (comp.echo?.params?.[key] ?? comp.sample?.[key]) : def.const;
+      return {
+        name: key, refName: key, origKey: key, type, loadedType: type, req: required.has(key), perm,
+        basePerm: bdef ? E.levelOf(bdef) : perm,
+        enumVals: rng.vals, min: rng.min, max: rng.max, ...(rng.rk === 'len' ? { rk: 'len' } : {}), loose: true,
+        def: E.valueText(def.default), val: E.valueText(fixedVal), desc: def.description || def.title || ''
+      };
+    });
+    state.mockContext = JSON.parse(JSON.stringify(comp.sample || {}));
+    $('mock-json').value = JSON.stringify(state.mockContext, null, 2);
+
+    // ----- 事件：组件自带的提交、跳过、打开链接，加上绑定的业务接口；编辑时只能查看 -----
+    const SA = window.SiaActions;
+    const BUILTIN_ACTS = [
+      { id: 'submit', name: '提交', type: 'reply', target: '把回传字段交给回答模型', confirm: false, note: '', refs: [] },
+      { id: 'skip', name: '跳过', type: 'reply', target: '告诉回答模型用户跳过', confirm: false, note: '', refs: [] },
+      { id: 'link', name: '打开链接', type: 'navigate', target: '新窗口打开 https 链接', confirm: false, note: '', refs: [] }
+    ];
+    const tools = (comp.tools || []).filter(t => t.enabled !== false);
+    if (SA) {
+      const list0 = SA.list, get0 = SA.get;
+      for (const t of tools) if (!get0(t.name)) BUILTIN_ACTS.push({ id: t.name, name: t.label || t.name, type: 'api', target: t.url || '', confirm: !!t.confirm, note: '', refs: [] });
+      SA.list = pid => [...list0(pid), ...BUILTIN_ACTS];
+      SA.get = (id, pid) => get0(id, pid) || BUILTIN_ACTS.find(a => a.id === id) || null;
+    }
+    const buttonOf = role => kids.find(c => c.role === role);
+    state.events = [];
+    if (buttonOf('submit')) state.events.push({ childUid: buttonOf('submit').uid, rawEvent: 'onClick', actionId: 'submit', confirm: false });
+    if (buttonOf('skip')) state.events.push({ childUid: buttonOf('skip').uid, rawEvent: 'onClick', actionId: 'skip', confirm: false });
+    if ((comp.actions || []).includes('link') && buttonOf('link')) state.events.push({ childUid: buttonOf('link').uid, rawEvent: 'onClick', actionId: 'link', confirm: false });
+    const anyButton = kids.find(c => c.comp === 'Button');
+    if (anyButton) for (const t of tools) state.events.push({ childUid: anyButton.uid, rawEvent: 'onClick', actionId: t.name, confirm: !!t.confirm });
+
+    // ----- 回传字段：和组件详情同一个来源，结构跟随内置组合，只能查看 -----
+    const vprops = comp.values_schema?.properties || {};
+    const vreq = new Set(comp.values_schema?.required || []);
+    const inputKid = kids.find(c => atomicCatalog[c.comp]?.input);
+    const RET_TYPES = ['string', 'number', 'boolean', 'array'];
+    const retType = def => (RET_TYPES.includes(def?.type) ? def.type : 'string');
+    state.returns = !interactive ? [] : (comp.collect || []).length
+      ? comp.collect.map(f => ({ name: f.key, type: retType(vprops[f.key]), req: vreq.has(f.key), childUid: inputKid?.uid || '' }))
+      : Object.entries(vprops).map(([key, def]) => ({ name: key, type: retType(def), req: vreq.has(key), childUid: inputKid?.uid || '' }));
+    state.echoField = '';
+
+    // ----- 只读的部分 -----
+    const lockTable = (id, addBtn) => {
+      document.querySelectorAll(`#${id} select, #${id} input, #${id} button`).forEach(el => { el.disabled = true; el.title = '编辑时不能改'; });
+      E.hide($(addBtn));
+    };
+    const renderEventsTable0 = renderEventsTable;
+    renderEventsTable = () => { renderEventsTable0(); lockTable('tbl-events', 'btn-add-event'); };
+    const renderReturnsTable0 = renderReturnsTable;
+    renderReturnsTable = () => { renderReturnsTable0(); lockTable('tbl-returns', 'btn-add-return'); };
+    // 结构锁定，按钮文案（主按钮、次按钮）可以改
+    const renderChildrenTable0 = renderChildrenTable;
+    renderChildrenTable = () => {
+      renderChildrenTable0();
+      state.children.filter(c => c.role === 'submit' || c.role === 'skip').forEach(c => {
+        const inp = document.querySelector(`#tbl-children [data-cuid="${c.uid}"][data-ck="alias"]`);
+        if (inp) { inp.disabled = false; inp.setAttribute('aria-label', c.role === 'submit' ? '主按钮文案' : '次按钮文案'); inp.maxLength = 20; }
+      });
+    };
+    E.hide($('btn-unlock-structure'));
+    E.hide($('compose-adv-details').closest('.form-sec'));
+    E.hide($('tbl-bindings').closest('.form-sec'));
+    E.hide($('container-style-list').closest('.form-sec'));
+    E.hide($('accent-mode-seg'));
+    E.hide($('d-fallback').closest('.form-sec'));
+    E.hide($('btn-draft'));
+    state.accentAuth.mode = 'fixed';
+
+    // ----- 群体决策回显：数据里和「内容固化」是同一个开关 -----
+    renderEcho = () => {
+      const sw = $('d-echo-on');
+      sw.checked = isFixedMode();
+      sw.disabled = true;
+      sw.parentElement.style.cursor = 'not-allowed';
+      sw.parentElement.title = '随 AI 使用方式切换';
+      $('d-echo-field').innerHTML = '';
+      $('d-echo-cfg').hidden = true;
+      const ok = E.echoSupported(comp);
+      $('d-echo-reason').hidden = ok;
+      $('d-echo-reason').textContent = ok ? '' : '这个组件类型不能统计。';
+    };
+
+    // ----- 样式：跟随风格主题，或覆盖主色和圆角 -----
+    const st = comp.style || {};
+    state.styleMode = Object.keys(st).length ? 'custom' : 'theme';
+    if (typeof st.primary === 'string') state.accent = st.primary;
+    if (st.radius != null && st.radius !== '') state.radius = `${parseInt(st.radius, 10) || 0}px`;
+    if (/^#[0-9a-f]{6}$/i.test(state.accent)) $('st-color-custom').value = state.accent;
+    $('st-radius-val').textContent = state.radius;
+    $('st-radius-range').value = parseInt(state.radius, 10) || 0;
+    document.querySelectorAll('[data-stgroup="radius"] .st-pill').forEach(p => p.classList.toggle('on', p.dataset.val === state.radius));
+    const loadedStyle = { accent: state.accent, radius: state.radius };
+
+    // ----- 测试：用组件的示例问法 -----
+    renderTestChips = () => {
+      const list = (comp.examples || []).slice(0, 4).map(q => ({ q, hit: true, reason: '和「示例问法」一致，命中本组件' }));
+      $('test-chips').innerHTML = list.map((it, i) => `<button type="button" class="test-chip" data-tq="${i}">✓ ${esc(it.q)}</button>`).join('');
+      $('test-chips').querySelectorAll('[data-tq]').forEach(btn => {
+        btn.onclick = () => { const it = list[Number(btn.dataset.tq)]; $('test-query').value = it.q; runIntentTest(it.q, it); };
+      });
+      $('test-query').value = list[0]?.q || '';
+    };
+
+    // ----- 表单 → 要存的内容 -----
+    const textsOf = () => {
+      if (!interactive) return null;
+      const t = {};
+      if (buttonOf('submit')) t.submit = buttonOf('submit').alias.trim();
+      if (buttonOf('skip')) t.skip = buttonOf('skip').alias.trim();
+      return t;
+    };
+    const formOf = () => ({
+      name: $('f-name').value,
+      description: $('f-desc').value,
+      keywords: $('f-tags').value,
+      prompt: $('f-prompt').value,
+      aiFixed: isFixedMode(),
+      fields: state.params.map(f => ({
+        key: f.name, orig: f.origKey, type: f.type, loadedType: f.loadedType, rk: f.rk, perm: f.perm, req: !!f.req,
+        vals: f.enumVals, min: f.min, max: f.max, desc: f.desc,
+        defText: f.perm === 'fixed' && !isFixedMode() ? null : f.def,
+        valText: f.val
+      })),
+      texts: textsOf(),
+      outputs: null,
+      code: null,
+      style: { mode: state.styleMode, accent: state.accent, radius: state.radius },
+      loadedStyle
+    });
+    const currentBody = () => E.buildBody(comp, formOf());
+
+    // ----- 发布前检查（编辑） -----
+    // 选填的参数是固定值时可以不填值，表示不传
+    const fixedMissing = () => state.params.filter(p => effPerm(p) === 'fixed' && p.req && !String(p.val).trim());
+    const renderParamWarn0 = renderParamWarn;
+    renderParamWarn = () => {
+      renderParamWarn0();
+      const warn = $('param-warn');
+      const names = list => list.map(p => p.name.trim() || '未命名').join('、');
+      const msgs = [];
+      const rangeMissing = getRangeMissing(), miss = fixedMissing(), risky = getFactRiskFields();
+      if (rangeMissing.length) msgs.push(`${names(rangeMissing)} 是限范围，还没填取值范围。`);
+      if (miss.length) msgs.push(`${names(miss)} 是必填的固定值，还没填值。`);
+      if (risky.length) msgs.push(`${names(risky)} 是金额、状态或链接类字段，模型可能编造，建议改成「仅运行时」。`);
+      warn.hidden = msgs.length === 0;
+      warn.textContent = msgs.join(' ');
+      document.querySelectorAll('#tbl-params [data-pk="val"]').forEach(inp => {
+        const f = state.params[Number(inp.dataset.pi)];
+        if (f && !f.req) inp.classList.remove('err');
+        if (f && !f.req) inp.placeholder = '选填';
+      });
+    };
+    const getChecks0 = getChecks;
+    getChecks = () => {
+      const name = $('f-name').value.trim();
+      const intent = E.intentOf($('f-prompt').value);
+      const { errors } = currentBody();
+      const t = textsOf();
+      const paramsOk = state.params.length >= 1 && !getRangeMissing().length && !fixedMissing().length && !getFactRiskFields().length;
+      return [
+        ...getChecks0().map(c => (c.label === '步骤 1 · 基本信息' ? { ...c, label: '步骤 1 · 基本信息（名称 1–20 字）', ok: !!name && name.length <= 20 }
+          : c.label === '步骤 4 · 对外参数与取值范围' ? { ...c, ok: paramsOk } : c)),
+        { label: 'AI 使用说明 ·「何时使用」至少 6 个字', ok: intent.length >= 6 },
+        ...(t ? [{ label: '按钮文案', ok: !!t.submit && (!buttonOf('skip') || !!t.skip) }] : []),
+        ...(errors.length ? [{ label: `参数值 · ${errors.join('；')}`, ok: false }] : [])
+      ];
+    };
+
+    // ----- 预览：对话里真实的卡片 -----
+    const renderPreview0 = renderPreview;
+    renderPreview = () => {
+      renderPreview0();
+      const canvas = $('pv-canvas');
+      const q = esc((comp.examples || [])[0] || comp.name);
+      if (state.pvState === 'loading') {
+        canvas.innerHTML = `<div class="chat-user">${q}</div><div class="chat-bot"><div class="comp-surface cv-bordered">
+          <div style="height:13px;width:45%;border-radius:6px;background:var(--line);"></div>
+          <div style="height:76px;border-radius:8px;background:var(--soft);border:1px dashed var(--line2);display:grid;place-items:center;font-size:12px;color:var(--t3);">加载中…</div></div></div>`;
+      } else if (state.pvState === 'partial') {
+        canvas.innerHTML = `<div class="chat-user">${q}</div><div class="chat-bot"><div style="font-size:12.5px;line-height:1.6;padding:8px 10px;border-left:3px solid #f59e0b;background:#fffbeb;border-radius:6px;color:#92400e;"><b>[缺参降级]</b> 部分参数缺失，回退为纯文本：${esc($('f-name').value)}。</div></div>`;
+      } else {
+        const { body } = currentBody();
+        const params = isFixedMode() ? { ...body.sample, ...(body.echo?.params || {}) } : body.sample;
+        E.preview(canvas, comp, {
+          name: body.name, params, texts: body.texts || comp.texts, style: body.style,
+          question: (comp.examples || [])[0], readonly: state.pvState === 'readonly'
+        });
+      }
+      updateConfirm();
+    };
+
+    // ----- 底部：取消 / 确认 -----
+    const renderStepper0 = renderStepper;
+    renderStepper = () => {
+      renderStepper0();
+      const steps = getSteps();
+      const last = state.step === steps[steps.length - 1].id;
+      $('btn-next').hidden = last;
+      $('btn-next').classList.remove('p');
+    };
+    const hint = document.createElement('button');
+    hint.type = 'button';
+    hint.className = 'btn g s';
+    hint.hidden = true;
+    hint.onclick = () => switchStage('test');
+    $('btn-next').parentElement.prepend(hint);
+    const btn = E.footer($('btn-next').parentElement);
+    let baseBody = null, saving = false;
+    const changed = () => (baseBody ? E.changedKeys(baseBody, currentBody().body) : []);
+    const guard = E.guardLeave(() => !saving && changed().length > 0);
+    function updateConfirm() {
+      if (!baseBody) return;
+      const keys = changed();
+      const failed = getChecks().filter(c => !c.ok);
+      btn.ok.disabled = saving || !!ctx.blocked || !keys.length || failed.length > 0;
+      btn.ok.title = ctx.blocked || (!keys.length ? '没有改动' : failed.length ? `还有 ${failed.length} 项检查没通过` : '');
+      hint.hidden = !keys.length || !failed.length || !!ctx.blocked;
+      hint.textContent = `${failed.length} 项检查没通过`;
+    }
+    let tick = 0;
+    const schedule = () => { cancelAnimationFrame(tick); tick = requestAnimationFrame(updateConfirm); };
+    ['input', 'change', 'click'].forEach(t => document.addEventListener(t, schedule));
+    btn.cancel.onclick = () => { if (guard.ask()) location.href = E.detailUrl(comp.id); };
+    btn.ok.onclick = async () => {
+      const { body } = currentBody();
+      const keys = E.changedKeys(baseBody, body);
+      if (ctx.blocked || !keys.length) return;
+      if (getChecks().some(c => !c.ok)) { switchStage('test'); return; }
+      const payload = Object.fromEntries(keys.map(k => [k, body[k]]));
+      payload.change_note = E.changeNote(baseBody, body, keys);
+      saving = true;
+      btn.ok.textContent = '保存中…';
+      updateConfirm();
+      try {
+        const r = await E.save(comp, payload);
+        guard.release();
+        location.href = E.detailUrl(r.id);
+      } catch (err) {
+        saving = false;
+        btn.ok.textContent = '确认';
+        updateConfirm();
+        E.toast(err.message || '没能保存，请重试', { error: true });
+      }
+    };
+    if (ctx.blocked) E.notice(ctx.blocked, { href: E.detailUrl(comp.id), text: '查看组件' });
+
+    renderAll();
+    renderTestChips();
+    baseBody = currentBody().body;
+    updateConfirm();
+    E.ready();
+  }
+
   const qs = new URLSearchParams(location.search);
   const qTpl = qs.get('tpl');
   const qSource = qs.get('source');
@@ -3315,6 +3684,7 @@
     loadPreset(qTpl && presets[qTpl] && qTpl !== 'blank_free' ? qTpl : 'entity_detail_card');
   }
   renderAll();
+  if (window.SiaEdit?.active) startEdit();
 })();
 </script>
 </body>
