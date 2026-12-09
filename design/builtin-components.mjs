@@ -1,5 +1,5 @@
-import { el, I } from '../app/js/core.js?v=mx8rdqrp-12';
-import { applyStyle, renderInstance } from '../app/js/cards.js?v=mx8rdqrp-6';
+import { el, I } from '../app/js/core.js?v=mx8rdqrp-27';
+import { applyStyle, renderInstance } from '../app/js/cards.js?v=mx8rdqrp-27';
 import { buildCatalog, categories, schemaFields } from './builtin-catalog.mjs';
 
 const byId = id => document.getElementById(id);

@@ -1113,7 +1113,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
 </div>
 
 <script src="../shared/actions.js"></script>
-<script src="../shared/component-edit.js"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-27"></script>
 <script>
 (() => {
   const presets = {
@@ -2780,19 +2780,81 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const steps = getSteps(), i = steps.findIndex(s => s.id === state.step);
     if (i < steps.length - 1) { state.step = steps[i + 1].id; renderAll(); }
   };
-  $('btn-save-draft').onclick = () => {
-    $('pv-log').innerHTML = `<b>✓ 已保存草稿「${esc($('f-name').value || '新组件')}」，可在组件库的草稿箱继续编辑</b>`;
-  };
-  // 检查没过、或超出当前产品的 token 预算时不能上线
-  $('btn-publish').onclick = () => {
-    const failed = getChecks().filter(c => !c.ok);
-    if (failed.length) {
-      switchStage('test');
-      $('pv-log').innerHTML = `<b>还有 ${failed.length} 项检查没通过，补全后再上线</b>`;
-      return;
+  // ===== 新增：保存草稿、创建并上线，写进组件库 =====
+  // 草稿：建一份新组件草稿（v1），回到它在组件库的详情；以后在详情里点「编辑」接着改。
+  // 上线：先建草稿，再走组件库的上线（提交审核并通过），回到上线后的组件详情。
+  let creating = false;
+  function createForm() {
+    const fixed = isFixedMode();
+    const isCode = state.source === 'custom';
+    return {
+      name: $('f-name').value,
+      description: $('f-desc').value,
+      keywords: $('f-tags').value,
+      prompt: $('f-prompt').value,
+      aiFixed: fixed,
+      fields: isCode && fixed ? [] : state.fields.map(f => ({
+        key: f.name, type: f.type, rk: rkOf(f), perm: f.perm, req: !!f.req,
+        vals: f.vals, min: f.min, max: f.max, desc: f.desc,
+        defText: fixed || f.perm === 'fixed' ? null : f.def,
+        valText: f.def
+      })),
+      outputs: state.actMode !== 'display' ? state.outputs.map(o => ({ name: o.name, type: o.type, req: !!o.req, desc: o.desc })) : null,
+      code: isCode ? E_join() : null,
+      style: { mode: state.styleMode, accent: state.accent, radius: state.radius }
+    };
+  }
+  const E_join = () => window.SiaEdit.joinCode({ css: $('c-css-editor').value, html: $('f-code-html').value, js: $('f-code').value });
+  async function createSave(publish) {
+    const E = window.SiaEdit;
+    if (creating || !E) return;
+    // 检查没过、或超出当前产品的 token 预算时不能上线
+    if (publish) {
+      const failed = getChecks().filter(c => !c.ok);
+      if (failed.length) {
+        switchStage('test');
+        $('pv-log').innerHTML = `<b>还有 ${failed.length} 项检查没通过，补全后再上线</b>`;
+        return;
+      }
     }
-    $('pv-log').innerHTML = `<b>✓ 已创建单组件「${esc($('f-name').value || '新组件')}」并上线，版本 v1</b>`;
-  };
+    const isCode = state.source === 'custom';
+    const cat = $('f-cat').value;
+    const interactive = state.actMode !== 'display';
+    let sample = {};
+    try { sample = JSON.parse($('mock-json').value) || {}; } catch {}
+    let fixedParams = null;
+    if (isCode && isFixedMode()) { try { fixedParams = JSON.parse($('c-fixed-json').value || '{}'); } catch { fixedParams = {}; } }
+    const btn = $(publish ? 'btn-publish' : 'btn-save-draft');
+    const label = btn.textContent;
+    creating = true;
+    btn.disabled = true;
+    btn.textContent = publish ? '上线中…' : '保存中…';
+    try {
+      const builtin = (builtinByType[cat] || []).find(i => i.id === state.builtinId);
+      // 基于内置组件：存成内置单组件模板 builtin，记下内置组件 ID 和绑定的动作
+      const act = interactive ? currentAction() : null;
+      const id = await E.createComponent(createForm(), {
+        renderer: isCode ? 'custom' : 'builtin',
+        builtinId: 'basic.' + String(state.builtinId || state.tpl).replace(/-/g, ''),
+        action: act ? { id: act.id, name: act.name, type: act.type, target: act.type === 'reply' ? ($('d-reply-text').value.trim() || act.target) : act.target, confirm: !!(act.confirm || $('d-confirm').checked) } : null,
+        category: cat,
+        kind: interactive ? 'interactive' : 'display',
+        texts: interactive ? { submit: (!isCode && presets[state.tpl]?.actionLabel) || '提交', skip: '跳过' } : null,
+        group: await E.currentGroup(state.scope),
+        shape: 'single', tpl: isCode ? 'custom' : state.builtinId || state.tpl, label: isCode ? '空白自定义' : builtin?.label || '',
+        sample, fixedParams, publish
+      });
+      location.href = E.detailUrl(id);
+    } catch (err) {
+      creating = false;
+      btn.disabled = false;
+      btn.textContent = label;
+      $('pv-log').innerHTML = `<b>${esc(publish ? '没能上线' : '没能保存')}：${esc(err.message || '请重试')}</b>`;
+      E.toast(err.message || '没能保存，请重试', { error: true });
+    }
+  }
+  $('btn-save-draft').onclick = () => createSave(false);
+  $('btn-publish').onclick = () => createSave(true);
 
   // ===================== 编辑已有组件（?edit=<组件 ID>） =====================
   // 带入组件的当前值；底部换成「取消」「确认」，确认后按组件库原来的规则存新版本，回到组件详情
@@ -2837,7 +2899,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     cat.disabled = true;
     cat.title = '类型决定组件模板，编辑时不能改';
     const TPL_NAMES = { chart: 'Chart 图表', table: 'Table 表格' };
-    $('f-tpl').innerHTML = `<option>${esc(TPL_NAMES[comp.renderer] || comp.renderer)}</option>`;
+    $('f-tpl').innerHTML = `<option>${esc(TPL_NAMES[comp.renderer] || comp.generated?.inputs?.label || comp.renderer)}</option>`;
     $('f-tpl').disabled = true;
     $('src-builtin').disabled = true;
     $('src-custom').disabled = true;
@@ -2905,11 +2967,14 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const renderActionSelect0 = renderActionSelect;
     renderActionSelect = preferId => { renderActionSelect0(preferId); lockActions(); };
     const tools = (comp.tools || []).filter(t => t.enabled !== false);
-    if (interactive) { state.actMode = 'reply'; renderActMode('submit'); }
+    const bound = comp.builtin_action?.id && SA?.get(comp.builtin_action.id) ? comp.builtin_action : null;
+    if (bound) { state.actMode = bound.type; renderActMode(bound.id); }
+    else if (interactive) { state.actMode = 'reply'; renderActMode('submit'); }
     else if (tools.length && SA?.get(tools[0].name)) { state.actMode = 'api'; renderActMode(tools[0].name); }
     else if ((comp.actions || []).includes('link')) { state.actMode = 'navigate'; renderActMode('link'); }
     else { state.actMode = 'display'; renderActMode(''); }
-    E.hide($('d-reply-field'));
+    if (bound?.type === 'reply') { $('d-reply-text').value = bound.target || ''; $('d-reply-text').readOnly = true; }
+    else E.hide($('d-reply-field'));
 
     // ----- 群体决策回显：数据里和「内容固化」是同一个开关 -----
     renderEcho = () => {
@@ -2971,7 +3036,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       prompt: $('f-prompt').value,
       aiFixed: isFixedMode(),
       fields: state.fields.map(f => ({
-        key: f.name, orig: f.refName, type: f.type, loadedType: f.loadedType, rk: f.rk, perm: f.perm, req: !!f.req,
+        key: f.name, orig: f.refName, type: f.type, loadedType: f.loadedType, rk: rkOf(f), perm: f.perm, req: !!f.req,
         vals: f.vals, min: f.min, max: f.max, desc: f.desc,
         defText: isFixedMode() || f.perm === 'fixed' ? null : f.def,
         valText: f.def

@@ -1132,7 +1132,7 @@
 </div>
 
 <script src="../shared/actions.js"></script>
-<script src="../shared/component-edit.js"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-27"></script>
 <script>
 (() => {
   // 授权动作清单（console/shared/actions.js）。脚本没加载到时按空清单处理，页面不报错。
@@ -1589,6 +1589,8 @@
   const rangeKind = type => (type === 'enum' || type === 'string') ? 'enum' : (type === 'number' || type === 'array') ? 'span' : null;
   // 编辑已有组件时：字符串参数原来限的是字数，带 rk: 'len'；原来只限了一头（如最多几项）的带 loose，允许只填一头
   const rkOf = f => f.rk || rangeKind(f.type);
+  // 换成共用脚本的叫法：可选值 vals / 字数 len / 数值区间 num / 项数 items
+  const rkNorm = f => { const k = rkOf(f); return k === 'enum' ? 'vals' : k === 'span' ? (f.type === 'array' ? 'items' : 'num') : k || ''; };
 
   function rangeOk(f) {
     const kind = rkOf(f);
@@ -3293,20 +3295,77 @@
     const steps = getSteps(), i = steps.findIndex(s => s.id === state.step);
     if (i > 0) { state.step = steps[i - 1].id; renderAll(); }
   };
-  $('btn-draft').onclick = () => {
-    $('pv-log').innerHTML = `<b>✓ 已保存草稿「${esc($('f-name').value || '新组合组件')}」，可在组件库的草稿箱继续编辑</b>`;
-  };
+  // ===== 新增：保存草稿、创建并上线，写进组件库 =====
+  // 草稿：建一份新组件草稿（v1），回到它在组件库的详情；以后在详情里点「编辑」接着改。
+  // 上线：先建草稿，再走组件库的上线（提交审核并通过），回到上线后的组件详情。
+  // 数据层只能直接建 card / options / form / confirm 四个模板，内置组合按最接近的对应（见 SiaEdit.TEMPLATE_OF_COMPOSITE）
+  let creating = false;
+  const footerButtons = () => state.children.filter(c => c.enabled && c.comp === 'Button' && c.slot === 'footer');
+  function createForm() {
+    const fixed = isFixedMode();
+    return {
+      name: $('f-name').value,
+      description: $('f-desc').value,
+      keywords: $('f-tags').value,
+      prompt: $('f-prompt').value,
+      aiFixed: fixed,
+      fields: state.params.map(f => ({
+        key: f.name, type: f.type, rk: rkNorm(f), perm: f.perm, req: !!f.req,
+        vals: f.enumVals, min: f.min, max: f.max, desc: f.desc,
+        defText: f.perm === 'fixed' && !fixed ? null : f.def,
+        valText: f.val
+      })),
+      outputs: state.returns.map(r => ({ name: r.name, type: r.type, req: !!r.req, desc: state.children.find(c => c.uid === r.childUid)?.alias || '' })),
+      code: null,
+      style: { mode: state.styleMode, accent: state.accent, radius: state.radius }
+    };
+  }
+  async function createSave(publish) {
+    const E = window.SiaEdit;
+    if (creating || !E) return;
+    // 检查没过、或超出当前产品的 token 预算时不能上线
+    if (publish) {
+      const failed = getChecks().filter(c => !c.ok);
+      if (failed.length) {
+        switchStage('test');
+        $('pv-log').innerHTML = `<b>还有 ${failed.length} 项检查没通过，补全后再上线</b>`;
+        return;
+      }
+    }
+    const isBuiltin = state.createSource === 'builtin';
+    const cat = $('f-cat').value;
+    const renderer = (isBuiltin && E.TEMPLATE_OF_COMPOSITE[state.preset]) || E.TEMPLATE_OF_TYPE[cat] || 'card';
+    const kind = renderer === 'card' ? 'display' : 'interactive';
+    const btns = footerButtons();
+    const primary = btns.find(b => b.variant === 'primary' || b.variant === 'danger') || btns[0];
+    const secondary = btns.find(b => b !== primary);
+    const btn = $(publish ? 'btn-next' : 'btn-draft');
+    const label = btn.textContent;
+    creating = true;
+    btn.disabled = true;
+    btn.textContent = publish ? '上线中…' : '保存中…';
+    try {
+      const id = await E.createComponent(createForm(), {
+        renderer, category: cat, kind,
+        texts: kind === 'interactive' ? { submit: primary?.alias.trim() || '提交', skip: secondary?.alias.trim() || '跳过' } : null,
+        group: await E.currentGroup(state.scope),
+        shape: 'composite', tpl: isBuiltin ? state.preset : 'blank', label: isBuiltin ? $('f-tpl').selectedOptions[0]?.textContent || '' : '从基础组件拼',
+        sample: JSON.parse(JSON.stringify(state.mockContext || {})), publish
+      });
+      location.href = E.detailUrl(id);
+    } catch (err) {
+      creating = false;
+      btn.disabled = false;
+      btn.textContent = label;
+      $('pv-log').innerHTML = `<b>${esc(publish ? '没能上线' : '没能保存')}：${esc(err.message || '请重试')}</b>`;
+      E.toast(err.message || '没能保存，请重试', { error: true });
+    }
+  }
+  $('btn-draft').onclick = () => createSave(false);
   $('btn-next').onclick = () => {
     const steps = getSteps(), i = steps.findIndex(s => s.id === state.step);
     if (i < steps.length - 1) { goStep(steps[i + 1].id); return; }
-    // 检查没过、或超出当前产品的 token 预算时不能上线
-    const failed = getChecks().filter(c => !c.ok);
-    if (failed.length) {
-      switchStage('test');
-      $('pv-log').innerHTML = `<b>还有 ${failed.length} 项检查没通过，补全后再上线</b>`;
-      return;
-    }
-    $('pv-log').innerHTML = `<b>✓ 已创建组合组件「${esc($('f-name').value || '新组合组件')}」并上线，版本 v1</b>`;
+    createSave(true);
   };
 
   // 在别的标签页登记了动作或更新了候选 tokens 后，回到这页时刷新
@@ -3536,7 +3595,7 @@
       prompt: $('f-prompt').value,
       aiFixed: isFixedMode(),
       fields: state.params.map(f => ({
-        key: f.name, orig: f.origKey, type: f.type, loadedType: f.loadedType, rk: f.rk, perm: f.perm, req: !!f.req,
+        key: f.name, orig: f.origKey, type: f.type, loadedType: f.loadedType, rk: rkNorm(f), perm: f.perm, req: !!f.req,
         vals: f.enumVals, min: f.min, max: f.max, desc: f.desc,
         defText: f.perm === 'fixed' && !isFixedMode() ? null : f.def,
         valText: f.val

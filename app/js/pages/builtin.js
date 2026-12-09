@@ -1,5 +1,5 @@
-import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-12';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-6';
+import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-27';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-27';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -1321,7 +1321,7 @@ function renderTrialParams(component, preview, onEdit) {
 }
   return { renderTrialParams, optionTitles, isFieldVisible };
 })();
-const { createPreview } = (() => {
+const { createPreview, renderCardSample } = (() => {
 function title(text) {
   return el('h2.panel-title', {}, text);
 }
@@ -1619,7 +1619,53 @@ function createPreview(component, onConfigurationChange) {
   update();
   return {configuration, update, element: el('div', {}, [stage, output.element])};
 }
-  return { createPreview };
+
+// 对话卡片用：按内置组件画一份可交互的样子。params 是组件实例的参数（新旧属性名都认），
+// emit(事件名, 载荷, 原始事件名) 接卡片里的操作。和上面的预览用同一套渲染。
+function renderCardSample(component, params = {}, emit = () => {}) {
+  const id = component.metadata.component_id;
+  const name = component.metadata.name;
+  const fields = componentProperties(component);
+  // 用属性默认值；演示里的文字（示例标签、占位文字）和已选值不带进对话卡片。
+  // 参数里没给的列表类数据（选项、列、条目）先用演示的，免得组件画不出来
+  const skip = new Set(['value', 'defaultValue', 'targetKeys', 'checked', 'checkedKeys', 'selectedKey']);
+  const configuration = {};
+  for (const field of Object.values(fields)) {
+    if (Object.hasOwn(field, 'default') && field.default != null && !skip.has(field.name)) configuration[field.name] = structuredClone(field.default);
+  }
+  for (const [key, value] of Object.entries(demoConfiguration(component))) {
+    if (!skip.has(key) && value != null && typeof value === 'object' && !(key in (params || {}))) configuration[key] ??= value;
+  }
+  const p = {...fromLegacyProps(id, params || {})};
+  // 新增单组件页常用的参数名，换成组件自己的属性名
+  if (p.title != null && !fields.title && fields.label && p.label == null) { p.label = p.title; delete p.title; }
+  if (p.summary != null && fields.subtitle && p.subtitle == null) p.subtitle = p.summary;
+  if (p.max != null && fields.count && p.count == null) p.count = p.max;
+  if (Array.isArray(p.options)) {
+    p.options = p.options.map((item, index) => item && typeof item === 'object'
+      ? {...item, key: item.key ?? item.value ?? item.label ?? String(index), label: item.label ?? item.name ?? String(item.key ?? item.value ?? '')}
+      : {key: String(item), label: String(item)});
+  }
+  Object.assign(configuration, p);
+  const named = (event, payload) => emit(eventName(id, event), payload, event);
+  if (name === 'Button') {
+    const button = createButton(toLegacyProps(id, configuration), {onAction: payload => emit('onClick', payload, 'press')});
+    button.setState(configuration.loading ? 'loading' : configuration.disabled ? 'disabled' : 'ready');
+    if (['navigate', 'submit', 'reset'].includes(configuration.actionType)) {
+      button.element.addEventListener('click', event => {
+        event.preventDefault();
+        if (button.element.disabled || button.element.getAttribute('aria-disabled') === 'true') return;
+        emit('onClick', buttonClickPayload(configuration), 'press');
+      });
+    }
+    return button.element;
+  }
+  const legacy = toLegacyProps(id, configuration);
+  if (name === 'DatePicker') return applyDemoAppearance(datePreview(legacy, named), legacy);
+  if (name === 'Form' || name === 'ProForm') return applyDemoAppearance(formPreview(legacy, named, {}, name === 'Form'), legacy);
+  return renderDemo(name, legacy, named, legacyComposition(component.composition_schema?.default_composition || {}));
+}
+  return { createPreview, renderCardSample };
 })();
 const { modulesFor, renderDefinition, createButtonStyleCanvas, buildGeneratedPrompt } = (() => {
 const baseModules = [
@@ -2917,6 +2963,13 @@ function loadCatalog() {
 
 if (typeof window !== 'undefined') {
   (window.requestIdleCallback || (fn => setTimeout(fn, 800)))(() => { loadCatalog().catch(() => {}); });
+}
+
+// 对话卡片、组件库预览用：按内置组件 ID 渲染。找不到这个组件时返回 null
+export async function renderBuiltinCard(componentId, params, emit) {
+  const catalog = await loadCatalog();
+  const component = Object.values(catalog.groups).flat().find(item => item.metadata.component_id === componentId);
+  return component ? renderCardSample(component, params, emit) : null;
 }
 
 export async function builtin(container, params = []) {

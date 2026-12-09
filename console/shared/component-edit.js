@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-12', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-6', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-27', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-27', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -45,7 +45,8 @@
     matrix: ['clarify_card', ['Radio × N', 'Button × 2']],
     sources: ['entity_detail_card', ['Listy', 'Typography']]
   };
-  const isComposite = c => !!SPEC[c?.renderer];
+  // 新增单组件页基于内置组件建的组件借用组合模板，创建时记了 generated.inputs.shape = 'single'，仍算单组件
+  const isComposite = c => !!SPEC[c?.renderer] && c?.generated?.inputs?.shape !== 'single';
   const isOwn = c => !!(c && (c.generated?.user || ['新建', '用户新增', '复制', '编辑'].includes(c.source))) || (!!c?.source && c.source !== '内置');
   const sourceOf = c => (isComposite(c) ? (isOwn(c) ? '内置派生' : '内置') : (isOwn(c) ? '自定义' : '内置'));
   // 群体决策回显能统计的模板（app/js/echo.js）；代码组件要有回显规格
@@ -406,6 +407,121 @@
     }
   }
 
+  // ===== 新增：建草稿、上线 =====
+  // compose/save 能建 card / options / form / confirm 四个组合模板，以及内置单组件模板 builtin；代码组件走 create
+  const TEMPLATE_OF_TYPE = { 展示: 'card', 选择: 'options', 填写: 'form', 确认: 'confirm' };
+  const TEMPLATE_OF_COMPOSITE = { entity_detail_card: 'card', action_confirm_card: 'confirm', clarify_card: 'options', plan_select_card: 'options' };
+  // 示例参数要符合参数定义，组件才能上线：缺的必填项、不合规的值按定义补齐
+  function fitValue(def = {}, v, hint = '') {
+    if (def.const !== undefined) return clone(def.const);
+    if (def.enum) return def.enum.includes(v) ? v : def.enum[0];
+    if (v === undefined && def.default !== undefined) v = clone(def.default);
+    switch (def.type) {
+      case 'string': {
+        let t = typeof v === 'string' ? v : Array.isArray(v) ? v.map(x => (x && typeof x === 'object' ? x.label ?? x.name ?? '' : x)).join('、') : v == null ? (def.description || def.title || hint || '') : String(v);
+        if (!t) t = hint || '内容';
+        return def.maxLength ? t.slice(0, def.maxLength) : t;
+      }
+      case 'number': case 'integer': {
+        let n = typeof v === 'number' ? v : Number(v);
+        if (!Number.isFinite(n)) n = def.minimum ?? def.maximum ?? 1;
+        if (def.minimum != null) n = Math.max(n, def.minimum);
+        if (def.maximum != null) n = Math.min(n, def.maximum);
+        return def.type === 'integer' ? Math.round(n) : n;
+      }
+      case 'boolean': return typeof v === 'boolean' ? v : v === 'true';
+      case 'array': {
+        let arr = Array.isArray(v) ? v : v == null || v === '' ? [] : [v];
+        arr = arr.slice(0, def.maxItems ?? 100).map((x, i) => fitValue(def.items || {}, x, `${hint || '选项'} ${i + 1}`));
+        while (arr.length < (def.minItems || 0)) arr.push(fitValue(def.items || {}, undefined, `${hint || '选项'} ${arr.length + 1}`));
+        return arr;
+      }
+      case 'object': {
+        const o = v && typeof v === 'object' && !Array.isArray(v) ? clone(v) : {};
+        for (const [k, d] of Object.entries(def.properties || {})) {
+          if (k in o) o[k] = fitValue(d, o[k], k);
+          else if ((def.required || []).includes(k)) o[k] = fitValue(d, undefined, k);
+        }
+        return o;
+      }
+      default: return v ?? '';
+    }
+  }
+  const fitSample = (schema, sample) => fitValue({ ...schema, type: 'object' }, sample || {});
+  // draft-edit 能存的字段
+  const DRAFT_KEYS = ['name', 'description', 'scenario', 'examples', 'intent', 'anti', 'guide', 'keywords', 'params_schema', 'sample', 'values_schema', 'code', 'tools_allowed', 'style', 'texts', 'prompt', 'echo'];
+  async function publishDraft(id) {
+    await api(`/api/v2/components/${enc(id)}/submit`, { body: { reason: '审核上线' } });
+    const rev = ((await api('/api/v2/reviews')).reviews || []).find(r => r.component_id === id && r.status === 'pending');
+    if (!rev) throw new Error('提交后没有找到审核单，请刷新后重试');
+    try {
+      return (await api(`/api/v2/reviews/${rev.id}/approve`, { body: { comment: '' } })).review?.component_id || id;
+    } catch (err) {
+      await api(`/api/v2/reviews/${rev.id}/reject`, { body: { undo: true } }).catch(() => {});
+      throw err;
+    }
+  }
+  // form 同编辑；meta：{ renderer, category, kind, texts, outputs, group, shape, tpl, label, sample, fixedParams, publish }
+  async function createComponent(form, meta) {
+    const blank = { params_schema: { type: 'object', properties: {} }, sample: meta.sample || {}, texts: {}, style: {}, values_schema: { type: 'object', properties: {} } };
+    const { body, errors } = buildBody(blank, { ...form, texts: meta.texts || null, loadedStyle: { accent: null, radius: null } });
+    if (errors.length) throw new Error(errors.join('；'));
+    if (meta.fixedParams && body.echo?.on) body.echo.params = clone(meta.fixedParams);
+    // options 模板的选项是 { label } 对象；参数里写的是文字列表时，换成模板认的结构，卡片才渲染得出选项
+    if (meta.renderer === 'options') {
+      const d = body.params_schema.properties?.options;
+      if (d && d.type === 'array' && (!d.items || d.items.type === 'string')) {
+        d.items = { type: 'object', required: ['label'], properties: { label: { type: 'string', ...(d.items?.maxLength ? { maxLength: d.items.maxLength } : {}) } } };
+      }
+      const toLabels = v => (Array.isArray(v) ? v.map(x => (typeof x === 'string' ? { label: x } : x)) : v);
+      if (body.sample?.options) body.sample.options = toLabels(body.sample.options);
+      if (body.echo?.params?.options) body.echo.params.options = toLabels(body.echo.params.options);
+      if (d?.const) d.const = toLabels(d.const);
+    }
+    body.sample = fitSample(body.params_schema, body.sample);
+    if (!body.values_schema) body.values_schema = { type: 'object', properties: {} };
+    const interactive = meta.kind !== 'display';
+    const collect = Object.entries(body.values_schema.properties || {}).map(([key, d]) => ({ key, desc: d.title || d.description || key }));
+    let id;
+    if (meta.renderer === 'custom') {
+      const r = await api('/api/v2/components/create', { body: { name: body.name, description: body.description, prompt: body.prompt, code: body.code, sample: body.sample, style: body.style } });
+      id = r.component_id;
+      try {
+        const d = (await api(`/api/v2/components/${enc(id)}`)).component;
+        const rest = Object.fromEntries(DRAFT_KEYS.filter(k => body[k] !== undefined).map(k => [k, body[k]]));
+        if (!interactive) delete rest.texts;
+        await api(`/api/v2/components/${enc(id)}/draft-edit`, { method: 'PUT', body: { ...rest, mode: meta.category, change_note: '补全参数与说明', base_updated_at: d.updated_at } });
+      } catch (err) {
+        await api(`/api/v2/components/${enc(id)}`, { method: 'DELETE' }).catch(() => {});
+        throw err;
+      }
+    } else {
+      const def = {
+        ...body, renderer: meta.renderer, category: meta.category, kind: interactive ? 'interactive' : 'display',
+        ...(meta.renderer === 'builtin' ? { builtin_id: meta.builtinId, builtin_action: meta.action || null } : {}),
+        actions: interactive ? ['submit'] : [], texts: interactive ? meta.texts || { submit: '提交', skip: '跳过' } : {},
+        collect: interactive ? collect : [], scenario: '', tools_allowed: [], group: meta.group || null
+      };
+      if (!interactive) def.values_schema = { type: 'object', properties: {} };
+      const r = await api('/api/v2/components/compose/save', { body: { def, inputs: { shape: meta.shape, tpl: meta.tpl, label: meta.label }, notes: [] } });
+      id = r.component_id;
+    }
+    if (meta.publish) {
+      try { id = await publishDraft(id); }
+      catch (err) {
+        await api(`/api/v2/components/${enc(id)}`, { method: 'DELETE' }).catch(() => {});
+        throw err;
+      }
+    }
+    return id;
+  }
+  // 当前产品：通用 / 仅当前产品。智能交互助手下没有产品，存成通用
+  async function currentGroup(scope) {
+    if (scope !== 'product') return null;
+    const s = await scopeCtx().catch(() => null);
+    return s && s.kind === 'product' ? s.id : null;
+  }
+
   // ===== 预览：用对话里真实的卡片渲染 =====
   async function loadCards() { cardsMod = await import(CARDS); return cardsMod; }
   function preview(canvas, comp, o) {
@@ -421,7 +537,8 @@
         id: 'preview-' + comp.id, component_id: comp.id, component_name: o.name || comp.name,
         renderer: comp.renderer, kind: comp.kind, version: comp.current,
         params: o.params, texts: o.texts || {}, state: comp.kind === 'display' ? 'shown' : 'interactive', values: null,
-        code: o.code ?? comp.code, values_schema: comp.values_schema, style: o.style && Object.keys(o.style).length ? o.style : null
+        code: o.code ?? comp.code, values_schema: comp.values_schema, style: o.style && Object.keys(o.style).length ? o.style : null,
+        builtin_id: comp.builtin_id, builtin_action: comp.builtin_action || null
       }, { readonly: !!o.readonly });
     } catch (err) {
       el = document.createElement('div');
@@ -455,7 +572,7 @@
     const st = document.createElement('style');
     st.textContent = css;
     document.head.append(st);
-    document.documentElement.classList.add('sia-edit-loading');
+    if (editId) document.documentElement.classList.add('sia-edit-loading');
   }
   const ready = () => document.documentElement.classList.remove('sia-edit-loading');
   const hide = el => { if (el) el.setAttribute('data-sia-hide', ''); };
@@ -565,7 +682,7 @@
     return { ask, release: () => { leaving = true; } };
   }
 
-  if (editId) begin();
+  begin();
 
   window.SiaEdit = {
     id: editId,
@@ -575,6 +692,7 @@
     SPEC, rangeText, levelOf, typeOf, rangeOf, valueText, splitList,
     parsePrompt, editorPrompt, intentOf, splitCode, joinCode,
     buildBody, changedKeys, changeNote, LABELS, same, clone,
+    createComponent, publishDraft, currentGroup, fitSample, TEMPLATE_OF_TYPE, TEMPLATE_OF_COMPOSITE,
     header, notice, missing, toast, footer, guardLeave, ready, hide
   };
 })();
