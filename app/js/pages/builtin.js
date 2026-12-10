@@ -1,5 +1,5 @@
-import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-63';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-63';
+import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-64';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-64';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -1686,9 +1686,10 @@ function renderCardSample(component, params = {}, emit = () => {}) {
   return { createPreview, renderCardSample };
 })();
 const { modulesFor, renderDefinition, createButtonStyleCanvas, buildGeneratedPrompt } = (() => {
+// 2026-12-10 用户定：组件名称（页头）→ 组件介绍 → 组件属性 → AI 使用说明 → 事件与回传
 const baseModules = [
-  ['overview', '概览'],
-  ['props', '属性与授权'],
+  ['overview', '组件介绍'],
+  ['props', '组件属性'],
   ['ai_usage', 'AI 使用说明'],
   ['events', '事件与回传']
 ];
@@ -1986,28 +1987,7 @@ function overviewTab(component, {selectionSections, byId, parents}) {
       !composite && defined(schema.default_composition)
         ? el('details.builtin-disclosure.overview-default', {}, [el('summary', {}, '默认结构'), json(schema.default_composition)]) : null
     ]),
-    section('渲染规则', list([
-      ['渲染位置与行为', [rules.placement ? code(rules.placement) : null, rules.placement ? ' · ' : null, rules.description]],
-      ...(rules.pending ? [['执行中防重复点击', rules.pending]] : []),
-      ...(rules.fallbacks?.length ? [['异常降级', modelContent(rules.fallbacks)]] : [])
-    ])),
-    section('基本信息', list([
-      ['组件名称', info.display_name === info.name ? info.display_name : [info.display_name, ' ', code(info.name)]],
-      ['组件 ID', code(info.component_id)],
-      ['版本', info.version],
-      ['形态', el('span.tag' + (composite ? '.blue' : ''), {}, composite ? '内置组合组件' : '基础组件')],
-      ['目录分组', groupLabel(info.sub_category)],
-      ['状态', info.status],
-      ['AI 可选用', selection.selectable ? '是' : '否 · ' + selection.reason],
-      ['AI 使用方式', el('span.tag.blue', {}, aiUsage(component))]
-    ])),
-    info.component_id === buttonId ? el('section.section', {'aria-labelledby': 'runtime-monitor-title'}, [
-      el('div.contract-heading', {}, [
-        el('h2.panel-title', {id: 'runtime-monitor-title'}, '运行监测'),
-        el('a.btn.s', {href: hrefFor(info.component_id) + '/monitor'}, '查看运行数据')
-      ]),
-      el('p.catalog-copy', {}, '可查看渲染成功、曝光、点击和动作结果。')
-    ]) : null
+    // 2026-12-10：组件 ID、版本、是否可直接调用已在页头；渲染规则属于实现细节，不放在组件介绍里
   ]);
 }
 
@@ -2081,9 +2061,10 @@ const propertyColumns = [
 ];
 
 function propertiesTab(component, catalogTypes) {
-  const groups = Object.entries(component.props_schema)
-    .map(([group, fields]) => [group, Object.values(fields)])
-    .filter(([, fields]) => fields.length);
+  // 固定五组：基础、外观、布局、交互、高级。数据类属性（数据源等）归到基础属性
+  const merged = {basic: [], appearance: [], layout: [], interaction: [], advanced: []};
+  for (const [group, fields] of Object.entries(component.props_schema)) (merged[group === 'data' ? 'basic' : group] ||= []).push(...Object.values(fields));
+  const groups = Object.entries(merged);
   const all = groups.flatMap(([, fields]) => fields);
   const schema = inputSchema(component, inputFields(component), catalogTypes);
   return el('div.prop-tables', {}, [
@@ -2104,6 +2085,7 @@ function propertiesTab(component, catalogTypes) {
       const themed = fields.filter(field => field.managed_by === 'theme');
       return el('section.section.prop-group', {}, [
         el('h3.panel-title', {}, [label, el('small', {}, fields.length + ' 项')]),
+        !fields.length ? el('p.catalog-copy', {}, '这个组件没有' + label + '。') : null,
         own.length ? readableTable(propertyColumns, own, label) : null,
         themed.length ? el('details.theme-fold', {}, [
           el('summary', {}, (own.length ? '其余 ' : '') + themed.length + ' 项跟随风格主题'),
@@ -2949,7 +2931,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-63');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-64');
 let catalogCache = null;
 let lastSelectedId = null;
 
