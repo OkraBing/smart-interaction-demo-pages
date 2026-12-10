@@ -54,3 +54,12 @@ body.try-on .chat-top{display:none}
 .cd-ag .cd-go{color:var(--t3);margin:-4px -4px -4px 0}
 .cd-ag .cd-go:hover{color:var(--t1)}
 .cd-ag .cd-go .i{width:14px;height:14px}
+
+/* 2026-12-10 页头产品切换：回到和标题同行的轻量样式，不要浮起的卡片 */
+.np-hd .np-trig{height:32px;padding:0 8px 0 4px;gap:8px;border-radius:var(--rc);background:transparent;border:1px solid transparent;box-shadow:none}
+.np-hd .np-trig:hover{background:var(--panel);border-color:var(--line2)}
+.np-hd .np-trig.open,.np-hd .np-trig:focus-visible{background:var(--panel);border-color:var(--blue);box-shadow:var(--ring)}
+.np-hd .np-trig .np-av{width:24px;height:24px;border-radius:7px;font-size:12px}
+.np-hd .np-tx small{display:none}
+.np-hd .np-trig .np-t{font-size:var(--fs-14);font-weight:600}
+.np-hd .np-trig>.i{width:14px;height:14px;margin-left:0}
