@@ -1,2 +1,172 @@
-import{api as y,el as n,clear as k,I as _,toast as C,prompt as Y,confirm as Q,menu as P,go as S,when as W,dialog as X,seg as Z,siteUrl as q}from"../core.js?v=mx8rdqrp-28";import{renderInstance as ee}from"../cards.js?v=mx8rdqrp-28";import{echoOK as ne,echoNorm as te,echoBaseline as oe}from"../echo.js?v=mx8rdqrp-6";import{newChat as R,conversation as H,changed as L,exportConv as D,chatHooks as B,darkShell as V}from"./chat.js?v=mx8rdqrp-28";let $="",E=[];async function pe(u,g){const a=g[0]||null,e=n("div.pg-list",{role:"list"}),s=n("input.in",{type:"search",placeholder:"\u641C\u7D22\u5BF9\u8BDD","aria-label":"\u641C\u7D22\u5BF9\u8BDD",value:$});let o=0;s.oninput=()=>{clearTimeout(o),o=setTimeout(()=>{$=s.value.trim(),f()},200)};const i=n("aside.pg-hist",{"aria-label":"\u5BF9\u8BDD\u5386\u53F2"},[n("div.pg-hh",{},[n("b",{},"\u5BF9\u8BDD\u5386\u53F2"),n("button.btn.p.s",{type:"button",onclick:()=>S("chat")},[_("plus"),"\u65B0\u5EFA\u5BF9\u8BDD"])]),n("div.search.pg-search",{},[_("search"),s]),e]),c=n("div.pg-main");k(u,n("div.pg",{},[i,c]));const d=r=>{const l=n("button.ib.s",{type:"button","aria-label":`\u300C${r.title}\u300D\u7684\u66F4\u591A\u64CD\u4F5C`,onclick:m=>{m.preventDefault(),m.stopPropagation(),h(l,r)}},_("more"));return n("a.pg-item"+(r.id===a?".on":""),{href:"#/chat/"+r.id,role:"listitem",title:r.title,"aria-current":r.id===a?"page":null},[n("span.pg-t",{},[r.pinned?_("pin"):null,n("span",{},r.title)]),n("span.pg-d",{},W(r.updated_at)),l])};async function f(){try{E=(await y(`/api/v2/conversations?limit=200${$?"&q="+encodeURIComponent($):""}`)).conversations||[]}catch(m){k(e,n("div.pg-empty",{},m.message));return}if(!E.length){k(e,n("div.pg-empty",{},$?`\u6CA1\u6709\u627E\u5230\u300C${$}\u300D`:"\u8FD8\u6CA1\u6709\u5BF9\u8BDD"));return}const r=E.filter(m=>m.pinned),l=E.filter(m=>!m.pinned);k(e,r.length?n("div.pg-g",{},"\u7F6E\u9876"):null,...r.map(d),r.length&&l.length?n("div.pg-g",{},"\u6700\u8FD1"):null,...l.map(d)),e.querySelector(".pg-item.on")?.scrollIntoView({block:"nearest"})}function h(r,l){P(r,[{label:"\u91CD\u547D\u540D",icon:"edit",onClick:async()=>{const m=await Y("\u91CD\u547D\u540D\u5BF9\u8BDD",{value:l.title,max:30,validate:v=>v?"":"\u6807\u9898\u4E0D\u80FD\u4E3A\u7A7A"});m&&(await y(`/api/v2/conversations/${l.id}`,{method:"PATCH",body:{title:m}}),L({id:l.id}))}},{label:l.pinned?"\u53D6\u6D88\u7F6E\u9876":"\u7F6E\u9876",icon:"pin",onClick:async()=>{await y(`/api/v2/conversations/${l.id}`,{method:"PATCH",body:{pinned:!l.pinned}}),L({id:l.id})}},{label:"\u5BFC\u51FA Markdown",icon:"export",onClick:async()=>D(await y(`/api/v2/conversations/${l.id}`),"md")},"-",{label:"\u5220\u9664",icon:"trash",danger:!0,onClick:async()=>{await Q(`\u5220\u9664\u300C${l.title}\u300D\uFF1F`,"\u5BF9\u8BDD\u548C\u5361\u7247\u91CC\u63D0\u4EA4\u7684\u5185\u5BB9\u4F1A\u4E00\u8D77\u5220\u9664\uFF0C\u4E0D\u80FD\u6062\u590D\u3002",{okText:"\u5220\u9664\u5BF9\u8BDD",danger:!0})&&(await y(`/api/v2/conversations/${l.id}`,{method:"DELETE"}),C("\u5BF9\u8BDD\u5DF2\u5220\u9664"),l.id===a?S("chat"):L({deleted:l.id}))}}],{align:"right"})}const b=()=>f();addEventListener("conv:changed",b),f(),B.topActs=r=>{const l=r(),m=l?z(l):[],v=n("button.btn.s.pg-files",{type:"button","aria-haspopup":"menu","data-tip":"\u8FD9\u6BB5\u5BF9\u8BDD\u91CC\u4E0A\u4F20\u548C\u751F\u6210\u7684\u6587\u4EF6",onclick:()=>ie(v,r())},[_("doc"),"\u6587\u4EF6",m.length?n("span.n",{},String(m.length)):null]);return v};const A=a?await H(c,[a]):await R(c);return()=>{removeEventListener("conv:changed",b),B.topActs=null,typeof A=="function"&&A(),V(null),document.body.style.backgroundColor="",document.body.style.colorScheme=""}}function z(u){const g=[],a=new Set,e=s=>{a.has(s.key)||(a.add(s.key),g.push(s))};for(const s of u.messages||[]){if(s.role==="user"){for(const d of s.images||[])e({key:"img:"+d.id,group:"up",name:d.name||"\u56FE\u7247",kind:"\u56FE\u7247",get:async()=>({url:(await y(`/api/v2/uploads/${encodeURIComponent(d.id)}`)).data_url})});const o=/\[附件：([^\]（]+)[^\]]*\]\n([\s\S]*?)(?=\n\n\[附件：|$)/g;let i;const c=s.text||"";for(;i=o.exec(c);){const d=i[1].trim(),f=i[2];e({key:"att:"+s.id+d,group:"up",name:d,kind:"\u9644\u4EF6",get:async()=>({blob:new Blob([f],{type:"text/plain;charset=utf-8"}),name:d.replace(/\.[^.]+$/,"")+".txt"})})}}for(const o of s.instances||[]){const i=o.params||{},c=i.title||o.component_name;if(o.renderer==="table"&&Array.isArray(i.columns)&&Array.isArray(i.rows)){const d=h=>{const b=String(h??"");return/[",\n]/.test(b)?`"${b.replace(/"/g,'""')}"`:b},f="\uFEFF"+[i.columns,...i.rows.map(h=>Array.isArray(h)?h:i.columns.map(b=>h[b]))].map(h=>h.map(d).join(",")).join(`
-`);e({key:"tbl:"+o.id,group:"gen",name:`${c}.csv`,kind:"\u6570\u636E\u8868",get:async()=>({blob:new Blob([f],{type:"text/csv;charset=utf-8"})})})}o.values&&o.state==="submitted"&&e({key:"val:"+o.id,group:"gen",name:`${c}-\u63D0\u4EA4\u5185\u5BB9.json`,kind:o.component_name,get:async()=>({blob:new Blob([JSON.stringify({component_id:o.component_id,component:o.component_name,params:i,values:o.values},null,2)],{type:"application/json"})})})}}return(u.messages||[]).length&&e({key:"conv",group:"gen",name:`${u.conversation?.title||"\u5BF9\u8BDD"}.md`,kind:"\u5BF9\u8BDD\u8BB0\u5F55",get:null}),g}async function ae(u,g){if(!u.get){D(g,"md");return}try{const a=await u.get(),e=n("a",{href:a.url||URL.createObjectURL(a.blob),download:a.name||u.name});document.body.append(e),e.click(),e.remove(),C(`\u5DF2\u4E0B\u8F7D\u300C${a.name||u.name}\u300D`)}catch(a){C(a.message||"\u4E0B\u8F7D\u5931\u8D25",{error:!0})}}function ie(u,g){const a=g?z(g):[],e=a.filter(i=>i.group==="gen"),s=a.filter(i=>i.group==="up");if(!a.length){P(u,[{header:"\u8FD9\u6BB5\u5BF9\u8BDD\u8FD8\u6CA1\u6709\u6587\u4EF6"}],{align:"right"});return}const o=i=>({icon:i.group==="up"?"doc":"export",label:i.name,hint:i.kind,onClick:()=>ae(i,g)});P(u,[...e.length?[{header:`\u751F\u6210\u7684 ${e.length}`},...e.map(o)]:[],...s.length?[...e.length?["-"]:[],{header:`\u4E0A\u4F20\u7684 ${s.length}`},...s.map(o)]:[]],{align:"right"})}async function ue(u,g){const a=g[0]||null,e=n("div.pg-main"),s=n("div.try-bar",{},[n("div.try-t",{},[n("b",{},"\u5BF9\u8BDD\u4F53\u9A8C"),n("span",{},"\u4F53\u9A8C\u6A21\u5F0F\uFF0C\u5BF9\u8BDD\u8BB0\u5F55\u4E0D\u4F1A\u4FDD\u5B58")]),n("button.btn.s",{type:"button",onclick:()=>location.hash==="#/try"?i():S("try")},[_("plus"),"\u65B0\u5EFA\u5BF9\u8BDD"])]);k(u,n("div.pg.pg-one",{},[n("div.try-wrap",{},[s,e])])),Object.assign(B,{newBody:{trial:!0},openConv:c=>S("try/"+c),goNew:()=>S("try"),topActs:null,cardExtra:(c,d)=>{c.component_id&&(d.classList.add("try-card"),d.append(n("button.try-info",{type:"button","aria-label":`\u67E5\u770B\u300C${c.component_name}\u300D\u7684\u7EC4\u4EF6\u8BE6\u60C5`,onclick:f=>{f.stopPropagation(),se(c.component_id)}},[_("info"),"\u7EC4\u4EF6\u8BE6\u60C5"])))}}),a||await y("/api/v2/conversations/trial-clear",{body:{}}).catch(()=>{});let o=a?await H(e,[a]):await R(e);async function i(){typeof o=="function"&&o(),await y("/api/v2/conversations/trial-clear",{body:{}}).catch(()=>{}),k(e),o=await R(e)}return()=>{Object.assign(B,{newBody:null,openConv:null,goNew:null,topActs:null,cardExtra:null}),typeof o=="function"&&o(),V(null),document.body.style.backgroundColor="",document.body.style.colorScheme="",/^#\/try(\/|$)/.test(location.hash)||y("/api/v2/conversations/trial-clear",{body:{}}).catch(()=>{})}}const me={\u9009\u62E9:"\u9009\u62E9",\u586B\u5199:"\u586B\u5199",\u786E\u8BA4:"\u786E\u8BA4",\u5C55\u793A:"\u5C55\u793A"};async function se(u){let g,a;try{[g,a]=await Promise.all([y("/api/v2/components/"+encodeURIComponent(u)),y("/api/v2/products")])}catch(t){C(t.message,{error:!0});return}const e=g.component||g,s=e.kind==="display",o=e.echo?.on&&e.echo.params?e.echo.params:e.sample||{},i={...e.texts||{},...e.echo?.on?e.echo.texts||{}:{}},c=!s&&ne(e.renderer,e.echo?.spec)?te(e.renderer,o,e.echo?.spec):null,d=c?oe(c.r,c.p,"drawer|"+e.id):[],f=e.renderer==="custom"?null:d[0]||null;let h="before";const b=n("div.cd-stage"),A=()=>k(b,ee({id:"cd-"+e.id,component_id:e.id,component_name:e.name,renderer:e.renderer,kind:e.kind,params:o,texts:i,state:s?"shown":h==="after"&&f?"submitted":"interactive",values:h==="after"?f:null,code:e.code,values_schema:e.values_schema,tpl_css:e.tpl_css,tpl_js:e.tpl_js,style:null,...e.echo?.on?{echo_on:!0,echo_spec:e.echo.spec,echo:{others:d.slice(1)}}:{}},{readonly:!0})),r=n("span"),l=()=>!s&&f?Z([["before","\u63D0\u4EA4\u524D"],["after","\u63D0\u4EA4\u540E"]],h,t=>{h=t,k(r,l()),A()},{small:!0}):null;k(r,l()),A();const m=e.values_schema?.properties||{},v=(e.collect||[]).length?e.collect.map(t=>[t.key,t.desc||t.title||""]):Object.entries(m).filter(([t])=>!/^</.test(t)).map(([t,p])=>[t,p.title||p.description||""]);!v.length&&Array.isArray(o.groups)&&v.push(...o.groups.map(t=>[t.key,t.label]));const O=[{id:"assistant",name:"\u667A\u80FD\u4EA4\u4E92\u52A9\u624B",scope:a.assistant?.scope||{}},...a.products.map(t=>({id:t.product_id,name:t.name,scope:t.scope||{}}))],U=t=>e.group&&e.group!==(t.id==="assistant"?null:t.id)?"none":e.status==="offline"?"off_all":e.status!=="active"?"none":(t.scope.disabled||[]).includes(e.id)?"off":"on",N={on:["\u5DF2\u6DFB\u52A0","ok"],off:["\u5DF2\u4E0B\u7EBF","off"],off_all:["\u6240\u6709\u4EA7\u54C1\u5DF2\u4E0B\u7EBF","off"],none:["\u8FD8\u6CA1\u6709","off"]},T=new Set,F=n("div.cd-agents",{},O.map(t=>{const p=U(t),w=p==="off"||p==="none",x=n("input",{type:"checkbox",disabled:!w,"aria-label":`\u6DFB\u52A0\u5230 ${t.name}`});return x.onchange=()=>{x.checked?T.add(t.id):T.delete(t.id)},n("label.cd-ag"+(w?"":".dis"),{"data-tip":p==="off_all"?"\u8FD9\u4E2A\u7EC4\u4EF6\u5728\u6240\u6709\u4EA7\u54C1\u90FD\u4E0B\u7EBF\u4E86\uFF0C\u5148\u5728\u7EC4\u4EF6\u5E93\u91CC\u6062\u590D\u4E0A\u7EBF":null},[x,n("span.n",{},t.name),n("span.cd-st."+N[p][1],{},p==="none"&&e.group?"\u590D\u5236\u540E\u6DFB\u52A0":N[p][0])])})),j=(t,p)=>n("section.cd-sec",{},[n("div.cd-h",{},t),...p]),G=[e.category,e.group?"\u4E13\u5C5E\u7EC4\u4EF6":"\u901A\u7528\u7EC4\u4EF6",e.echo?.on?"\u7FA4\u4F53\u56DE\u663E":null].filter(Boolean),J=n("div.cd",{},[n("div.cd-top",{},[n("div.cd-tags",{},G.map(t=>n("span.tag"+(t===e.category?".b":""),{},t))),n("a.lnk.cd-lib",{href:q("/console/#/library/c/"+e.id),target:"_blank",rel:"noopener"},["\u5728\u7EC4\u4EF6\u5E93\u4E2D\u67E5\u770B",_("ext")])]),e.description||e.intent?n("p.cd-desc",{},e.description||e.intent):null,j(["\u9884\u89C8",n("span.sp"),r],[b]),s?null:j("\u5B83\u4F1A\u6536\u96C6\u4EC0\u4E48",[v.length?n("dl.cd-kv",{},v.flatMap(([t,p])=>[n("dt.mono",{},t),n("dd",{},p||"\u2014")])):n("div.sm.muted",{},"\u63D0\u4EA4\u540E\u628A\u7528\u6237\u7684\u9009\u62E9\u4EA4\u7ED9\u6A21\u578B")]),j("\u6A21\u578B\u4EC0\u4E48\u65F6\u5019\u8C03\u7528",[n("p.cd-p",{},e.intent||"\u2014"),(e.examples||[]).length?n("ul.cd-ex",{},e.examples.slice(0,3).map(t=>n("li",{},t))):null]),j("\u6DFB\u52A0\u5230 Agent",[F,n("div.help",{},"\u901A\u7528\u7EC4\u4EF6\u5728\u9009\u4E2D\u7684 Agent \u91CC\u76F4\u63A5\u4E0A\u7EBF\uFF1B\u522B\u7684 Agent \u7684\u4E13\u5C5E\u7EC4\u4EF6\u4F1A\u590D\u5236\u4E00\u4EFD\u5230\u8349\u7A3F\u7BB1")])]);await X({title:e.name,side:!0,okText:"\u6DFB\u52A0\u5230 Agent",cancelText:"\u5173\u95ED",body:J,onOk:async()=>{if(!T.size)throw new Error(O.some(w=>["off","none"].includes(U(w)))?"\u5148\u52FE\u9009\u8981\u6DFB\u52A0\u7684 Agent":"\u8FD9\u4E2A\u7EC4\u4EF6\u5DF2\u7ECF\u6DFB\u52A0\u5230\u6240\u6709 Agent");let t=0,p=0;for(const w of T){const x=O.find(I=>I.id===w),M=U(x);if(M==="off"){const I=(x.scope.disabled||[]).filter(K=>K!==e.id);await y(`/api/v2/products/${encodeURIComponent(w)}`,{method:"PUT",body:{scope:{disabled:I,known:[e.id]}}}),t++}else M==="none"&&(await y(`/api/v2/components/${encodeURIComponent(e.id)}/duplicate`,{body:{group:w==="assistant"?null:w}}),p++)}return C([t?`\u5DF2\u6DFB\u52A0\u5230 ${t} \u4E2A Agent`:"",p?`${p} \u4EFD\u526F\u672C\u5DF2\u653E\u8FDB\u8349\u7A3F\u7BB1`:""].filter(Boolean).join("\uFF0C"),{action:"\u53BB\u7EC4\u4EF6\u5E93",onAction:()=>window.open(q("/console/#/library"+(p?"/drafts":"")),"_blank","noopener")}),!0}})}export{pe as playground,ue as trial};
+// 智能对话（2026-12-04 用户定）：把用户端的对话助手放进配置端，开发可以像 playground 一样边配边试。
+// 三栏：配置端导航｜对话历史｜对话流（复用用户端的对话页）；对话流标题栏右上角列出这段对话里的文件（上传的、生成的）。
+import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-30';
+import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-30';
+import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-6';
+import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-30';
+
+let q = '', convs = [];
+
+export async function playground(view, params) {
+  const id = params[0] || null;
+  const list = el('div.pg-list', { role: 'list' });
+  const search = el('input.in', { type: 'search', placeholder: '搜索对话', 'aria-label': '搜索对话', value: q });
+  let t = 0; search.oninput = () => { clearTimeout(t); t = setTimeout(() => { q = search.value.trim(); load(); }, 200); };
+  const hist = el('aside.pg-hist', { 'aria-label': '对话历史' }, [
+    el('div.pg-hh', {}, [el('b', {}, '对话历史'), el('button.btn.p.s', { type: 'button', onclick: () => go('chat') }, [I('plus'), '新建对话'])]),
+    el('div.search.pg-search', {}, [I('search'), search]), list]);
+  const main = el('div.pg-main');
+  clear(view, el('div.pg', {}, [hist, main]));
+
+  const row = c => {
+    const more = el('button.ib.s', { type: 'button', 'aria-label': `「${c.title}」的更多操作`, onclick: e => { e.preventDefault(); e.stopPropagation(); itemMenu(more, c); } }, I('more'));
+    return el('a.pg-item' + (c.id === id ? '.on' : ''), { href: '#/chat/' + c.id, role: 'listitem', title: c.title, 'aria-current': c.id === id ? 'page' : null }, [
+      el('span.pg-t', {}, [c.pinned ? I('pin') : null, el('span', {}, c.title)]), el('span.pg-d', {}, when(c.updated_at)), more]);
+  };
+  async function load() {
+    try { const r = await api(`/api/v2/conversations?limit=200${q ? '&q=' + encodeURIComponent(q) : ''}`); convs = r.conversations || []; } catch (e) { clear(list, el('div.pg-empty', {}, e.message)); return; }
+    if (!convs.length) { clear(list, el('div.pg-empty', {}, q ? `没有找到「${q}」` : '还没有对话')); return; }
+    const pinned = convs.filter(c => c.pinned), rest = convs.filter(c => !c.pinned);
+    clear(list, pinned.length ? el('div.pg-g', {}, '置顶') : null, ...pinned.map(row), pinned.length && rest.length ? el('div.pg-g', {}, '最近') : null, ...rest.map(row));
+    list.querySelector('.pg-item.on')?.scrollIntoView({ block: 'nearest' });
+  }
+  function itemMenu(anchor, c) {
+    menu(anchor, [
+      { label: '重命名', icon: 'edit', onClick: async () => { const v = await prompt('重命名对话', { value: c.title, max: 30, validate: x => (!x ? '标题不能为空' : '') }); if (v) { await api(`/api/v2/conversations/${c.id}`, { method: 'PATCH', body: { title: v } }); changed({ id: c.id }); } } },
+      { label: c.pinned ? '取消置顶' : '置顶', icon: 'pin', onClick: async () => { await api(`/api/v2/conversations/${c.id}`, { method: 'PATCH', body: { pinned: !c.pinned } }); changed({ id: c.id }); } },
+      { label: '导出 Markdown', icon: 'export', onClick: async () => exportConv(await api(`/api/v2/conversations/${c.id}`), 'md') },
+      '-', { label: '删除', icon: 'trash', danger: true, onClick: async () => {
+        if (!(await confirm(`删除「${c.title}」？`, '对话和卡片里提交的内容会一起删除，不能恢复。', { okText: '删除对话', danger: true }))) return;
+        await api(`/api/v2/conversations/${c.id}`, { method: 'DELETE' }); toast('对话已删除'); if (c.id === id) go('chat'); else changed({ deleted: c.id });
+      } },
+    ], { align: 'right' });
+  }
+  const onChanged = () => load();
+  addEventListener('conv:changed', onChanged);
+  load();
+
+  // 右上角：这段对话里的文件
+  chatHooks.topActs = getData => { const d = getData(), files = d ? filesOf(d) : [];
+    const b = el('button.btn.s.pg-files', { type: 'button', 'aria-haspopup': 'menu', 'data-tip': '这段对话里上传和生成的文件', onclick: () => openFiles(b, getData()) }, [I('doc'), '文件', files.length ? el('span.n', {}, String(files.length)) : null]);
+    return b; };
+  const stop = id ? await conversation(main, [id]) : await newChat(main);
+  return () => { removeEventListener('conv:changed', onChanged); chatHooks.topActs = null; if (typeof stop === 'function') stop(); darkShell(null); document.body.style.backgroundColor = ''; document.body.style.colorScheme = ''; };
+}
+
+// 文件产出物：上传的图片和附件；生成的有数据表（CSV）、卡片收集到的内容（JSON）和整段对话记录（Markdown）
+function filesOf(d) {
+  const out = [], seen = new Set(), add = f => { if (seen.has(f.key)) return; seen.add(f.key); out.push(f); };
+  for (const m of d.messages || []) {
+    if (m.role === 'user') {
+      for (const im of m.images || []) add({ key: 'img:' + im.id, group: 'up', name: im.name || '图片', kind: '图片', get: async () => ({ url: (await api(`/api/v2/uploads/${encodeURIComponent(im.id)}`)).data_url }) });
+      const re = /\[附件：([^\]（]+)[^\]]*\]\n([\s\S]*?)(?=\n\n\[附件：|$)/g; let x; const txt = m.text || '';
+      while ((x = re.exec(txt))) { const name = x[1].trim(), body = x[2]; add({ key: 'att:' + m.id + name, group: 'up', name, kind: '附件', get: async () => ({ blob: new Blob([body], { type: 'text/plain;charset=utf-8' }), name: name.replace(/\.[^.]+$/, '') + '.txt' }) }); }
+    }
+    for (const i of m.instances || []) {
+      const p = i.params || {}, title = p.title || i.component_name;
+      if (i.renderer === 'table' && Array.isArray(p.columns) && Array.isArray(p.rows)) {
+        const cell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+        const csv = '﻿' + [p.columns, ...p.rows.map(r => (Array.isArray(r) ? r : p.columns.map(c => r[c])))].map(r => r.map(cell).join(',')).join('\n');
+        add({ key: 'tbl:' + i.id, group: 'gen', name: `${title}.csv`, kind: '数据表', get: async () => ({ blob: new Blob([csv], { type: 'text/csv;charset=utf-8' }) }) });
+      }
+      if (i.values && i.state === 'submitted') add({ key: 'val:' + i.id, group: 'gen', name: `${title}-提交内容.json`, kind: i.component_name, get: async () => ({ blob: new Blob([JSON.stringify({ component_id: i.component_id, component: i.component_name, params: p, values: i.values }, null, 2)], { type: 'application/json' }) }) });
+    }
+  }
+  if ((d.messages || []).length) add({ key: 'conv', group: 'gen', name: `${d.conversation?.title || '对话'}.md`, kind: '对话记录', get: null });
+  return out;
+}
+async function save(f, d) {
+  if (!f.get) { exportConv(d, 'md'); return; }
+  try { const r = await f.get(); const a = el('a', { href: r.url || URL.createObjectURL(r.blob), download: r.name || f.name }); document.body.append(a); a.click(); a.remove(); toast(`已下载「${r.name || f.name}」`); } catch (e) { toast(e.message || '下载失败', { error: true }); }
+}
+function openFiles(anchor, d) {
+  const files = d ? filesOf(d) : [], gen = files.filter(f => f.group === 'gen'), up = files.filter(f => f.group === 'up');
+  if (!files.length) { menu(anchor, [{ header: '这段对话还没有文件' }], { align: 'right' }); return; }
+  const item = f => ({ icon: f.group === 'up' ? 'doc' : 'export', label: f.name, hint: f.kind, onClick: () => save(f, d) });
+  menu(anchor, [...(gen.length ? [{ header: `生成的 ${gen.length}` }, ...gen.map(item)] : []), ...(up.length ? [...(gen.length ? ['-'] : []), { header: `上传的 ${up.length}` }, ...up.map(item)] : [])], { align: 'right' });
+}
+
+// 对话体验（2026-12-04 用户定）：和「新建对话」并列的另一个入口，给客户体验产品用——只有一个对话，可以新建，但不留历史、没有文件列表
+export async function trial(view, params) {
+  const id = params[0] || null;
+  const main = el('div.pg-main');
+  const bar = el('div.try-bar', {}, [el('div.try-t', {}, [el('b', {}, '对话体验'), el('span', {}, '体验模式，对话记录不会保存')]), el('button.btn.s', { type: 'button', onclick: () => (location.hash === '#/try' ? reset() : go('try')) }, [I('plus'), '新建对话'])]);
+  clear(view, el('div.pg.pg-one', {}, [el('div.try-wrap', {}, [bar, main])]));
+  Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: () => go('try'), topActs: null,
+    cardExtra: (inst, node) => { if (!inst.component_id) return; node.classList.add('try-card'); node.append(el('button.try-info', { type: 'button', 'aria-label': `查看「${inst.component_name}」的组件详情`, onclick: e => { e.stopPropagation(); compDrawer(inst.component_id, inst); } }, [I('info'), '组件详情'])); } }); // v2.16 L-1633：把这张卡片实例传进去，组件样式按实例上的样式快照
+  // v2.16 U-1645：后退回到已结束的体验对话（离开时已删掉）：换成空白体验页，不显示「对话不存在」
+  if (id) { const ok = await api('/api/v2/conversations/' + encodeURIComponent(id)).then(d => !!d.conversation?.trial, e => (e.status === 404 ? false : true)); if (!ok) { history.replaceState(null, '', '#/try'); toast('上一轮体验已结束，已为你新开一轮'); return trial(view, []); } }
+  if (!id) await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); // 回到空白页 = 新开一轮，上一轮体验对话删掉
+  let stop = id ? await conversation(main, [id]) : await newChat(main);
+  async function reset() { if (typeof stop === 'function') stop(); await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); clear(main); stop = await newChat(main); }
+  return () => { Object.assign(chatHooks, { newBody: null, openConv: null, goNew: null, topActs: null, cardExtra: null }); if (typeof stop === 'function') stop(); darkShell(null); document.body.style.backgroundColor = ''; document.body.style.colorScheme = '';
+    if (!/^#\/try(\/|$)/.test(location.hash)) api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); }; // 离开对话体验就不留这轮对话
+}
+
+// 组件详情抽屉（2026-12-04 用户定）：对话体验里点卡片上的「组件详情」，右侧看这个组件是什么、长什么样、收集什么、什么时候调用，以及在各个 Agent 里的状态，可以直接添加到 Agent
+const TYPE_TAG = { 选择: '选择', 填写: '填写', 确认: '确认', 展示: '展示' };
+async function compDrawer(cid, inst = null) {
+  let d, pr; try { [d, pr] = await Promise.all([api('/api/v2/components/' + encodeURIComponent(cid)), api('/api/v2/products')]); } catch (e) { toast(e.message, { error: true }); return; }
+  const c = d.component || d, display = c.kind === 'display';
+  const params = c.echo?.on && c.echo.params ? c.echo.params : c.sample || {}, texts = { ...(c.texts || {}), ...(c.echo?.on ? c.echo.texts || {} : {}) };
+  // 预览：提交前 / 提交后（开了群体回显的，提交后带回显）
+  const N = !display && echoOK(c.renderer, c.echo?.spec) ? echoNorm(c.renderer, params, c.echo?.spec) : null, demo = N ? echoBaseline(N.r, N.p, 'drawer|' + c.id) : [];
+  const ownV = c.renderer === 'custom' ? null : demo[0] || null; let mode = 'before';
+  const stage = el('div.cd-stage'), drawPv = () => clear(stage, renderInstance({ id: 'cd-' + c.id, component_id: c.id, component_name: c.name, renderer: c.renderer, kind: c.kind, params, texts, state: display ? 'shown' : mode === 'after' && ownV ? 'submitted' : 'interactive', values: mode === 'after' ? ownV : null, code: c.code, values_schema: c.values_schema, tpl_css: c.tpl_css, tpl_js: c.tpl_js, style: inst?.style || null /* v2.16 L-1633：预览和对话里的卡片同一套样式 */, ...(c.echo?.on ? { echo_on: true, echo_spec: c.echo.spec, echo: { others: demo.slice(1) } } : {}) }, { readonly: true }));
+  const segBox = el('span'), pvSegMake = () => (!display && ownV ? seg([['before', '提交前'], ['after', '提交后']], mode, v => { mode = v; clear(segBox, pvSegMake()); drawPv(); }, { small: true }) : null);
+  clear(segBox, pvSegMake()); drawPv();
+  // 2026-12-04 用户定：抽屉只放 组件名称（进入组件库）、组件 ID、组件类型、组件描述、预览、是否可群体回显、组件规则 Prompts；底部关闭 / 添加到 Agent
+  const agents = [{ id: 'assistant', name: '智能交互助手', scope: pr.assistant?.scope || {} }, ...pr.products.map(p => ({ id: p.product_id, name: p.name, scope: p.scope || {} }))];
+  const stOf = a => (c.group && c.group !== (a.id === 'assistant' ? null : a.id) ? 'none' : c.status === 'offline' ? 'off_all' : c.status !== 'active' ? 'none' : (a.scope.disabled || []).includes(c.id) ? 'off' : 'on');
+  const row = (label, val) => el('div.cd-row', {}, [el('span.cd-l', {}, label), el('div.cd-v', {}, val)]);
+  const prompt0 = c.prompt || [c.intent, c.guide].filter(Boolean).join('\n\n') || '—';
+  // 2026-12-08 用户定：「组件规则」「组件样式」用页签切换，内容都放在代码块里，可复制
+  // 组件样式 = 这张卡片实际用到的样式变量，有模板 CSS / 自定义代码的一并列出
+  // v2.16 L-1633：直接用卡片实例上的样式快照（数据层渲染时给的：风格主题 → 组件样式 → 产品里单独改的），不再按页头当前产品的默认主题重新取；主题名按快照反查
+  let themes = []; try { themes = (await api('/api/v2/themes')).themes || []; } catch {}
+  const custom = Object.keys(c.style || {}).length > 0, snap = inst?.style || null;
+  const scalar = o => Object.entries(o || {}).filter(([, v]) => v == null || typeof v !== 'object');
+  const theme = snap ? themes.find(t => scalar(t.tokens).every(([k, v]) => k in (c.style || {}) || String(snap[k] ?? '') === String(v ?? ''))) || null : themes.find(t => t.is_default) || themes[0] || null;
+  const styleCss = (() => { const probe = applyStyle(el('div'), snap || { ...(theme?.tokens || {}), ...(c.style || {}) }), vars = [];
+    for (let i = 0; i < probe.style.length; i++) { const k = probe.style[i]; vars.push(`  ${k}: ${probe.style.getPropertyValue(k).trim()};`); } // font-family 也在这里面（v2.16 U-1641：不再另外补一行）
+    const src = custom ? `自定义样式${theme ? `（其余跟随「${theme.name}」）` : ''}` : theme ? `跟随风格主题「${theme.name}」` : snap ? '这张卡片当前的样式' : '跟随风格主题';
+    const out = [`/* ${c.name} · ${src} */`, `.inst[data-component="${c.id}"] {`, ...(vars.length ? vars : ['  /* 使用平台默认样式 */']), '}']; // v2.16 U-1641：样式变量挂在卡片外层 .inst 上
+    const tcss = String(c.tpl_css || '').trim(); if (tcss) out.push('', '/* 组件 CSS */', tcss);
+    if (c.renderer === 'custom' && c.code) out.push('', '<!-- 组件代码 -->', String(c.code).trim());
+    return out.join('\n'); })();
+  const CODE = { rule: { text: prompt0, lang: 'Prompt' }, style: { text: styleCss, lang: 'CSS' } };
+  let codeTab = 'rule';
+  const codeSegBox = el('span'), codeLang = el('span.cd-lang'), codePre = el('pre.cd-code.cd-code-b');
+  const drawCode = () => { clear(codeSegBox, seg([['rule', '组件规则'], ['style', '组件样式']], codeTab, k => { codeTab = k; drawCode(); }, { small: true })); codeLang.textContent = CODE[codeTab].lang; codePre.textContent = CODE[codeTab].text; codePre.scrollTop = 0; };
+  const codeSec = el('section.cd-sec', {}, [el('div.cd-h', {}, [codeSegBox]),
+    el('div.cd-cblk', {}, [el('div.cd-cbar', {}, [codeLang, el('span.sp'), el('button.ib.s', { type: 'button', 'aria-label': '复制代码', 'data-tip': '复制', onclick: async () => { await copyText(CODE[codeTab].text); } }, I('copy'))]), codePre])]);
+  drawCode();
+  const body = el('div.cd', {}, [
+    row('组件名称', el('a.lnk.cd-lib', { href: siteUrl('/console/#/library/c/' + c.id), target: '_blank', rel: 'noopener', 'data-tip': '在组件库中查看' }, [c.name, I('ext')])),
+    row('组件 ID', el('span.cd-id', {}, [el('code.mono', {}, c.id), el('button.ib.s', { type: 'button', 'aria-label': '复制组件 ID', 'data-tip': '复制', onclick: async () => { await copyText(c.id); } }, I('copy'))])),
+    row('组件类型', el('span.tag.b', {}, c.category || (display ? '展示' : '交互'))),
+    row('组件描述', el('span.cd-desc', {}, c.description || c.intent || '—')),
+    el('section.cd-sec', {}, [el('div.cd-h', {}, ['预览', el('span.sp'), segBox]), stage]),
+    row('是否可群体策略回显', el('span', {}, c.echo?.on ? '是' : '否')),
+    codeSec]);
+  await dialog({ title: c.name, side: true, okText: '添加到 Agent', cancelText: '关闭', body, onOk: async () => {
+    const r = await pickAgents(c, agents, stOf); if (!r) throw new Error(''); return true; } });
+}
+// 添加到 Agent：选 Agent（每个写状态），通用组件在选中的 Agent 上线；别家专属组件复制成目标 Agent 的草稿
+async function pickAgents(c, agents, stOf) {
+  const ST = { on: '已添加', off: '已下线', off_all: '所有产品已下线', none: c.group ? '复制后添加' : '还没有' }, picked = new Set();
+  const list = el('div.cd-agents', {}, agents.map(a => { const st = stOf(a), can = st === 'off' || st === 'none', ck = el('input', { type: 'checkbox', disabled: !can, 'aria-label': `添加到 ${a.name}` }); ck.onchange = () => { ck.checked ? picked.add(a.id) : picked.delete(a.id); };
+    return el('label.cd-ag' + (can ? '' : '.dis'), { 'data-tip': st === 'off_all' ? '这个组件在所有产品都下线了，先在组件库里恢复上线' : null }, [ck, el('span.n', {}, a.name), el('span.cd-st' + (st === 'on' ? '.ok' : ''), {}, ST[st]), el('a.ib.s.cd-go', { href: siteUrl('/console/#/products/' + encodeURIComponent(a.id)), target: '_blank', rel: 'noopener', 'aria-label': `查看 ${a.name}`, 'data-tip': '查看 Agent', onclick: e => e.stopPropagation() }, I('ext'))]); })); // 2026-12-08 用户定：弹窗里可以跳到对应的 Agent（新标签页打开，不打断对话体验）
+  // v2.16 C-1646：没有能添加的 Agent 时直接写明，主按钮换成「关闭」
+  const none = !agents.some(a => ['off', 'none'].includes(stOf(a))), allOn = agents.every(a => stOf(a) === 'on');
+  if (none) return dialog({ title: `把「${c.name}」添加到 Agent`, okText: '关闭', cancelText: null, body: el('div', {}, [el('p.cd-all', { role: 'status', style: 'margin:0 0 10px;color:var(--t2)' }, allOn ? '已添加到全部 Agent' : '没有可以添加的 Agent'), list]), onOk: async () => true }).then(() => false);
+  return dialog({ title: `把「${c.name}」添加到 Agent`, okText: '添加', body: el('div', {}, [list]), onOk: async () => {
+    if (!picked.size) throw new Error(agents.some(a => ['off', 'none'].includes(stOf(a))) ? '先勾选要添加的 Agent' : '这个组件已经添加到所有 Agent');
+    let on = 0, dup = 0;
+    for (const id of picked) { const a = agents.find(x => x.id === id), st = stOf(a);
+      if (st === 'off') { await api(`/api/v2/products/${encodeURIComponent(id)}`, { method: 'PUT', body: { scope: { disabled: (a.scope.disabled || []).filter(x => x !== c.id), known: [c.id] } } }); on++; }
+      else if (st === 'none') { await api(`/api/v2/components/${encodeURIComponent(c.id)}/duplicate`, { body: { group: id === 'assistant' ? null : id } }); dup++; } }
+    const one = picked.size === 1 && on === 1 ? [...picked][0] : null; // 只上线到一个 Agent 时，提示直接去那个 Agent
+    toast([on ? `已添加到 ${on} 个 Agent` : '', dup ? `${dup} 份副本已放进草稿箱` : ''].filter(Boolean).join('，'), one ? { action: '查看 Agent', onAction: () => window.open(siteUrl('/console/#/products/' + encodeURIComponent(one)), '_blank', 'noopener') } : { action: '去组件库', onAction: () => window.open(siteUrl('/console/#/library' + (dup ? '/drafts' : '')), '_blank', 'noopener') });
+    return true; } });
+}

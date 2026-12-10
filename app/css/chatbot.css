@@ -23,3 +23,6 @@ body.guest .view{flex:1;min-height:0}
 .gl-agree{display:flex;align-items:flex-start;gap:8px;font-size:var(--fs-13);color:var(--t2);cursor:pointer}
 .gl-agree input{margin-top:3px}
 .gl-agree a{color:var(--blue);text-decoration:none}
+
+/* 顶栏不单独成色块，跟随对话画布 */
+.chat-top,.gbar,.cb-mtop{background:transparent;border-bottom-color:transparent}
