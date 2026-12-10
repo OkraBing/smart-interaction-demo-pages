@@ -580,7 +580,25 @@
       .stepper, .config-scroll, .config-foot { padding-left: 14px; padding-right: 14px; }
       .f-grid2, .f-grid3, .source-row { grid-template-columns: minmax(0, 1fr); }
     }
-  </style>
+  
+    /* 内容固化：AI 使用方式下方直接填卡片上的固定内容 */
+    .fixed-box { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--blue-b, #CDD8F6); border-radius: 10px; background: var(--blue-w, #EEF2FD); }
+    .fixed-box[hidden] { display: none; }
+    .fixed-box-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+    .fixed-box-h b { font-size: 13px; color: var(--t1); }
+    .fixed-box-h span { font-size: 12px; color: var(--t3); }
+    .fixed-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; }
+    .fixed-grid .fx { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .fixed-grid .fx.wide { grid-column: 1 / -1; }
+    .fixed-grid .fx > span { font-size: 12px; color: var(--t2); }
+    .fixed-grid .fx > span code { margin-left: 4px; font-size: 11px; color: var(--t3); }
+    .fixed-grid .fx > span i { font-style: normal; color: var(--red, #C8372D); margin-left: 2px; }
+    .fixed-grid .fx .in { background: var(--panel, #fff); }
+    .fixed-grid .fx textarea.in { min-height: 64px; resize: vertical; font-size: 13px; }
+    .fixed-grid .fx .in.err { border-color: var(--red, #C8372D); }
+    .fixed-ck { display: flex; align-items: center; gap: 8px; height: 32px; font-size: 13px; }
+    .fixed-empty { font-size: 12px; color: var(--t3); }
+</style>
 </head>
 <body>
 <div class="shell">
@@ -697,6 +715,7 @@
                         <small>模型只决定何时调用，不传参数，内容全部用固定值</small>
                       </button>
                     </div>
+                    <div class="fixed-box" id="fixed-box" hidden></div>
                   </div>
                   <div class="field">
                     <label class="req">适用范围</label>
@@ -1137,8 +1156,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-61"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-61"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-63"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-63"></script>
 <script>
 (() => {
   // 授权动作清单（console/shared/actions.js）。脚本没加载到时按空清单处理，页面不报错。
@@ -1530,7 +1549,7 @@
   const isLocked = () => state.createSource === 'builtin' && state.deriveMode === 'preset';
   // 内容固化：所有对外参数按固定值处理，模型不传参
   const isFixedMode = () => state.aiMode === 'fixed';
-  const effPerm = f => (isFixedMode() ? 'fixed' : f.perm);
+  const effPerm = f => (isFixedMode() && f.perm !== 'runtime' ? 'fixed' : f.perm);
   const permLabel = v => (PERMS.find(([k]) => k === v) || PERMS[0])[1];
   const paramNames = () => state.params.map(p => p.name.trim()).filter(Boolean);
   const arrayParamNames = () => state.params.filter(p => p.type === 'array' && p.name.trim()).map(p => p.name.trim());
@@ -1611,6 +1630,7 @@
 
   // 沿用内置结构时档位只能收紧：内置是固定值、仅运行时的不能放开
   function permOptionAllowed(f, v) {
+    if (isFixedMode()) return v === 'fixed' || v === 'runtime'; // 内容固化：模型不传参
     if (v === 'restrict' && !rkOf(f)) return false;
     if (!isLocked() || !f.basePerm) return true;
     if (f.basePerm === 'allow') return true;
@@ -2178,7 +2198,7 @@
         <tr class="row-main">
           <td><input class="in mono" data-pi="${idx}" data-pk="name" aria-label="字段名" value="${esc(f.name)}" ${locked ? 'disabled' : ''}></td>
           <td><select class="in mono" data-pi="${idx}" data-pk="type" aria-label="类型" ${locked ? 'disabled' : ''}>${typeOpts}</select></td>
-          <td><select class="in" data-pi="${idx}" data-pk="perm" aria-label="档位" ${fixedMode ? 'disabled' : ''} title="${fixedMode ? '内容固化时全部字段是固定值' : ''}">${permOpts}</select></td>
+          <td><select class="in" data-pi="${idx}" data-pk="perm" aria-label="档位" title="${fixedMode ? '内容固化：模型不传参，可选固定值或仅运行时' : ''}">${permOpts}</select></td>
           <td style="text-align:center;"><input type="checkbox" data-pi="${idx}" data-pk="req" aria-label="必填" ${f.req ? 'checked' : ''}></td>
           <td>${rangeCellHtml(f, idx, perm)}</td>
           <td>${valueCell}</td>
@@ -2775,6 +2795,7 @@
   }
 
   function renderPreview() {
+    try { renderFixedBox(); } catch {}
     const p = presets[state.preset] || presets.entity_detail_card;
     const canvas = $('pv-canvas');
     canvas.classList.toggle('dark', state.pvTheme === 'dark');
@@ -3075,6 +3096,41 @@
     $('stage-preview').hidden = mode !== 'preview';
     $('stage-test').hidden = mode !== 'test';
     $('stage-schema').hidden = mode !== 'schema';
+  }
+
+
+  // ===== 2026-12-10 用户定：选「内容固化」时，下方直接出现卡片内容的输入框（字段随组件而定）=====
+  // 和第 4 步参数表里的值是同一份；仅运行时的字段由接入方传，不在这里填。
+  const LISTF = () => state.params, GETF = f => f.val, SETF = (f, v) => { f.val = v; }, VALSF = f => f.enumVals, AFTERF = () => { renderParamsTable(); renderPreview(); };
+  function renderFixedBox() {
+    const box = $('fixed-box');
+    if (!box) return;
+    box.hidden = !isFixedMode();
+    if (box.hidden || box.contains(document.activeElement)) return;
+    const list = LISTF().filter(f => String(f.name || '').trim() && f.perm !== 'runtime');
+    const ph = f => (f.type === 'array' ? '每项用逗号分隔' : f.type === 'object' ? 'JSON' : f.type === 'number' ? '数字' : '');
+    const field = (f, i) => {
+      const v = String(GETF(f) ?? ''), vals = String(VALSF(f) || '').split(/[,，、]/).map(x => x.trim()).filter(Boolean);
+      const need = !!f.req && !v.trim();
+      const label = `<span>${esc(f.desc ? String(f.desc).split(/[：:（(]/)[0] : f.name)}<code>${esc(f.name)}</code>${f.req ? '<i>*</i>' : ''}</span>`;
+      let ctl;
+      if (f.type === 'boolean') ctl = `<label class="fixed-ck"><input type="checkbox" data-fx="${i}" ${/^(true|是|1)$/i.test(v) ? 'checked' : ''}> 是</label>`;
+      else if (f.type === 'enum' && vals.length) ctl = `<select class="in${need ? ' err' : ''}" data-fx="${i}"><option value="">${f.req ? '请选择' : '不填'}</option>${vals.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+      else if (f.type === 'array' || f.type === 'object' || v.length > 40) ctl = `<textarea class="in${need ? ' err' : ''}" data-fx="${i}" placeholder="${ph(f)}">${esc(v)}</textarea>`;
+      else ctl = `<input class="in${need ? ' err' : ''}" data-fx="${i}" value="${esc(v)}" placeholder="${ph(f)}">`;
+      return `<label class="fx${f.type === 'array' || f.type === 'object' || v.length > 40 ? ' wide' : ''}">${label}${ctl}</label>`;
+    };
+    box.innerHTML = `<div class="fixed-box-h"><b>固定内容</b><span>模型不传参数，卡片上显示这里填的内容</span></div>` +
+      (list.length ? `<div class="fixed-grid">${list.map((f, i) => field(f, i)).join('')}</div>` : `<div class="fixed-empty">这个组件还没有参数，先在「数据」里添加。</div>`);
+    box.querySelectorAll('[data-fx]').forEach(el => {
+      const f = list[Number(el.dataset.fx)];
+      const on = () => {
+        SETF(f, el.type === 'checkbox' ? (el.checked ? 'true' : 'false') : el.value);
+        el.classList.toggle('err', !!f.req && el.type !== 'checkbox' && !el.value.trim());
+        AFTERF();
+      };
+      el.oninput = on; el.onchange = on;
+    });
   }
 
   function renderAll() {
@@ -3831,7 +3887,7 @@
   renderAll();
   if (window.SiaEdit?.active) startEdit();
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
-  fetch('../builtin-components/catalog.json?v=mx8rdqrp-61').then(r => (r.ok ? r.json() : null)).then(c => {
+  fetch('../builtin-components/catalog.json?v=mx8rdqrp-63').then(r => (r.ok ? r.json() : null)).then(c => {
     if (!c) return;
     CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
     renderChildrenTable();

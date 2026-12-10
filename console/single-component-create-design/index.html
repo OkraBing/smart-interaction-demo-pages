@@ -501,7 +501,25 @@
       .stepper, .config-scroll, .config-foot { padding-left: 14px; padding-right: 14px; }
       .f-grid2, .f-grid3, .source-row { grid-template-columns: minmax(0, 1fr); }
     }
-  </style>
+  
+    /* 内容固化：AI 使用方式下方直接填卡片上的固定内容 */
+    .fixed-box { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--blue-b, #CDD8F6); border-radius: 10px; background: var(--blue-w, #EEF2FD); }
+    .fixed-box[hidden] { display: none; }
+    .fixed-box-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+    .fixed-box-h b { font-size: 13px; color: var(--t1); }
+    .fixed-box-h span { font-size: 12px; color: var(--t3); }
+    .fixed-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; }
+    .fixed-grid .fx { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .fixed-grid .fx.wide { grid-column: 1 / -1; }
+    .fixed-grid .fx > span { font-size: 12px; color: var(--t2); }
+    .fixed-grid .fx > span code { margin-left: 4px; font-size: 11px; color: var(--t3); }
+    .fixed-grid .fx > span i { font-style: normal; color: var(--red, #C8372D); margin-left: 2px; }
+    .fixed-grid .fx .in { background: var(--panel, #fff); }
+    .fixed-grid .fx textarea.in { min-height: 64px; resize: vertical; font-size: 13px; }
+    .fixed-grid .fx .in.err { border-color: var(--red, #C8372D); }
+    .fixed-ck { display: flex; align-items: center; gap: 8px; height: 32px; font-size: 13px; }
+    .fixed-empty { font-size: 12px; color: var(--t3); }
+</style>
 </head>
 <body>
 <div class="shell">
@@ -600,6 +618,7 @@
                         <small>模型只判断何时调用，不传参数，内容全部用配置好的固定值；适合确认、固定选项与合规提示。</small>
                       </button>
                     </div>
+                    <div class="fixed-box" id="fixed-box" hidden></div>
                   </div>
                   <div class="field">
                     <label class="req">适用范围</label>
@@ -1114,8 +1133,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-61"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-61"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-63"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-63"></script>
 <script>
 (() => {
   const presets = {
@@ -1561,8 +1580,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
           : '<th style="width:116px">字段名</th><th style="width:96px">类型</th>'}
         <th style="width:98px">档位</th>
         <th style="width:40px">必填</th>
-        <th style="width:${builtin ? 146 : 156}px">取值范围</th>
-        <th style="width:${builtin ? 120 : 128}px"${fixedAll ? ' class="req"' : ''}>${valHead}</th>
+        <th style="width:${fixedAll ? 72 : builtin ? 146 : 156}px">取值范围</th>
+        <th style="width:${fixedAll ? 200 : builtin ? 120 : 128}px"${fixedAll ? ' class="req"' : ''}>${valHead}</th>
         <th>说明 / 约束</th>
         ${builtin ? '' : '<th class="stick-r" style="width:36px"></th>'}
       </tr>`;
@@ -1578,10 +1597,12 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         if (v === 'runtime') off = builtin && f.base !== 'runtime';
         else if (rank[v] > ceil) off = true;
         if (v === 'restrict' && !rkOf(f)) off = true;
+        // 内容固化：模型不传参，只能在「固定值」和「仅运行时」之间选
+        if (fixedAll) off = v === 'allow' || v === 'restrict' || (v === 'runtime' && builtin && f.base !== 'runtime');
         return `<option value="${v}" ${eff === v ? 'selected' : ''} ${off && eff !== v ? 'disabled' : ''}>${text}</option>`;
       };
-      const why = fixedAll ? '内容固化时参数都是固定值' : lockedByBase ? '内置组件里不交给模型，不能放开' : '';
-      return `<select class="in" data-i="${idx}" data-k="perm" aria-label="档位" ${fixedAll || lockedByBase ? `disabled title="${why}"` : ''}>
+      const why = lockedByBase ? '内置组件里不交给模型，不能放开' : '';
+      return `<select class="in" data-i="${idx}" data-k="perm" aria-label="档位" ${!fixedAll && lockedByBase ? `disabled title="${why}"` : fixedAll ? 'title="内容固化：模型不传参，可选固定值或仅运行时"' : ''}>
           ${opt('allow', 'AI 自由')}${opt('restrict', '限范围')}${opt('fixed', '固定值')}${opt('runtime', '仅运行时')}
         </select>`;
     };
@@ -1951,6 +1972,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 
   function renderPreview() {
+    try { renderFixedBox(); } catch {}
     const p = presets[state.tpl];
     const canvas = $('pv-canvas');
     canvas.classList.toggle('dark', state.pvTheme === 'dark');
@@ -2203,6 +2225,41 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     $('stage-preview').hidden = mode !== 'preview';
     $('stage-test').hidden = mode !== 'test';
     $('stage-schema').hidden = mode !== 'schema';
+  }
+
+
+  // ===== 2026-12-10 用户定：选「内容固化」时，下方直接出现卡片内容的输入框（字段随组件而定）=====
+  // 和第 4 步参数表里的值是同一份；仅运行时的字段由接入方传，不在这里填。
+  const LISTF = () => state.fields, GETF = f => f.def, SETF = (f, v) => { f.def = v; }, VALSF = f => f.vals, AFTERF = () => { renderFieldsTable(); renderPreview(); };
+  function renderFixedBox() {
+    const box = $('fixed-box');
+    if (!box) return;
+    box.hidden = !isFixedMode();
+    if (box.hidden || box.contains(document.activeElement)) return;
+    const list = LISTF().filter(f => String(f.name || '').trim() && f.perm !== 'runtime');
+    const ph = f => (f.type === 'array' ? '每项用逗号分隔' : f.type === 'object' ? 'JSON' : f.type === 'number' ? '数字' : '');
+    const field = (f, i) => {
+      const v = String(GETF(f) ?? ''), vals = String(VALSF(f) || '').split(/[,，、]/).map(x => x.trim()).filter(Boolean);
+      const need = !!f.req && !v.trim();
+      const label = `<span>${esc(f.desc ? String(f.desc).split(/[：:（(]/)[0] : f.name)}<code>${esc(f.name)}</code>${f.req ? '<i>*</i>' : ''}</span>`;
+      let ctl;
+      if (f.type === 'boolean') ctl = `<label class="fixed-ck"><input type="checkbox" data-fx="${i}" ${/^(true|是|1)$/i.test(v) ? 'checked' : ''}> 是</label>`;
+      else if (f.type === 'enum' && vals.length) ctl = `<select class="in${need ? ' err' : ''}" data-fx="${i}"><option value="">${f.req ? '请选择' : '不填'}</option>${vals.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+      else if (f.type === 'array' || f.type === 'object' || v.length > 40) ctl = `<textarea class="in${need ? ' err' : ''}" data-fx="${i}" placeholder="${ph(f)}">${esc(v)}</textarea>`;
+      else ctl = `<input class="in${need ? ' err' : ''}" data-fx="${i}" value="${esc(v)}" placeholder="${ph(f)}">`;
+      return `<label class="fx${f.type === 'array' || f.type === 'object' || v.length > 40 ? ' wide' : ''}">${label}${ctl}</label>`;
+    };
+    box.innerHTML = `<div class="fixed-box-h"><b>固定内容</b><span>模型不传参数，卡片上显示这里填的内容</span></div>` +
+      (list.length ? `<div class="fixed-grid">${list.map((f, i) => field(f, i)).join('')}</div>` : `<div class="fixed-empty">这个组件还没有参数，先在「数据」里添加。</div>`);
+    box.querySelectorAll('[data-fx]').forEach(el => {
+      const f = list[Number(el.dataset.fx)];
+      const on = () => {
+        SETF(f, el.type === 'checkbox' ? (el.checked ? 'true' : 'false') : el.value);
+        el.classList.toggle('err', !!f.req && el.type !== 'checkbox' && !el.value.trim());
+        AFTERF();
+      };
+      el.oninput = on; el.onchange = on;
+    });
   }
 
   function renderAll() {
@@ -3211,7 +3268,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   else {
     // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
     const before = JSON.stringify(state.fields);
-    fetch('../builtin-components/catalog.json?v=mx8rdqrp-61').then(r => (r.ok ? r.json() : null)).then(c => {
+    fetch('../builtin-components/catalog.json?v=mx8rdqrp-63').then(r => (r.ok ? r.json() : null)).then(c => {
       if (!c) return;
       CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
       if (state.source === 'builtin' && JSON.stringify(state.fields) === before) { resetParamsFromPreset(state.tpl); renderAll(); }

@@ -1,4 +1,4 @@
-import {el, I} from '../../app/js/core.js?v=mx8rdqrp-61';
+import {el, I} from '../../app/js/core.js?v=mx8rdqrp-63';
 import {createButton} from '../builtin-components/button.mjs';
 import {demoConfiguration} from '../builtin-components/configuration.mjs';
 import {createPreview} from '../builtin-components/preview.mjs';
