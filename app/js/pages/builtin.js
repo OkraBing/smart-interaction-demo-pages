@@ -1,5 +1,5 @@
-import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-58';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-58';
+import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-61';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-61';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -2537,7 +2537,10 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .directory-filter-label { display:block; margin:0 0 3px 2px; color:var(--t3); font-size:var(--fs-12) }
 .builtin-page .directory-kind-filter { display:flex; gap:2px; padding:2px; border-radius:var(--rc); background:var(--soft); border:1px solid var(--line) }
 .builtin-page .directory-kind-filter button span { margin-left:4px; font-weight:400; color:var(--t3) }
-.builtin-page .directory-kind-filter:has(.directory-ai-toggle) { padding:0; border:0; background:none; flex-direction:column; gap:6px }
+.builtin-page .directory-filters .directory-kind-filter { display:grid; grid-template-columns:.7fr 1fr 1fr; gap:2px; padding:3px; background:var(--sunken); border:0; border-radius:10px }
+.builtin-page .directory-filters .directory-kind-filter button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-width:0; padding:5px 2px; border-radius:8px; font-size:12.5px; line-height:1.3; white-space:nowrap }
+.builtin-page .directory-filters .directory-kind-filter button span { margin-left:0; font-size:11px; font-variant-numeric:tabular-nums }
+.builtin-page .directory-filters .directory-kind-filter button.on span { color:var(--blue-a) }
 .builtin-page .directory-kind-filter .directory-ai-toggle { flex:1; display:flex; align-items:center; gap:8px; height:32px; padding:0 10px; border:1px solid var(--line2); border-radius:var(--rc); background:var(--panel); font-size:var(--fs-13); color:var(--t1); text-align:left }
 .builtin-page .directory-ai-toggle i { width:14px; height:14px; flex:none; border:1.5px solid var(--line3, #98A2B3); border-radius:4px; background:var(--panel) }
 .builtin-page .directory-ai-toggle span { margin-left:auto }
@@ -2946,7 +2949,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-58');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-61');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -3126,14 +3129,14 @@ export async function builtin(container, params = []) {
             onclick: () => { if (kindFilter !== key) { kindFilter = key; after(); } }
           }, [label, el('span', {}, String(size))]);
         }));
-        // 两个互斥的选项按钮：只看 AI 可直接调用的，或只看仅作子组件的；都不点就是全部
-        aiFilterBar.replaceChildren(...[['selectable', 'AI 可直接调用'], ['sub', '仅作子组件']].map(([key, label]) => {
+        // 2026-12-10 用户定：一行分段按钮，全部 / 可直接调用 / 仅作子组件
+        aiFilterBar.replaceChildren(...[['all', '全部'], ['selectable', '可直接调用'], ['sub', '仅作子组件']].map(([key, label]) => {
           const on = aiFilter === key;
-          return el('button.directory-ai-toggle' + (on ? '.on' : ''), {
+          return el('button' + (on ? '.on' : ''), {
             type: 'button', 'aria-pressed': String(on),
-            onclick: () => { aiFilter = on ? 'all' : key; after(); }
-          }, [el('i', { 'aria-hidden': 'true' }), label,
-            el('span', {}, String(entries.filter(entry => matchesFilters(entry, kindFilter, key)).length))]);
+            title: key === 'selectable' ? 'AI 可以单独调用的组件' : key === 'sub' ? '只能放在其他组件里使用' : '',
+            onclick: () => { if (!on) { aiFilter = key; after(); } }
+          }, [label, el('span', {}, String(entries.filter(entry => matchesFilters(entry, kindFilter, key)).length))]);
         }));
       }
       renderFilters();
