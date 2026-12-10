@@ -382,6 +382,9 @@
     .act-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .act-meta code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11.5px; color: var(--t3); }
     .spec-tbl td.cell-empty { padding: 9px 14px; font-size: 12px; color: var(--t3); }
+    .spec-tbl .add-row td { padding: 6px 10px 10px; }
+    .add-child { width: 100%; height: 34px; border: 1px dashed var(--line2); border-radius: 8px; background: transparent; color: var(--blue-a, var(--blue)); font: inherit; font-size: 13px; cursor: pointer; }
+    .add-child:hover { background: var(--blue-w); border-color: var(--blue-b); }
     .lock-note {
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px;
       margin-bottom: 14px; padding: 9px 12px; border-radius: var(--r-md);
@@ -1134,8 +1137,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-53"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-53"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-55"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-55"></script>
 <script>
 (() => {
   // 授权动作清单（console/shared/actions.js）。脚本没加载到时按空清单处理，页面不报错。
@@ -1942,7 +1945,7 @@
           <td colspan="6">
             <div class="zone-hdr-bar">
               <div class="zone-hdr-l"><b style="font-size:12.5px;color:var(--t1);">${slot.title}</b><code class="xs muted">${slot.id}</code></div>
-              <div class="zone-hdr-r"><button type="button" class="btn s" data-addslot="${slot.id}" ${locked ? 'disabled' : ''}>+ 子组件</button></div>
+              <div class="zone-hdr-r"><span class="xs muted">${state.children.filter(c => c.slot === slot.id).length} 个子组件</span></div>
             </div>
           </td>
         </tr>
@@ -1953,6 +1956,8 @@
       } else {
         groupItems.forEach((c, idx) => rowsHtml.push(renderChildRowHtml(c, idx, groupItems.length, locked)));
       }
+      // 2026-12-10：可以改结构时，每个区域最下面放一行「添加子组件」，像问卷在题目下方加题
+      if (!locked) rowsHtml.push(`<tr class="add-row"><td colspan="6"><button type="button" class="add-child" data-addslot="${slot.id}">+ 在${slot.title}添加子组件</button></td></tr>`);
     });
 
     tbody.innerHTML = rowsHtml.join('');
@@ -3372,6 +3377,13 @@
       style: { mode: state.styleMode, accent: state.accent, radius: state.radius }
     };
   }
+  // 要存的子组件结构：去掉只在页面上用的字段，记下哪两个按钮是主按钮、次按钮
+  function composeChildren(primary, secondary) {
+    return state.children.map(c => {
+      const { isPresetChild, origAlias, ...rest } = c;
+      return JSON.parse(JSON.stringify({ ...rest, ...(c === primary ? { role: 'submit' } : c === secondary ? { role: 'skip' } : {}) }));
+    });
+  }
   async function createSave(publish) {
     const E = window.SiaEdit;
     if (creating || !E) return;
@@ -3404,7 +3416,9 @@
         shape: 'composite', tpl: isBuiltin ? state.preset : 'blank', label: isBuiltin ? $('f-tpl').selectedOptions[0]?.textContent || '' : '从基础组件拼',
         sample: JSON.parse(JSON.stringify(state.mockContext || {})), publish,
         // 绑定的授权动作记在组件上：动作清单的「被引用」和对话里点按钮都按它算
-        actionIds: state.events.map(ev => ev.actionId).filter(id => id && Actions.get(id))
+        actionIds: state.events.map(ev => ev.actionId).filter(id => id && Actions.get(id)),
+        // 子组件结构和每个子组件的属性档位：存进组件，编辑时能接着改（沿用内置结构的只作记录）
+        compose: { mode: isBuiltin ? state.deriveMode : 'blank', children: composeChildren(primary, secondary) }
       });
       location.href = E.detailUrl(id);
     } catch (err) {
@@ -3516,7 +3530,18 @@
       const slot = key === 'Typography' && !kids.length ? 'header' : 'body';
       addKid(slot, key, ATOM_NAMES[key] || key, key === 'Typography' ? (slot === 'header' ? 'title' : 'body') : 'default');
     }
+    // 2026-12-10 用户定：编辑存的都是待上线的版本，字段和结构都放开——参数能增删改名改类型，回传字段能增删，
+    // 子组件能增删、调顺序、设属性档位。组件自己存过结构（compose）的用存的那份，没存过的从内置组合的构成开始改。
+    if (Array.isArray(comp.compose?.children) && comp.compose.children.length) {
+      kids.length = 0;
+      for (const c of E.clone(comp.compose.children)) {
+        if (!atomicCatalog[c.comp]) atomicCatalog[c.comp] = { label: `${c.comp} ${ATOM_NAMES[c.comp] || ''}`.trim(), defaultProp: 'value', props: ['value'], interactive: INPUT_ATOMS.has(c.comp), input: INPUT_ATOMS.has(c.comp) };
+        kids.push({ cond: { type: 'always', field: '', value: '' }, repeat: null, ...c });
+      }
+    }
+    state.deriveMode = 'copy';
     state.children = kids;
+    const kids0 = JSON.stringify(composeChildren(null, null));
     state.bindings = [];
 
     // ----- 对外参数：从参数定义生成，档位和取值范围按组件详情的推导 -----
@@ -3568,8 +3593,8 @@
     const RET_TYPES = ['string', 'number', 'boolean', 'array'];
     const retType = def => (RET_TYPES.includes(def?.type) ? def.type : 'string');
     state.returns = !interactive ? [] : (comp.collect || []).length
-      ? comp.collect.map(f => ({ name: f.key, type: retType(vprops[f.key]), req: vreq.has(f.key), childUid: inputKid?.uid || '' }))
-      : Object.entries(vprops).map(([key, def]) => ({ name: key, type: retType(def), req: vreq.has(key), childUid: inputKid?.uid || '' }));
+      ? comp.collect.map(f => ({ name: f.key, orig: f.key, type: retType(vprops[f.key]), loadedType: retType(vprops[f.key]), req: vreq.has(f.key), childUid: inputKid?.uid || '', desc: vprops[f.key]?.title || vprops[f.key]?.description || '' }))
+      : Object.entries(vprops).map(([key, def]) => ({ name: key, orig: key, type: retType(def), loadedType: retType(def), req: vreq.has(key), childUid: inputKid?.uid || '', desc: def.title || def.description || '' }));
     state.echoField = '';
 
     // ----- 只读的部分 -----
@@ -3580,8 +3605,8 @@
     const renderEventsTable0 = renderEventsTable;
     renderEventsTable = () => { renderEventsTable0(); lockTable('tbl-events', 'btn-add-event'); };
     const renderReturnsTable0 = renderReturnsTable;
-    renderReturnsTable = () => { renderReturnsTable0(); lockTable('tbl-returns', 'btn-add-return'); };
-    // 结构锁定，按钮文案（主按钮、次按钮）可以改
+    // 回传字段可以改（存进 values_schema）；动作仍只读
+    // 主按钮、次按钮的文案就是卡片上的按钮文字
     const renderChildrenTable0 = renderChildrenTable;
     renderChildrenTable = () => {
       renderChildrenTable0();
@@ -3661,9 +3686,10 @@
         valText: f.val
       })),
       texts: textsOf(),
-      outputs: null,
+      outputs: interactive ? state.returns.map(r => ({ name: r.name, orig: r.orig, type: r.type, loadedType: r.loadedType, req: !!r.req, desc: r.desc ?? '' })) : null,
       code: null,
       style: { mode: state.styleMode, accent: state.accent, radius: state.radius, tokens: sx.sty },
+      compose: (() => { const cur = composeChildren(null, null); return comp.compose || JSON.stringify(cur) !== kids0 ? { mode: comp.compose?.mode === 'blank' ? 'blank' : 'copy', children: cur } : null; })(),
       loadedStyle
     });
     const currentBody = () => E.buildBody(comp, formOf());
@@ -3781,7 +3807,7 @@
         E.toast(err.message || '没能保存，请重试', { error: true });
       }
     };
-    if (ctx.blocked) E.notice(ctx.blocked, { href: E.detailUrl(comp.id), text: '查看组件' });
+    if (ctx.blocked) E.notice(ctx.blocked, E.blockedLink(ctx));
 
     renderAll();
     renderTestChips();
@@ -3805,7 +3831,7 @@
   renderAll();
   if (window.SiaEdit?.active) startEdit();
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
-  fetch('../builtin-components/catalog.json?v=mx8rdqrp-53').then(r => (r.ok ? r.json() : null)).then(c => {
+  fetch('../builtin-components/catalog.json?v=mx8rdqrp-55').then(r => (r.ok ? r.json() : null)).then(c => {
     if (!c) return;
     CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
     renderChildrenTable();

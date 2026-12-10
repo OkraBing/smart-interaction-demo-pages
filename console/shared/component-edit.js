@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-53', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-53', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-55', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-55', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -243,13 +243,13 @@
     ]);
     const all = list.some(c => c.id === comp.id) ? list : [...list, comp];
     const reviewing = (res.reviews || []).some(r => r.status === 'pending') || !!comp.reviewing;
-    let blocked = '';
+    let blocked = '', blockedKind = '';
     if (reviewing) blocked = comp.status === 'draft' ? `「${comp.name}」在审核中，审核完再改` : '有改动在审核，处理后才能编辑';
     else if (comp.status !== 'draft' && scope && comp.group && (scope.kind !== 'product' || comp.group !== scope.id)) blocked = `这是「${comp.group_name || comp.group}」的专属组件，切到这个产品后再编辑`;
-    else if (comp.status === 'active' && enabledHere(comp, scope)) blocked = `在「${scope?.name || '当前产品'}」上线中，先下线才能编辑`;
+    else if (comp.status === 'active' && enabledHere(comp, scope)) { blocked = `在「${scope?.name || '当前产品'}」上线中，先下线才能编辑`; blockedKind = 'online'; }
     const base = baseOf(comp, all);
     const editOf = comp.edit_of ? all.find(c => c.id === comp.edit_of) || null : null;
-    return { comp, all, scope, base, editOf, blocked, onlineHere: enabledHere(comp, scope) };
+    return { comp, all, scope, base, editOf, blocked, blockedKind, onlineHere: enabledHere(comp, scope) };
   }
 
   // ===== 表单 → 要存的内容 =====
@@ -381,9 +381,11 @@
     if (form.outputs) body.values_schema = buildValues(comp, form.outputs);
     if (form.code != null) body.code = form.code;
     body.style = buildStyle(comp, form.style, form.loadedStyle);
+    // 组合组件的子组件结构（只有「复制并调整」「从基础组件拼」建的才能改）
+    if (form.compose) body.compose = clone(form.compose);
     return { body, errors };
   }
-  const LABELS = { name: '名称', description: '组件描述', keywords: '关键词', prompt: 'AI 使用说明', params_schema: '参数', echo: '固定值', texts: '按钮文案', values_schema: '回传字段', code: '代码', style: '样式' };
+  const LABELS = { name: '名称', description: '组件描述', keywords: '关键词', prompt: 'AI 使用说明', params_schema: '参数', echo: '固定值', texts: '按钮文案', values_schema: '回传字段', code: '代码', style: '样式', compose: '子组件结构' };
   // 版本记录里的改动说明，如「修改：名称、参数」
   function changeNote(base, body, keys) {
     const labels = [...new Set(keys.map(k => (k === 'echo' && !!base.echo?.on !== !!body.echo?.on ? 'AI 使用方式' : LABELS[k])).filter(Boolean))];
@@ -450,7 +452,7 @@
   }
   const fitSample = (schema, sample) => fitValue({ ...schema, type: 'object' }, sample || {});
   // draft-edit 能存的字段
-  const DRAFT_KEYS = ['name', 'description', 'scenario', 'examples', 'intent', 'anti', 'guide', 'keywords', 'params_schema', 'sample', 'values_schema', 'code', 'tools_allowed', 'style', 'texts', 'prompt', 'echo'];
+  const DRAFT_KEYS = ['name', 'description', 'scenario', 'examples', 'intent', 'anti', 'guide', 'keywords', 'params_schema', 'sample', 'values_schema', 'code', 'tools_allowed', 'style', 'texts', 'prompt', 'echo', 'compose'];
   async function publishDraft(id) {
     await api(`/api/v2/components/${enc(id)}/submit`, { body: { reason: '审核上线' } });
     const rev = ((await api('/api/v2/reviews')).reviews || []).find(r => r.component_id === id && r.status === 'pending');
@@ -501,7 +503,8 @@
         ...body, renderer: meta.renderer, category: meta.category, kind: interactive ? 'interactive' : 'display',
         ...(meta.renderer === 'builtin' ? { builtin_id: meta.builtinId, builtin_action: meta.action || null } : {}),
         actions: interactive ? ['submit'] : [], texts: interactive ? meta.texts || { submit: '提交', skip: '跳过' } : {},
-        collect: interactive ? collect : [], scenario: '', tools_allowed: [...new Set((meta.actionIds || []).filter(Boolean))], group: meta.group || null
+        collect: interactive ? collect : [], scenario: '', tools_allowed: [...new Set((meta.actionIds || []).filter(Boolean))], group: meta.group || null,
+        ...(meta.compose ? { compose: clone(meta.compose) } : {})
       };
       if (!interactive) def.values_schema = { type: 'object', properties: {} };
       const r = await api('/api/v2/components/compose/save', { body: { def, inputs: { shape: meta.shape, tpl: meta.tpl, label: meta.label }, notes: [] } });
@@ -782,13 +785,34 @@
     box.className = 'sia-edit-note';
     box.setAttribute('role', 'status');
     box.textContent = text;
-    if (link) {
+    if (link?.onClick) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn s';
+      b.style.marginLeft = 'auto';
+      b.textContent = link.text;
+      b.onclick = () => link.onClick(b);
+      box.append(b);
+    } else if (link) {
       const a = document.createElement('a');
       a.href = link.href;
       a.textContent = link.text;
       box.append(a);
     }
     grid.before(box);
+  }
+  // 上线中的组件要先下线才能改：一步下线并留在编辑页。下线对所有产品生效，改完后要重新上线
+  function blockedLink(ctx) {
+    if (ctx.blockedKind !== 'online') return { href: detailUrl(ctx.comp.id), text: '查看组件' };
+    return {
+      text: '下线并编辑',
+      onClick: async btn => {
+        if (!window.confirm(`下线「${ctx.comp.name}」？\n下线后所有产品的对话里都不再出这张卡片，改完后要重新上线。`)) return;
+        btn.disabled = true;
+        try { await api(`/api/v2/components/${enc(ctx.comp.id)}/offline`, { body: { offline: true } }); location.reload(); }
+        catch (err) { btn.disabled = false; toast(err.message || '没能下线，请重试', { error: true }); }
+      }
+    };
   }
   function missing() {
     const grid = document.querySelector('.wb-grid');
@@ -857,6 +881,6 @@
     parsePrompt, editorPrompt, intentOf, splitCode, joinCode,
     buildBody, changedKeys, changeNote, LABELS, same, clone,
     createComponent, publishDraft, currentGroup, fitSample, TEMPLATE_OF_TYPE, TEMPLATE_OF_COMPOSITE,
-    header, notice, missing, toast, footer, guardLeave, ready, hide
+    header, notice, blockedLink, missing, toast, footer, guardLeave, ready, hide
   };
 })();
