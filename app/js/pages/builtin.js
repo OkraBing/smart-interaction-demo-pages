@@ -1,5 +1,5 @@
-import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-55';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-55';
+import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-58';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-58';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -11,7 +11,8 @@ const canvasTabs = [
   ['tool_schema', '工具调用 JSON']
 ];
 // 不交给 AI 选用、只作为其他组件的子组件出现的内置组件。catalog.json 不记这一项，在这里维护。
-const subOnlyReasons = {context: '对话里不适用', complex: '交互复杂，只作子组件'};
+// 2026-12-10：布局类（只管排布）、依附类（要挂在别的组件上）、页面导航类也算仅作子组件，模型不能单独调用
+const subOnlyReasons = {context: '对话里不适用', complex: '交互复杂，只作子组件', layout: '只负责排布，自己没有内容', attach: '要依附在其他组件上'};
 const subOnlyComponents = {
   'basic.modal': 'context',
   'basic.drawer': 'context',
@@ -24,6 +25,23 @@ const subOnlyComponents = {
   'basic.anchor': 'context',
   'basic.message': 'context',
   'basic.notification': 'context',
+  'basic.grid': 'layout',
+  'basic.flex': 'layout',
+  'basic.space': 'layout',
+  'basic.masonry': 'layout',
+  'basic.divider': 'layout',
+  'basic.icon': 'attach',
+  'basic.badge': 'attach',
+  'basic.avatar': 'attach',
+  'basic.popover': 'attach',
+  'basic.tooltip': 'attach',
+  'basic.popconfirm': 'attach',
+  'basic.borderbeam': 'attach',
+  'basic.skeleton': 'attach',
+  'basic.spin': 'attach',
+  'basic.breadcrumb': 'context',
+  'basic.menu': 'context',
+  'basic.pagination': 'context',
   'basic.editableprotable': 'complex'
 };
 const groupLabels = {'复合业务组件': '高级组件'};
@@ -2519,7 +2537,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .directory-filter-label { display:block; margin:0 0 3px 2px; color:var(--t3); font-size:var(--fs-12) }
 .builtin-page .directory-kind-filter { display:flex; gap:2px; padding:2px; border-radius:var(--rc); background:var(--soft); border:1px solid var(--line) }
 .builtin-page .directory-kind-filter button span { margin-left:4px; font-weight:400; color:var(--t3) }
-.builtin-page .directory-kind-filter:has(.directory-ai-toggle) { padding:0; border:0; background:none }
+.builtin-page .directory-kind-filter:has(.directory-ai-toggle) { padding:0; border:0; background:none; flex-direction:column; gap:6px }
 .builtin-page .directory-kind-filter .directory-ai-toggle { flex:1; display:flex; align-items:center; gap:8px; height:32px; padding:0 10px; border:1px solid var(--line2); border-radius:var(--rc); background:var(--panel); font-size:var(--fs-13); color:var(--t1); text-align:left }
 .builtin-page .directory-ai-toggle i { width:14px; height:14px; flex:none; border:1.5px solid var(--line3, #98A2B3); border-radius:4px; background:var(--panel) }
 .builtin-page .directory-ai-toggle span { margin-left:auto }
@@ -2928,7 +2946,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-55');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-58');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -2944,6 +2962,8 @@ const fixCatalogText = text => typeof text === 'string'
   ? catalogTextFixes.reduce((value, [from, to]) => value.replaceAll(from, to), text) : text;
 
 function applyThemeOwnership(catalog) {
+  // 2026-12-10 用户定：内置组件库只放基础组件，4 个内置组合组件不在这里展示（组合卡片在组件库里）
+  delete catalog.groups['内置组合组件'];
   for (const component of Object.values(catalog.groups).flat()) {
     for (const field of Object.values(componentProperties(component))) {
       if (field.tier === 'free_style' || field.name === 'customStyle') {
@@ -3019,7 +3039,7 @@ export async function builtin(container, params = []) {
         directoryToggle
       ]),
       el('div.search', {}, [I('search'), input]),
-      el('div.directory-filters', {}, [kindFilterBar, aiFilterBar])
+      el('div.directory-filters', {}, [aiFilterBar])
     ]),
     groupList
   ]);
@@ -3106,12 +3126,15 @@ export async function builtin(container, params = []) {
             onclick: () => { if (kindFilter !== key) { kindFilter = key; after(); } }
           }, [label, el('span', {}, String(size))]);
         }));
-        const on = aiFilter === 'selectable';
-        aiFilterBar.replaceChildren(el('button.directory-ai-toggle' + (on ? '.on' : ''), {
-          type: 'button', 'aria-pressed': String(on),
-          onclick: () => { aiFilter = on ? 'all' : 'selectable'; after(); }
-        }, [el('i', { 'aria-hidden': 'true' }), 'AI 可直接调用',
-          el('span', {}, String(entries.filter(entry => matchesFilters(entry, kindFilter, 'selectable')).length))]));
+        // 两个互斥的选项按钮：只看 AI 可直接调用的，或只看仅作子组件的；都不点就是全部
+        aiFilterBar.replaceChildren(...[['selectable', 'AI 可直接调用'], ['sub', '仅作子组件']].map(([key, label]) => {
+          const on = aiFilter === key;
+          return el('button.directory-ai-toggle' + (on ? '.on' : ''), {
+            type: 'button', 'aria-pressed': String(on),
+            onclick: () => { aiFilter = on ? 'all' : key; after(); }
+          }, [el('i', { 'aria-hidden': 'true' }), label,
+            el('span', {}, String(entries.filter(entry => matchesFilters(entry, kindFilter, key)).length))]);
+        }));
       }
       renderFilters();
 

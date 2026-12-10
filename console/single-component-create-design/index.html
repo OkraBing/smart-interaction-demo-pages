@@ -1114,8 +1114,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-55"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-55"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-58"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-58"></script>
 <script>
 (() => {
   const presets = {
@@ -1423,13 +1423,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       { id: 'progress', label: 'Progress 进度条', preset: 'card' },
       { id: 'alert', label: 'Alert 警告提示', preset: 'card' },
       { id: 'result', label: 'Result 结果页', preset: 'card' },
-      { id: 'badge', label: 'Badge 徽标数', preset: 'card' },
       { id: 'empty', label: 'Empty 空状态', preset: 'card' },
-      { id: 'skeleton', label: 'Skeleton 骨架屏', preset: 'card' },
-      { id: 'icon', label: 'Icon 图标', preset: 'card' },
-      { id: 'divider', label: 'Divider 分割线', preset: 'card' },
-      { id: 'flex', label: 'Flex 弹性布局', preset: 'card' },
-      { id: 'space', label: 'Space 间距', preset: 'card' },
       { id: 'pro-table', label: 'ProTable 高级表格', preset: 'card' },
       { id: 'pro-descriptions', label: 'ProDescriptions 高级描述', preset: 'card' }
     ],
@@ -1443,12 +1437,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       { id: 'input', label: 'Input 信息输入', preset: 'input' },
       { id: 'rate', label: 'Rate 服务评分', preset: 'rate' },
       { id: 'date-picker', label: 'DatePicker 日期选择', preset: 'input' },
-      { id: 'editable-pro-table', label: 'EditableProTable 可编辑表格', preset: 'input' }
     ],
     '确认': [
-      { id: 'button', label: 'Button 操作按钮', preset: 'button' },
-      { id: 'float-button', label: 'FloatButton 悬浮按钮', preset: 'button' },
-      { id: 'modal', label: 'Modal 对话框', preset: 'button' }
+      { id: 'button', label: 'Button 操作按钮', preset: 'button' }
     ]
   };
 
@@ -2082,7 +2073,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const fixed = isFixedMode();
     const issues = [];
     // 空白自定义 + 内容固化时不用参数表，固定值在固化数据 JSON 或代码里
-    if (!(fixed && state.source === 'custom')) issues.push(...fieldIssues());
+    issues.push(...fieldIssues());
     if (!fixed && !state.fields.some(f => { const p = effPerm(f); return p === 'allow' || p === 'restrict'; })) issues.push('没有交给模型填的参数');
     if (state.actMode !== 'display') {
       if (!currentAction()) issues.push('未绑定动作');
@@ -2154,9 +2145,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const fixed = isFixedMode();
     // 固定值不给模型，写进组件定义。空白自定义 + 内容固化时取固化数据 JSON
     const fixedParams = {};
-    if (fixed && state.source === 'custom') {
-      try { Object.assign(fixedParams, JSON.parse($('c-fixed-json')?.value || '{}')); } catch {}
-    } else {
+    {
       state.fields.forEach(f => { const n = f.name.trim(); if (n && effPerm(f) === 'fixed' && String(f.def ?? '').trim()) fixedParams[n] = castVal(f.type, f.def); });
     }
     const runtimeParams = state.fields.filter(f => f.name.trim() && effPerm(f) === 'runtime').map(f => f.name.trim());
@@ -2223,9 +2212,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('on', b.dataset.scope === state.scope));
     const isCustomComp = state.source === 'custom';
     const fixed = isFixedMode();
-    // 内容固化：基于内置时直接在参数表里填固定值；空白自定义时改填固化数据 JSON
-    $('data-dynamic-sec').hidden = fixed && isCustomComp;
-    $('data-custom-fixed-sec').hidden = !(fixed && isCustomComp);
+    // 2026-12-10 用户定：内容固化时参数表一直在，空白自定义也在表里逐个填固定值，不再换成一整段 JSON
+    $('data-dynamic-sec').hidden = false;
+    $('data-custom-fixed-sec').hidden = true;
     $('pill-fill').hidden = fixed;
     $('data-src-tag').textContent = isCustomComp ? '自定义参数 · CMP.params' : '来自内置组件';
     $('data-src-hint').textContent = fixed
@@ -2835,7 +2824,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       keywords: $('f-tags').value,
       prompt: $('f-prompt').value,
       aiFixed: fixed,
-      fields: isCode && fixed ? [] : state.fields.map(f => ({
+      fields: state.fields.map(f => ({
         key: f.name, type: f.type, rk: rkOf(f), perm: f.perm, req: !!f.req,
         vals: f.vals, min: f.min, max: f.max, desc: f.desc,
         defText: fixed || f.perm === 'fixed' ? null : f.def,
@@ -2865,7 +2854,6 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     let sample = {};
     try { sample = JSON.parse($('mock-json').value) || {}; } catch {}
     let fixedParams = null;
-    if (isCode && isFixedMode()) { try { fixedParams = JSON.parse($('c-fixed-json').value || '{}'); } catch { fixedParams = {}; } }
     const btn = $(publish ? 'btn-publish' : 'btn-save-draft');
     const label = btn.textContent;
     creating = true;
@@ -3223,7 +3211,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   else {
     // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
     const before = JSON.stringify(state.fields);
-    fetch('../builtin-components/catalog.json?v=mx8rdqrp-55').then(r => (r.ok ? r.json() : null)).then(c => {
+    fetch('../builtin-components/catalog.json?v=mx8rdqrp-58').then(r => (r.ok ? r.json() : null)).then(c => {
       if (!c) return;
       CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
       if (state.source === 'builtin' && JSON.stringify(state.fields) === before) { resetParamsFromPreset(state.tpl); renderAll(); }
