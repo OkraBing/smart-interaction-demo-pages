@@ -3,11 +3,11 @@
 import {
   api, el, clear, I, seg, menu, toast, dialog, confirm, copyText, failed,
   productBar, guardLeave, replaceRoute, curProductId, state as coreState
-} from "../core.js?v=mx8rdqrp-167";
+} from "../core.js?v=mx8rdqrp-202";
 import {
   renderInstance, applyStyle, normTheme, deriveDark,
   FONT_LIST, SHADOW_STOPS, PAD_STOPS, shadowCss
-} from "../cards.js?v=mx8rdqrp-167";
+} from "../cards.js?v=mx8rdqrp-202";
 
 const STYLE = `
     /* ==========================================================================
@@ -21,7 +21,7 @@ const STYLE = `
       flex-direction: column;
       overflow: hidden;
       padding: var(--s6) var(--page-px) 16px;
-      gap: 14px;
+      gap: 16px;
     }
     .page.tz2-page > * {
       width: 100%;
@@ -294,7 +294,7 @@ const STYLE = `
       min-height: 0;
       display: grid;
       grid-template-columns: minmax(380px, 436px) minmax(0, 1fr);
-      gap: 14px;
+      gap: 16px;
       align-items: stretch;
     }
 

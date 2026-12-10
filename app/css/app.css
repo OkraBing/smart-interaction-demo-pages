@@ -69,7 +69,7 @@ body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
 
 .try-t{align-items:center}
 .try-wrap[data-mode=ix] .cot,.try-wrap[data-mode=ix] .composer .picks{display:none}
-.hero-sub{margin:-8px 0 0;font-size:var(--fs-13);color:var(--t3);text-align:center}
+.hero-sub{margin:-24px 0 16px;font-size:var(--fs-13);color:var(--t3);text-align:center}
 .try-scenes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .try-scene{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font:inherit;text-align:left;cursor:pointer;color:var(--t1)}
 .try-scene:hover{border-color:var(--blue-b)}
@@ -88,3 +88,14 @@ body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
 .try-wrap .hero h1{color:var(--mode-t);transition:color var(--d2,.2s)}
 .try-wrap .composer:focus-within{border-color:var(--mode-b);box-shadow:0 0 0 3px color-mix(in srgb,var(--mode) 14%,transparent)}
 .try-mtag{font-size:var(--fs-12);padding:1px 8px;border-radius:999px;background:var(--mode-w);color:var(--mode-t)}
+
+/* 2026-12-10 Tricky 间距：组件详情抽屉里键值行收紧到 10，块与块之间保持 22 */
+.cd{gap:10px}
+.cd>.cd-row{min-height:28px}
+.cd>.cd-row+:not(.cd-row),.cd>:not(.cd-row)+.cd-row{margin-top:12px}
+
+/* 2026-12-10 Tricky 间距：页头之后的第一块内容统一空 16（有页签的页面除外） */
+.view>.page>.phead+.pp-list,.bl-page>.phead+div{margin-top:16px}
+.pp-urlrow>.btn.s{height:32px;padding:0 12px}
+/* 2026-12-10 Tricky：窄屏时页头说明换行，不把候选 token 截掉 */
+.phead .head-d{white-space:normal;flex-wrap:wrap;row-gap:2px}

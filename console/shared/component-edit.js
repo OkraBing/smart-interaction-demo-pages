@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-167', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-167', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-202', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-202', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -862,7 +862,7 @@
     .tst-menu button small { margin-left:auto; color:var(--t3); font-size:11.5px; }
     .tst-menu button.on { color:var(--blue-a); font-weight:600; }
     .tst-ctl .tst-gen { margin-left:auto; }
-    .tst-chips { display:flex; gap:6px; padding:0 20px 12px; min-height:30px; align-items:center; flex-wrap:nowrap; overflow:hidden; }
+    .tst-chips { display:flex; gap:6px; padding:0 20px 12px; min-height:44px; box-sizing:border-box; align-items:center; flex-wrap:nowrap; overflow:hidden; }
     .tst-chip { flex:0 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border:1px solid var(--line2); background:var(--panel); border-radius:999px; padding:5px 12px; font:inherit; font-size:12.5px; color:var(--t1); cursor:pointer; }
     .tst-chip:hover { border-color:var(--blue-b); }
     .tst-chip.on { border-color:var(--blue); background:var(--blue-w); color:var(--blue-a); }
@@ -958,6 +958,7 @@
         await sleep(650);
         st.queries = genQueries(); gen.disabled = false; gen.textContent = '换一批';
         chips.replaceChildren(...st.queries.map(q => h('button.tst-chip', { type: 'button', title: q, onclick: e => run(q, e.currentTarget) }, q)));
+        chips.querySelector('.tst-chip')?.focus({ preventScroll: true }); // 焦点落到第一条问题，不留在模型下拉框上
       };
       async function run(q, chipEl) {
         const my = ++st.seq;
@@ -973,7 +974,7 @@
         const line = `好的，${(getName() || '这个组件').trim()}可以帮你处理，看下面：`;
         for (let i = 1; i <= line.length; i++) { if (my !== st.seq) return; txt.textContent = line.slice(0, i); await sleep(24); }
         let node = null;
-        try { node = await (renderCard || defaultCard)(); } catch {}
+        try { node = await (renderCard || defaultCard)(q); } catch {}
         if (my !== st.seq) return;
         a.append(h('div.tst-card', {}, node || h('div.tst-tip', {}, '这个组件暂时画不出预览')));
         chat.scrollTop = chat.scrollHeight;

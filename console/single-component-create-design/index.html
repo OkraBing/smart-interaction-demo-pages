@@ -139,6 +139,22 @@
     /* 2026-12-10：步骤只留名称，副标题删掉，六步一行放得下 */
     .step-meta small { display: none; }
     .stepper { padding: 12px 20px; }
+    /* 2026-12-10 Tricky 间距：步骤条、内容、底栏左右同为 20；左右两张卡的顶栏同高 57 */
+    .config-scroll { padding: 20px 20px 24px !important; }
+    .config-foot { padding: 12px 20px !important; }
+    .stage-top { min-height: 57px; box-sizing: border-box; }
+    .field > .help:empty { display: none; }
+    /* 2026-12-10 Tricky：样式步骤的取值方式和参数字段同一顺序、同一配色 */
+    .ai-mode-seg [data-am="free"] { order: 1; } .ai-mode-seg [data-am="range"] { order: 2; } .ai-mode-seg [data-am="fixed"] { order: 3; }
+    .ai-mode-seg [data-am="free"].on { background: #EEF2FD !important; color: #2E4CB0 !important; }
+    .ai-mode-seg [data-am="range"].on { background: #F3EFFD !important; color: #6A4BC4 !important; }
+    .ai-mode-seg [data-am="fixed"].on { background: #fff !important; color: #475164 !important; }
+    @media (max-width: 1279px) {
+      .stepper .step-node:not(.active) .step-meta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .pv-toolbar .pv-lbl { display: none; }
+    }
+    .f-grid2 { row-gap: 20px !important; }
+    .f-grid2 > .field { margin-bottom: 0 !important; }
     .step-line { flex: 1 1 20px; height: 1.5px; background: var(--line); margin: 0 8px; min-width: 14px; }
     .step-line.done { background: var(--blue-b, #cdd8f6); }
 
@@ -1261,8 +1277,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-167"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-167"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-202"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-202"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -2422,7 +2438,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
   // 预览里的组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard），参数取参数表里的固定内容和默认值
   let pvBt = null, pvBtH = 40, pvSeq = 0;
-  const pvParams = () => {
+  // 2026-12-10 Tricky：按钮文案跟着用户的问法走（预览用第一条「用户可能这样问」，测试用所点的问题）
+  const PV_LABELS = [[/退款/, '确认退款'], [/取消/, '确认取消'], [/删除/, '确认删除'], [/提交/, '确认提交'], [/登记|填写/, '去登记'], [/预约/, '确认预约'], [/支付|付款/, '去支付']];
+  const pvParams = (q) => {
     const out = {};
     for (const f of state.fields || []) {
       const d = String(f.def ?? '').trim(); if (!f.name || !d) continue;
@@ -2432,12 +2450,14 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       if (f.type === 'object' && typeof v !== 'object') continue;
       out[f.name] = v;
     }
+    const ask = q ?? (window.SiaEdit?.parsePrompt?.($('f-prompt').value).examples || [])[0];
+    if (ask && state.source === 'builtin' && typeof out.label === 'string') { const hit = PV_LABELS.find(([re]) => re.test(ask)); if (hit) out.label = hit[1]; }
     return out;
   };
   async function pvRenderBuiltin(slot, entry) {
     if (!slot) return;
     const my = ++pvSeq;
-    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-167').catch(() => null);
+    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-202').catch(() => null);
     const mod = await pvBt;
     if (my !== pvSeq || !slot.isConnected || !mod?.renderBuiltinCard) return;
     let node = null;
@@ -3856,12 +3876,13 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     getName: () => $('f-name').value.trim(),
     getParams: () => { try { return JSON.parse($('mock-json').value) || {}; } catch { return {}; } },
     // 测试弹窗里的卡片：基于内置组件时重新画一份能操作的；其余复制预览里的
-    renderCard: async () => {
+    renderCard: async (q) => {
       const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
       if (!entry) { const src = $('pv-canvas').querySelector('.demo-surface, .chat-bot > :last-child'); return src ? src.cloneNode(true) : null; }
-      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-167').catch(() => null);
+      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-202').catch(() => null);
       const mod = await pvBt; if (!mod?.renderBuiltinCard) return null;
-      const node = await mod.renderBuiltinCard(entry.metadata.component_id, pvParams(), () => {});
+      const p = pvParams(q);
+      const node = await mod.renderBuiltinCard(entry.metadata.component_id, p, () => {});
       const wrap = document.createElement('div'); wrap.className = 'builtin-page pv-btwrap demo-surface'; if (node) wrap.append(node);
       return wrap;
     }
@@ -3870,7 +3891,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   else {
     // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
     const before = JSON.stringify(state.fields);
-    fetch('../builtin-components/catalog.json?v=mx8rdqrp-167').then(r => (r.ok ? r.json() : null)).then(c => {
+    fetch('../builtin-components/catalog.json?v=mx8rdqrp-202').then(r => (r.ok ? r.json() : null)).then(c => {
       if (!c) return;
       CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
       builtinByType = builtinListFromCatalog(c);
@@ -3890,6 +3911,6 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 })();
 </script>
-<script src="../shared/nav.js?v=mx8rdqrp-167"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-202"></script>
 </body>
 </html>
