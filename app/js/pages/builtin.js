@@ -1,5 +1,5 @@
-import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-52';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-52';
+import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-53';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-53';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -2928,7 +2928,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-52');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-53');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -2937,7 +2937,7 @@ const catalogTextFixes = [
   ['内部原子组件', '内部基础组件'],
   [
     '点击右上角「派生预设」绑定业务接口（如只让 AI 传 orderId）或「复制调结构」增删插槽子组件',
-    '点击右上角「基于此新建」，再绑定业务接口（如只让 AI 传 orderId）或增删插槽子组件'
+    '点击右上角「基于当前组件新建组件」，再绑定业务接口（如只让 AI 传 orderId）或增删插槽子组件'
   ]
 ];
 const fixCatalogText = text => typeof text === 'string'
@@ -3269,7 +3269,7 @@ export async function builtin(container, params = []) {
               el('span.tag.blue', {}, '内置 · ' + (composite ? '组合组件' : '基础组件') + ' · 只读'),
               metadata.status && metadata.status !== '已发布' ? el('span.tag', {}, metadata.status) : null
             ]),
-            createHref ? el('div.detail-actions', {}, el('a.btn.s.p', {href: createHref}, '基于此新建')) : null
+            createHref ? el('div.detail-actions', {}, el('a.btn.s.p', {href: createHref}, '基于当前组件新建组件')) : null
           ]),
           el('p.detail-description', {}, [el('span.id', {}, identity)]),
           el('p.detail-description.detail-purpose', {}, metadata.description),

@@ -1114,8 +1114,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-52"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-52"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-53"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-53"></script>
 <script>
 (() => {
   const presets = {
@@ -3223,7 +3223,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   else {
     // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
     const before = JSON.stringify(state.fields);
-    fetch('../builtin-components/catalog.json?v=mx8rdqrp-52').then(r => (r.ok ? r.json() : null)).then(c => {
+    fetch('../builtin-components/catalog.json?v=mx8rdqrp-53').then(r => (r.ok ? r.json() : null)).then(c => {
       if (!c) return;
       CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
       if (state.source === 'builtin' && JSON.stringify(state.fields) === before) { resetParamsFromPreset(state.tpl); renderAll(); }

@@ -188,7 +188,7 @@
 </div>
 
 <script type="module">
-import {el, I, copyText, toast, tabs, seg} from '../../app/js/core.js?v=mx8rdqrp-52';
+import {el, I, copyText, toast, tabs, seg} from '../../app/js/core.js?v=mx8rdqrp-53';
 import {demoConfiguration} from '../builtin-components/configuration.mjs';
 import {applyFreeStyles, renderDemo} from '../builtin-components/component-demo.mjs';
 import {buttonIsDisabled, renderButtonAppearance, validButtonHref} from '../builtin-components/button.mjs';
@@ -379,7 +379,7 @@ async function start() {
         ]),
         el('div.bd-acts', {}, [
           el('a.btn', {href: '../#/try'}, [I('play'), '在对话中试用']),
-          el('a.btn.p', {href: '../new-component-design/?base=' + m.name}, [I('plus'), '基于此新建'])
+          el('a.btn.p', {href: '../new-component-design/?base=' + m.name}, [I('plus'), '基于当前组件新建组件'])
         ])
       ]),
       (() => {
@@ -542,7 +542,7 @@ async function start() {
           el('div', {}, [el('p', {}, e.trigger || '用户完成对应交互时触发。'), el('pre', {}, JSON.stringify(e.payload_schema, null, 2))])
         ])))
           : el('div.atomic', {}, [el('b', {}, '无独立业务事件'), inline(es.description || '子组件的事件沿原路径冒泡，由父容器或业务组件处理。')]),
-        el('p.bd-lead', {style: 'margin:14px 0 0'}, '事件绑定到哪个业务动作（回写对话、调用接口、打开抽屉、跳转）在「基于此新建」的业务组件里配置，内置组件只定义载荷结构。')
+        el('p.bd-lead', {style: 'margin:14px 0 0'}, '事件绑定到哪个业务动作（回写对话、调用接口、打开抽屉、跳转）在「基于当前组件新建组件」的业务组件里配置，内置组件只定义载荷结构。')
       ]),
       el('section.card.bd-card', {}, [
         el('div.bd-ch', {}, [el('h2', {}, ['组合与插槽']), el('span.tag', {}, cs.mode === 'slots' ? '具名插槽' : cs.mode === 'free' ? '自由容器' : '原子组件')]),

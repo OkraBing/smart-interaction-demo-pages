@@ -1,8 +1,8 @@
 // 对话：新建对话（落地页）、对话页、对话历史。所有内容来自后端，思考过程来自真实调用记录（trace）。
-import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-52';
-import { renderInstance } from '../cards.js?v=mx8rdqrp-52';
+import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-53';
+import { renderInstance } from '../cards.js?v=mx8rdqrp-53';
 import { utter } from '../utter.js?v=mx8rdqrp-6';
-import { markdown, plainText } from '../md.js?v=mx8rdqrp-52';
+import { markdown, plainText } from '../md.js?v=mx8rdqrp-53';
 import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-6';
 
 const TASK = { coding: '代码', creative: '写作', judgment: '学术写作', chat: '对话聊天', knowledge: '知识问答', data: '数据分析', planning: '多步规划' };
@@ -930,7 +930,7 @@ export async function conversation(view, [id]) {
       if (d.card) { liveMsg.blocks ||= liveMsg.text ? [{ type: 'text', text: liveMsg.text }] : []; liveMsg.blocks.push({ type: 'card', instance: d.card }); }
     }
     if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (liveMsg && !liveNode?.isConnected) liveNode = [...msgs.children].find(x => x.dataset.mid === liveMsg.id || (liveMsg.real_id && x.dataset.mid === liveMsg.real_id)) || null; /* 2026-12-08：侧栏刷新重画过消息列表时，找回生成中的那条，不漏掉中间的阶段 */ if (!liveMsg || !liveNode?.isConnected) return; const ks = openKeys(liveNode), n = tagMsg(renderMsg(liveMsg, true), liveMsg); reopen(n, ks);
-      liveNode = morph(liveNode, n, x => { if (x.nodeType === 1) enter(x, { y: x.classList.contains('inst') ? 4 : 0, ms: 180 }); }); /* R-8.5：卡片出现时淡入 + 上移 4px */ liveNode.querySelectorAll('.think-body').forEach(b => b.measure?.()); if (stick) toEnd(); syncBtn(); });
+      liveNode = morph(liveNode, n, x => { if (x.nodeType === 1) enter(x, x.classList.contains('inst') ? { y: 10, ms: 420 } : { y: 0, ms: 180 }); }); /* R-8.5：卡片出现时淡入 + 上移 4px */ liveNode.querySelectorAll('.think-body').forEach(b => b.measure?.()); if (stick) toEnd(); syncBtn(); });
   };
   const streamed = (path, body) => signal => stream(path, body, onEvent, signal);
   // v2.5 U-A509 / U-A506：消息区里的操作（卡片提交、跳过、重新生成、停止）重画后被点的控件已经不在了，焦点回到输入框
@@ -967,7 +967,7 @@ export async function conversation(view, [id]) {
       const done = liveMsg?.real_id, shown = !!liveMsg?.blocks?.some(b => b.type === 'card'); cotOpen.delete('tmp-a'); ctrl = null; justDone = done && liveNode ? { id: done, node: liveNode } : null; liveMsg = null; liveNode = null;
       if (!gone) { drawTop(); drawPolicy(); drawMsgs(); justDone = null; keepFocusHere(); watch();
         // 回答写完后卡片和操作条依次浮现
-        const n = done && [...msgs.children].find(x => x.dataset.mid === done); if (n) [...n.querySelectorAll(shown ? ':scope>.body>:is(.macts,.srcs,.trunc)' : ':scope>.body>:is(.inst,.macts,.srcs,.trunc)')].forEach((x, i) => enter(x, { delay: i * 70 })); }
+        const n = done && [...msgs.children].find(x => x.dataset.mid === done); if (n) [...n.querySelectorAll(shown ? ':scope>.body>:is(.macts,.srcs,.trunc)' : ':scope>.body>:is(.inst,.macts,.srcs,.trunc)')].forEach((x, i) => enter(x, x.classList.contains('inst') ? { y: 10, ms: 420, delay: i * 140 } : { delay: 120 + i * 90 })); }
       changed({ id }); } // 切走了也刷新侧栏（P1-59）
   }
   async function send(text, o = {}) {

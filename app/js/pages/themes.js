@@ -3,11 +3,11 @@
 import {
   api, el, clear, I, seg, menu, toast, dialog, confirm, copyText, failed,
   productBar, guardLeave, replaceRoute, curProductId, state as coreState
-} from "../core.js?v=mx8rdqrp-52";
+} from "../core.js?v=mx8rdqrp-53";
 import {
   renderInstance, applyStyle, normTheme, deriveDark,
   FONT_LIST, SHADOW_STOPS, PAD_STOPS, shadowCss
-} from "../cards.js?v=mx8rdqrp-52";
+} from "../cards.js?v=mx8rdqrp-53";
 
 const STYLE = `
     /* ==========================================================================
@@ -1087,7 +1087,7 @@ const MARKUP = `
                 <div id="theme-picker-mount"></div>
                 <button type="button" class="tz-more-btn" id="btn-theme-more" aria-label="当前主题更多操作" title="重命名、复制、导出或删除"></button>
               </div>
-              <p class="head-d">组件的颜色、形状和字体，产品选用后生效。</p>
+              <p class="head-d">管理卡片的颜色、形状和字体，绑定到产品后生效。</p>
             </div>
             <div class="acts tz2-head-acts">
               <button type="button" class="btn p" id="btn-new-theme"></button>

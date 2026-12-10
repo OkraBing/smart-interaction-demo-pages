@@ -1,9 +1,9 @@
 // 智能对话（2026-12-04 用户定）：把用户端的对话助手放进配置端，开发可以像 playground 一样边配边试。
 // 三栏：配置端导航｜对话历史｜对话流（复用用户端的对话页）；对话流标题栏右上角列出这段对话里的文件（上传的、生成的）。
-import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-52';
-import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-52';
+import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-53';
+import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-53';
 import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-6';
-import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-52';
+import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-53';
 
 let q = '', convs = [];
 
@@ -90,7 +90,7 @@ function openFiles(anchor, d) {
 export async function trial(view, params) {
   const id = params[0] || null;
   const main = el('div.pg-main');
-  const bar = el('div.try-bar', {}, [el('div.try-t', {}, [el('b', {}, '对话体验'), el('span', {}, '体验模式，对话记录不会保存')]), el('button.btn.s', { type: 'button', onclick: () => (location.hash === '#/try' ? reset() : go('try')) }, [I('plus'), '新建对话'])]);
+  const bar = el('div.try-bar', {}, [el('div.try-t', {}, [el('b', {}, '对话体验'), el('span', {}, '试用当前产品的回答和卡片，对话不保存')]), el('button.btn.s', { type: 'button', onclick: () => (location.hash === '#/try' ? reset() : go('try')) }, [I('plus'), '新建对话'])]);
   clear(view, el('div.pg.pg-one', {}, [el('div.try-wrap', {}, [bar, main])]));
   Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: () => go('try'), topActs: null,
     cardExtra: (inst, node) => { if (!inst.component_id) return; node.classList.add('try-card'); node.append(el('button.try-info', { type: 'button', 'aria-label': `查看「${inst.component_name}」的组件详情`, onclick: e => { e.stopPropagation(); compDrawer(inst.component_id, inst); } }, [I('info'), '组件详情'])); } }); // v2.16 L-1633：把这张卡片实例传进去，组件样式按实例上的样式快照

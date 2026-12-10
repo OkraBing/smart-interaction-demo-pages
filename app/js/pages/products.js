@@ -1,4 +1,4 @@
-import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-52";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-52";const Le=`
+import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-53";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-53";const Le=`
 .shell:has(>.view>.agent-detail){min-width:0}
 .agent-detail{container-type:inline-size}
 .agent-detail-crumb{margin-bottom:var(--s3)}
@@ -853,7 +853,7 @@ const l = e("div.pp-list");
 const pageSize = 10;
 let pageIndex = 0;
 let s = null;
-w(r,X("Agent \u7BA1\u7406","在「组件接入」查看接入代码和同步状态，在「路由接入」管理 API Key，在「动作」登记组件能触发的动作。",[e("button.btn.p",{onclick:()=>p(null)},[$("plus"),"\u65B0\u589E Agent"])]),Ie("products"),l),sessionStorage.getItem("products-open-new")&&(sessionStorage.removeItem("products-open-new"),setTimeout(()=>p(null)));
+w(r,X("Agent \u7BA1\u7406","管理接入的产品：接入代码、API Key 和组件能触发的动作。",[e("button.btn.p",{onclick:()=>p(null)},[$("plus"),"\u65B0\u589E Agent"])]),Ie("products"),l),sessionStorage.getItem("products-open-new")&&(sessionStorage.removeItem("products-open-new"),setTimeout(()=>p(null)));
 const d = async createdId => {
   if (!s) w(l, Ke(6, 4));
   try {
