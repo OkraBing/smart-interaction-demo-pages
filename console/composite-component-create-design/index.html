@@ -146,6 +146,23 @@
     .config-foot { padding: 12px 20px !important; }
     .stage-top { min-height: 57px; box-sizing: border-box; }
     .field > .help:empty { display: none; }
+    #cx-ret-box { display: none !important; }
+    .cb-tools .cb-tool-txt { width: auto !important; padding: 0 8px !important; font-size: 12px; }
+    .cb-edit { position: absolute; left: 8px; right: 8px; top: calc(100% + 6px); z-index: 8; display: flex; gap: 6px; padding: 8px; background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.14); }
+    .cb-edit .in { flex: 1; min-width: 0; height: 30px; }
+    .cb-ghost.cb-ghost-row { min-height: 36px; border-style: dashed; }
+    /* 2026-12-10 用户定：画布标题和说明一行展示，空间不够时说明省略 */
+    .cb-h { flex-wrap: nowrap !important; min-width: 0; }
+    .cb-h > span:first-child { white-space: nowrap; flex: none; }
+    .cb-h > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+    .cb-h > .seg, .cb-h > button { flex: none; white-space: nowrap; }
+    /* 2026-12-10 用户定：左右两张卡片高度不超过一屏，底部按钮始终可见，内容在卡片里滚动 */
+    .wb-grid { align-items: start !important; }
+    .wb-config, .wb-stage { height: calc(100dvh - var(--wb-top, 126px) - var(--wb-pb, 28px)) !important; min-height: 480px; position: sticky !important; top: 16px !important; }
+    .wb-config > .config-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    .wb-config > .config-foot { flex: none; position: static !important; }
+    /* 2026-12-10 用户定：基本信息里不再选「结构」 */
+    #field-derive { display: none !important; }
     /* 2026-12-10 Tricky：样式步骤的取值方式和参数字段同一顺序、同一配色 */
     .ai-mode-seg [data-am="free"] { order: 1; } .ai-mode-seg [data-am="range"] { order: 2; } .ai-mode-seg [data-am="fixed"] { order: 3; }
     .ai-mode-seg [data-am="free"].on { background: #EEF2FD !important; color: #2E4CB0 !important; }
@@ -1242,9 +1259,9 @@
           <div class="stage-body" id="stage-preview">
             <div class="pv-toolbar">
               <div class="seg" role="group" aria-label="组件状态">
-                <button type="button" class="on" data-state="default">默认</button>
-                
-                <button type="button" data-state="readonly">只读</button>
+                <button type="button" class="on" data-state="default">待点击</button>
+                <button type="button" data-state="selected">点击后</button>
+                <button type="button" data-state="failed">失败</button>
                 
               </div>
               <div class="seg" role="group" aria-label="明暗模式">
@@ -1307,8 +1324,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-202"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-202"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-220"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-220"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -2619,6 +2636,17 @@
   const inputChildren = () => state.children.filter(c => atomicCatalog[c.comp]?.input);
 
   function renderReturnsTable() {
+    // 2026-12-10 用户定：不再手动配回传字段。用户在卡片里填的、选的都会回传：每个可输入的子组件自动生成一个回传字段
+    if (state.cxRet !== false) {
+      const has = new Set(state.returns.map(r => r.childUid));
+      for (const child of inputChildren()) {
+        if (has.has(child.uid)) continue;
+        const info = atomicCatalog[child.comp] || {}, taken = state.returns.map(r => r.name);
+        let name = info.returnName || (child.comp ? child.comp.charAt(0).toLowerCase() + child.comp.slice(1) : 'value'), i = 2; const b0 = name;
+        while (taken.includes(name)) name = b0 + i++;
+        state.returns.push({ name, type: info.returnType || 'string', req: false, childUid: child.uid });
+      }
+    }
     const tbody = $('tbl-returns').querySelector('tbody');
     const pool = inputChildren();
     $('btn-add-return').disabled = pool.length === 0;
@@ -3431,7 +3459,7 @@
   async function cbLoadLib() {
     if (cbLibLoaded) return; cbLibLoaded = true;
     try {
-      const cat = await fetch('../builtin-components/catalog.json?v=mx8rdqrp-202').then(r => r.json());
+      const cat = await window.__siaCatalog();
       // 和内置组件库一样：按目录分组和顺序列出，隐藏的分组也一样；只作子组件的照样能放进组合卡片
       CB_PALETTE = [];
       for (const [g, list] of Object.entries(cat.groups || {})) {
@@ -3491,8 +3519,42 @@
     state.returns = state.returns.filter(r => r.childUid !== uid);
     if (cb.sel === uid) cb.sel = null;
   }
+  // 2026-12-10 用户定：画布上直接改组件文案，改完同步到「参数字段」（这个字段记为固定内容）
+  const CB_TEXT_KEYS = ['text', 'label', 'title', 'message', 'description', 'content', 'placeholder'];
+  function cbTextProp(c) {
+    if (cbUseBt(c)) { const ps = childProps(c.comp); for (const k of CB_TEXT_KEYS) { const p = ps.find(x => x.name === k && /string/.test(x.type || 'string')); if (p) return { prop: p.name, bt: true }; } return null; }
+    const dp = atomicCatalog[c.comp]?.defaultProp; return dp && CB_TEXT_KEYS.includes(dp) ? { prop: dp, bt: false } : null;
+  }
+  function cbTextValue(c, t) {
+    const b = state.bindings.find(x => x.childUid === c.uid && x.prop === t.prop);
+    if (c.propCfg?.[t.prop]?.def) return c.propCfg[t.prop].def;
+    if (b) return b.source === 'fixed' ? b.expr : (paramValue(b.expr) ?? '');
+    const d = childProps(c.comp).find(p => p.name === t.prop)?.def; return d == null ? '' : String(d);
+  }
+  function cbEditText(node, c) {
+    const t = cbTextProp(c); if (!t) return;
+    node.querySelector('.cb-edit')?.remove();
+    const box = document.createElement('div'); box.className = 'cb-edit';
+    box.innerHTML = `<input class="in" maxlength="60" aria-label="${esc(c.alias)}的文案"><button type="button" class="btn s p">好</button>`;
+    const inp = box.querySelector('input'); inp.value = cbTextValue(c, t);
+    const done = save => {
+      if (save) {
+        const v = inp.value.trim();
+        const cfg = (c.propCfg ||= {});
+        if (v) cfg[t.prop] = { ...(cfg[t.prop] || {}), perm: 'fixed', def: v }; else delete cfg[t.prop];
+        const bi = state.bindings.findIndex(x => x.childUid === c.uid && x.prop === t.prop);
+        if (v) { const nb = { childUid: c.uid, prop: t.prop, source: 'fixed', expr: v }; bi >= 0 ? (state.bindings[bi] = nb) : state.bindings.push(nb); }
+        else if (bi >= 0) state.bindings.splice(bi, 1);
+      }
+      refreshAfterStructureChange();
+    };
+    box.onclick = e => e.stopPropagation();
+    inp.onkeydown = e => { if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); };
+    box.querySelector('button').onclick = () => done(true);
+    node.append(box); inp.focus(); inp.select();
+  }
   // 放到第 index 个位置（按画布顺序；拖动已有组件时不算它自己）
-  function cbDropAt(index) {
+  function cbDropAt(index, newRow = false) {
     const d = cb.drag; cb.drag = null;
     if (!d || isLocked()) return;
     let child;
@@ -3503,7 +3565,11 @@
       if (cbFull()) { window.SiaEdit?.toast?.(`最多放 ${MAX_CHILDREN} 个子组件`, { error: true }); return; }
       child = cbNewChild(d.comp);
     }
-    state.children.splice(Math.max(0, Math.min(index ?? state.children.length, state.children.length)), 0, child);
+    const pos = Math.max(0, Math.min(index ?? state.children.length, state.children.length));
+    state.children.splice(pos, 0, child);
+    // 新起一行：这个组件从行首开始，原来在这个位置的组件也换到下一行
+    child.br = !!newRow;
+    if (newRow && state.children[pos + 1]) state.children[pos + 1].br = true;
     cb.sel = child.uid;
     refreshAfterStructureChange();
   }
@@ -3512,16 +3578,24 @@
     const cv = $('cv-ghost-host') || $('cb-canvas'); if (!cv || !cb.drag) return;
     const items = [...cv.querySelectorAll(':scope > .cb-item:not(.dragging)')];
     let idx = items.length;
-    for (let k = 0; k < items.length; k++) { const r = items[k].getBoundingClientRect(); if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) { idx = k; break; } }
-    if (cb.ghostIdx === idx && cv.querySelector('.cb-ghost')) return;
-    cb.ghostIdx = idx;
+    // 2026-12-10 用户定：拖到两行之间（或第一行上方、最后一行下方）就新起一行
+    const rows = [];
+    items.forEach((it, k) => { const r = it.getBoundingClientRect(), last = rows.at(-1); if (!last || r.top > last.top + 4) rows.push({ top: r.top, bottom: r.bottom, first: k }); else last.bottom = Math.max(last.bottom, r.bottom); });
+    let nr = null;
+    for (let j = 0; j < rows.length; j++) { const R = rows[j], above = j ? rows[j - 1].bottom : R.top - 28; if (e.clientY >= above - 2 && e.clientY < R.top + 8) { nr = R.first; break; } }
+    if (nr === null && rows.length && e.clientY > rows.at(-1).bottom - 8) nr = items.length;
+    if (nr !== null) idx = nr;
+    else for (let k = 0; k < items.length; k++) { const r = items[k].getBoundingClientRect(); if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) { idx = k; break; } }
+    const newRow = nr !== null && items.length > 0;
+    if (cb.ghostIdx === idx && cb.ghostNewRow === newRow && cv.querySelector('.cb-ghost')) return;
+    cb.ghostIdx = idx; cb.ghostNewRow = newRow;
     cv.querySelector('.cb-ghost')?.remove();
     const comp = cb.drag.type === 'new' ? cb.drag.comp : state.children.find(c => c.uid === cb.drag.uid)?.comp;
     const sp = cv.classList.contains('m') ? cbSpanM(comp) : cbSpan(comp);
-    const g = document.createElement('div'); g.className = 'cb-ghost'; g.style.gridColumn = `span ${sp}`; g.textContent = `放在这里 · ${cbCn(comp)} · ${cbSpanTxt(sp)}`;
+    const g = document.createElement('div'); g.className = 'cb-ghost' + (newRow ? ' cb-ghost-row' : ''); g.style.gridColumn = newRow ? `1 / span ${sp}` : `span ${sp}`; g.textContent = newRow ? `新起一行 · ${cbCn(comp)} · ${cbSpanTxt(sp)}` : `放在这里 · ${cbCn(comp)} · ${cbSpanTxt(sp)}`;
     items[idx] ? items[idx].before(g) : cv.append(g);
   }
-  const cbClearMarks = () => { $('cb')?.querySelector('.cb-ghost')?.remove(); cb.ghostIdx = null; $('cb-canvas')?.classList.remove('dragging'); $('cb')?.querySelectorAll('.cb-slot.over').forEach(n => n.classList.remove('over')); $('cb')?.querySelectorAll('[data-drop]').forEach(n => n.removeAttribute('data-drop')); $('cb-canvas')?.classList.remove('cb-end'); };
+  const cbClearMarks = () => { cb.ghostNewRow = false; $('cb')?.querySelector('.cb-ghost')?.remove(); cb.ghostIdx = null; $('cb-canvas')?.classList.remove('dragging'); $('cb')?.querySelectorAll('.cb-slot.over').forEach(n => n.classList.remove('over')); $('cb')?.querySelectorAll('[data-drop]').forEach(n => n.removeAttribute('data-drop')); $('cb-canvas')?.classList.remove('cb-end'); };
   function cbDrawLib() {
     const kw = cb.q.toLowerCase(), locked = isLocked();
     // 2026-12-10 用户定：和内置组件库侧栏一样按分组折叠（分组名 + 个数），默认展开第一组，搜索时全部展开
@@ -3552,6 +3626,7 @@
       const slotAfter = {}; let acc = 0;
       state.children.forEach((c, i) => {
         const sp = cbSpan(c);
+        if (c.br && i > 0 && acc > 0) { slotAfter[state.children[i - 1].uid] = 12 - acc; acc = 0; }
         if (acc + sp > 12) { if (acc < 12 && i > 0) slotAfter[state.children[i - 1].uid] = 12 - acc; acc = 0; }
         acc += sp; if (acc === 12) acc = 0;
       });
@@ -3560,13 +3635,11 @@
       cv.innerHTML = state.children.map((c, i) => {
         let html = ''; try { html = renderChildInstances(c, '') || ''; } catch {}
         const sel = c.uid === cb.sel;
-        return `<div class="cb-item ${sel ? 'sel' : ''} ${c.enabled ? '' : 'off'}" data-uid="${c.uid}" draggable="${!locked}" style="grid-column: span ${cbSpan(c)}; --sm: ${cbSpanM(c)}" tabindex="0" role="button" aria-label="${esc(c.alias)}，占 ${cbSpanLabel(c)} 宽">
+        return `<div class="cb-item ${sel ? 'sel' : ''} ${c.enabled ? '' : 'off'}" data-uid="${c.uid}" draggable="${!locked}" style="grid-column: ${c.br && i ? '1 / ' : ''}span ${cbSpan(c)}; --sm: ${cbSpanM(c)}" tabindex="0" role="button" aria-label="${esc(c.alias)}，占 ${cbSpanLabel(c)} 宽">
           <span class="cb-tag">${esc(c.alias)}</span>
           ${sel && !locked ? `<span class="cb-tools">
-            <button type="button" data-act="prev" title="前移" ${i === 0 ? 'disabled' : ''}>←</button>
-            <button type="button" data-act="next" title="后移" ${i === state.children.length - 1 ? 'disabled' : ''}>→</button>
-            <button type="button" data-act="copy" title="复制" ${cbFull() ? 'disabled' : ''}>⧉</button>
-            <button type="button" data-act="del" title="删除">✕</button></span>` : ''}
+            ${cbTextProp(c) ? '<button type="button" data-act="edit" class="cb-tool-txt" title="编辑文案">编辑</button>' : ''}
+            <button type="button" data-act="del" class="cb-tool-txt" title="删除">删除</button></span>` : ''}
           <div class="cb-body">${html || `<div class="cb-ph">${esc(cbCn(c.comp))} · 到「参数字段」里填内容</div>`}</div>
         </div>` + (slotAfter[c.uid] && !locked ? `<div class="cb-slot" data-slot-after="${c.uid}" data-slot-span="${slotAfter[c.uid]}" style="grid-column: span ${slotAfter[c.uid]}">拖到这里 · ${SPAN_TXT[slotAfter[c.uid]] || slotAfter[c.uid] + '/12'}</div>` : '');
       }).join('');
@@ -3581,6 +3654,7 @@
       const uid = n.dataset.uid;
       n.onclick = e => {
         const act = e.target.closest('[data-act]')?.dataset.act, i = state.children.findIndex(c => c.uid === uid);
+        if (act === 'edit') { cbEditText(n, state.children[i]); return; }
         if (act === 'del') cbRemove(uid);
         else if (act === 'prev' && i > 0) [state.children[i - 1], state.children[i]] = [state.children[i], state.children[i - 1]];
         else if (act === 'next' && i < state.children.length - 1) [state.children[i + 1], state.children[i]] = [state.children[i], state.children[i + 1]];
@@ -3664,8 +3738,12 @@
         const base = childProps(child.comp).find(p => p.name === el.dataset.cpn);
         const cfg = (child.propCfg ||= {}), cur = (cfg[el.dataset.cpn] ||= {});
         cur[el.dataset.cpk] = el.value;
-        if ((cur.perm || base?.base) === base?.base && !String(cur.def ?? '').trim()) delete cfg[el.dataset.cpn];
+        if ((cur.perm || base?.dflt) === base?.dflt && !String(cur.def ?? '').trim()) delete cfg[el.dataset.cpn];
+        // 2026-12-10 用户反馈：切换取值方式后位置会跳。重画前记下滚动位置和焦点，重画后还原
+        const sc = el.closest('.config-scroll'), top = sc?.scrollTop, key = [el.dataset.cpp, el.dataset.cpn, el.dataset.cpk];
         cbDrawFields();
+        if (sc) sc.scrollTop = top;
+        box.querySelector(`[data-cpp="${key[0]}"][data-cpn="${key[1]}"][data-cpk="${key[2]}"]`)?.focus({ preventScroll: true });
         renderPreview(); // 2026-12-10 审查：填了固定内容，右侧预览马上跟着变
       };
     });
@@ -3689,14 +3767,14 @@
       const stage = $('cb-stage');
       stage.ondragover = e => { if (!cb.drag) return; e.preventDefault(); $('cb-canvas').classList.add('dragging'); cbGhostAt(e); };
       stage.ondragleave = e => { if (!stage.contains(e.relatedTarget)) cbClearMarks(); };
-      stage.ondrop = e => { e.preventDefault(); const at = cb.ghostIdx; cbClearMarks(); cbDropAt(at ?? state.children.length); };
+      stage.ondrop = e => { e.preventDefault(); const at = cb.ghostIdx, nr = !!cb.ghostNewRow; cbClearMarks(); cbDropAt(at ?? state.children.length, nr); };
       stage.onclick = e => { if (!e.target.closest('.cb-item') && cb.sel) { cb.sel = null; cbDrawCanvas(); cbDrawInsp(); } };
     }
     cbDrawLib(); cbDrawCanvas(); cbDrawInsp(); cbDrawFields();
   }
   // 拖进来的组件直接画成真实组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard）
   let cbBt = null;
-  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-202').catch(() => null));
+  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-220').catch(() => null));
   const cbParams = c => {
     const out = {};
     for (const [k, v] of Object.entries(c.propCfg || {})) {
@@ -4138,8 +4216,9 @@
     cat.disabled = true;
     cat.title = '类型决定组件模板，编辑时不能改';
     document.querySelectorAll('#scope-seg [data-scope]').forEach(b => { b.disabled = true; });
-    $('f-routing').checked = !!ctx.onlineHere;
-    $('f-routing').disabled = true;
+    // 2026-12-10 用户定：组合组件默认 AI 可选用，编辑时取组件自己的设置
+    $('f-routing').checked = (ctx.comp || ctx.component || {}).ai_selectable !== false;
+    $('f-routing').disabled = false;
     $('f-tags').value = (comp.keywords || []).join(', ');
     $('f-desc').value = comp.description || comp.intent || '';
     const fixedBtn = document.querySelector('[data-aimode="fixed"]');
@@ -4444,11 +4523,13 @@
       updateConfirm();
       try {
         const r = await E.save(comp, payload);
+        let rid = r.id;
+        if (btn.pub?.dataset.go) { btn.ok.textContent = '启用中…'; rid = await E.publishDraft(r.id); }
         guard.release();
-        location.href = E.detailUrl(r.id);
+        location.href = E.detailUrl(rid);
       } catch (err) {
         saving = false;
-        btn.ok.textContent = '确认';
+        btn.ok.textContent = '保存草稿'; if (btn.pub) delete btn.pub.dataset.go;
         updateConfirm();
         E.toast(err.message || '没能保存，请重试', { error: true });
       }
@@ -4517,13 +4598,14 @@
   });
   if (window.SiaEdit?.active) startEdit();
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
-  fetch('../builtin-components/catalog.json?v=mx8rdqrp-202').then(r => (r.ok ? r.json() : null)).then(c => {
+  window.__siaCatalog().catch(() => null).then(c => {
     if (!c) return;
     CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
     renderChildrenTable();
   }).catch(() => {});
 })();
 </script>
-<script src="../shared/nav.js?v=mx8rdqrp-202"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-220"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-220"></script>
 </body>
 </html>

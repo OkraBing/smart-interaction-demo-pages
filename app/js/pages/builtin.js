@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-202';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-202';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-220';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-220';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -46,9 +46,11 @@ const subOnlyComponents = {
 const groupLabels = {'复合业务组件': '高级组件'};
 const groupLabel = name => groupLabels[name] || name;
 const isComposite = component => component.metadata.kind === 'composite';
-const isSubOnly = component => Object.hasOwn(subOnlyComponents, component.metadata.component_id);
+// 2026-12-10 用户定：「通用」里的单个控件（按钮、文本、图标等）不能直接选用，只放进组合组件
+const isAtom = component => component.metadata.sub_category === '通用' && !Object.hasOwn(subOnlyComponents, component.metadata.component_id);
+const isSubOnly = component => Object.hasOwn(subOnlyComponents, component.metadata.component_id) || isAtom(component);
 const aiSelection = component => isSubOnly(component)
-  ? {selectable: false, reason: subOnlyReasons[subOnlyComponents[component.metadata.component_id]]}
+  ? {selectable: false, reason: isAtom(component) ? '单个控件，只放进组合组件' : subOnlyReasons[subOnlyComponents[component.metadata.component_id]]}
   : {selectable: true, reason: null};
 const buttonEventModes = {
   action: '业务动作',
@@ -2542,6 +2544,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .detail-back .i { width:16px; height:16px }
 .builtin-page .detail-back:hover { background:var(--soft) }
 .builtin-page .detail-head-top { margin-top:8px }
+.builtin-page .detail-purpose { margin-top:12px !important }
 .builtin-page .component-tabs { position:relative }
 .builtin-page .tabbar-actions { position:absolute; right:0; top:calc(50% - 5px); transform:translateY(-50%); margin:0 }
 .builtin-page .detail-back:hover { color:var(--blue) }
@@ -3142,7 +3145,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-202');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?c=87afcb13');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -3181,10 +3184,11 @@ function applyThemeOwnership(catalog) {
 
 function loadCatalog() {
   if (!catalogCache) {
-    catalogCache = fetch(catalogUrl).then(res => {
+    // 和新增组件页共用一次下载；这里要删分组、改字段，先复制一份
+    catalogCache = (window.__siaCatalog ? window.__siaCatalog() : fetch(catalogUrl).then(res => {
       if (!res.ok) throw new Error('组件目录加载失败（HTTP ' + res.status + ')');
       return res.json();
-    }).then(applyThemeOwnership).catch(err => {
+    })).then(c => applyThemeOwnership(structuredClone(c))).catch(err => {
       catalogCache = null;
       throw err;
     });
@@ -3617,10 +3621,9 @@ async function renderBuiltinList(container) {
     return el('a.bl-row', {href}, [
       el('span.bl-ic', {'aria-hidden': 'true'}, String(m.name || '').slice(0, 2)),
       el('div.bl-main', {}, [
-        el('div.bl-t', {}, [el('b', {}, m.display_name), el('span.bl-idc', {}, m.name), el('span.tag' + (okOf(c) ? '.bl-tag-ok' : '.bl-tag-sub'), {title: okOf(c) ? '模型可以单独调用' : (subOnlyReasons[subOnlyComponents[m.component_id]] || '只能放在其他组件里')}, okOf(c) ? '可直接调用' : subOnlyComponents[m.component_id] === 'context' ? '对话里不适用' : '仅作子组件')]),
-        el('div.bl-s', {title: m.description || ''}, [String(m.description || '').replace(/[。.]$/, ''), lw.pc ? ` · 电脑 ${BL_W[lw.pc] || lw.pc + '/12'} · 手机 ${BL_W[lw.mobile] || lw.mobile + '/12'}` : ''].join(''))
+        el('div.bl-t', {}, [el('b', {}, m.display_name), el('span.bl-idc', {}, m.name), el('span.tag' + (okOf(c) ? '.bl-tag-ok' : '.bl-tag-sub'), {title: okOf(c) ? '模型可以单独调用' : (isAtom(c) ? '单个控件，只放进组合组件' : subOnlyReasons[subOnlyComponents[m.component_id]] || '只能放在其他组件里')}, okOf(c) ? '可直接调用' : subOnlyComponents[m.component_id] === 'context' ? '对话里不适用' : '仅作子组件')]),
+        el('div.bl-s', {title: m.description || ''}, [String(m.description || '').replace(/[。.]$/, ''), lw.pc ? ` · 组合卡片里占：电脑 ${BL_W[lw.pc] || lw.pc + '/12'}、手机 ${BL_W[lw.mobile] || lw.mobile + '/12'}` : ''].join(''))
       ]),
-      wbar(lw.pc),
       el('span.bl-act', {}, create)
     ]);
   };

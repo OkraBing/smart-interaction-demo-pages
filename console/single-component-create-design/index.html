@@ -144,6 +144,12 @@
     .config-foot { padding: 12px 20px !important; }
     .stage-top { min-height: 57px; box-sizing: border-box; }
     .field > .help:empty { display: none; }
+    #act-outputs-wrap > div:first-child, #act-outputs-wrap > .tbl-wrap { display: none !important; }
+    /* 2026-12-10 用户定：左右两张卡片高度不超过一屏，底部按钮始终可见，内容在卡片里滚动 */
+    .wb-grid { align-items: start !important; }
+    .wb-config, .wb-stage { height: calc(100dvh - var(--wb-top, 126px) - var(--wb-pb, 28px)) !important; min-height: 480px; position: sticky !important; top: 16px !important; }
+    .wb-config > .config-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    .wb-config > .config-foot { flex: none; position: static !important; }
     /* 2026-12-10 Tricky：样式步骤的取值方式和参数字段同一顺序、同一配色 */
     .ai-mode-seg [data-am="free"] { order: 1; } .ai-mode-seg [data-am="range"] { order: 2; } .ai-mode-seg [data-am="fixed"] { order: 3; }
     .ai-mode-seg [data-am="free"].on { background: #EEF2FD !important; color: #2E4CB0 !important; }
@@ -737,8 +743,8 @@
                   <div class="field span-full"><label for="f-desc">组件描述</label><textarea id="f-desc" class="in" rows="2"></textarea></div>
                 </div>
                 <div class="toggle-row" style="margin-top:10px">
-                  <div><b>AI 可选用</b><small>开启后，组件生效时进入当前产品的候选组件</small></div>
-                  <label class="row xs" style="gap:6px;cursor:pointer;"><input type="checkbox" id="f-routing" checked> <span>启用</span></label>
+                  <div><b>AI 可选用</b><small id="f-routing-help">开启后，组件生效时进入当前产品的候选组件</small></div>
+                  <label class="row xs" style="gap:6px;cursor:pointer;"><input type="checkbox" id="f-routing" checked onchange="this.dataset.userOff = this.checked ? '' : '1'"> <span>启用</span></label>
                 </div>
               </section>
             </div>
@@ -1208,9 +1214,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
           <div class="stage-body" id="stage-preview">
             <div class="pv-toolbar">
               <div class="seg" role="group" aria-label="组件状态">
-                <button type="button" class="on" data-state="default">默认</button>
-                
-                <button type="button" data-state="disabled">禁用</button>
+                <button type="button" class="on" data-state="default">待点击</button>
+                <button type="button" data-state="selected">点击后</button>
+                <button type="button" data-state="failed">失败</button>
                 
               </div>
               <div class="seg" role="group" aria-label="明暗模式">
@@ -1277,8 +1283,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-202"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-202"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-220"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-220"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1792,7 +1798,17 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
 
   // 2026-12-10 审查：选了哪个内置组件，默认名称、标识、组件描述就取它在内置组件目录里的定义，不再用按类型挑的通用模板
   const EX_BY_TYPE = { 展示: ['把这些信息列给我看看', '整理一下发我'], 选择: ['这几个我该选哪个', '帮我挑一个合适的'], 填写: ['我要登记一下信息', '帮我把这个填了'], 确认: ['确认没问题就提交吧', '帮我把这单取消了'] };
+  // 2026-12-10 用户定：AI 可选用默认开启；「通用」里的单个控件（按钮、文本、图标等）和仅作子组件的不能直接选用
+  function syncAiSelectable() {
+    const box = $('f-routing'), help = $('f-routing-help'); if (!box) return;
+    const m = state.source === 'builtin' ? catalogEntry(state.builtinId)?.metadata : null;
+    const ok = !m || (m.ai_selectable !== false && m.sub_category !== '通用');
+    box.disabled = !ok;
+    box.checked = ok ? box.dataset.userOff !== '1' : false;
+    if (help) help.textContent = ok ? '开启后，组件生效时进入当前产品的候选组件' : `「${m.display_name}」是单个控件，不能直接选用，放进组合组件里使用`;
+  }
   function applyCatalogDefaults() {
+    setTimeout(syncAiSelectable, 0);
     const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
     if (!entry) return false;
     const m = entry.metadata, ai = entry.ai_metadata || {}, nameOf = id => CATALOG?.[id]?.metadata.display_name || id;
@@ -1898,8 +1914,10 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const rb = $('ix-ret-box');
     const outs = $('act-outputs-wrap'); // 先取出来再重画，免得被 innerHTML 一起清掉
     if (outs?.parentElement === rb) outs.remove();
-    rb.innerHTML = ret ? `<div class="xs muted">回传哪些字段</div><div class="ix-pick">${state.fields.filter(f => f.name.trim()).map((f, i) => `<label><input type="checkbox" data-rpick="${i}" ${isReturned(f) ? 'checked' : ''}> <code class="mono">${esc(f.name)}</code></label>`).join('')}</div>` : '';
-    rb.querySelectorAll('[data-rpick]').forEach(el => { el.onchange = () => { setReturned(state.fields.filter(f => f.name.trim())[Number(el.dataset.rpick)], el.checked); renderOutputsTable(); renderPreview(); }; });
+    // 2026-12-10 用户定：不选回传哪些字段。只自动回传输入框、选择器里用户填写或选中的值（value），其他字段不回传
+    const valF = state.fields.find(f => f.name.trim() === 'value');
+    if (ret && valF && !isReturned(valF)) setReturned(valF, true);
+    rb.innerHTML = ret ? (valF ? '<div class="xs muted">提交时自动回传用户填写或选中的内容（<code class="mono">value</code>）</div>' : '<div class="xs muted">这个组件没有可填写的内容，提交时只回传点击结果</div>') : '';
     if (outs && ret) rb.append(outs);
     else if (outs && !outs.isConnected) { outs.hidden = true; rb.after(outs); }
     if (outs) outs.hidden = !ret;
@@ -2457,7 +2475,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   async function pvRenderBuiltin(slot, entry) {
     if (!slot) return;
     const my = ++pvSeq;
-    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-202').catch(() => null);
+    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-220').catch(() => null);
     const mod = await pvBt;
     if (my !== pvSeq || !slot.isConnected || !mod?.renderBuiltinCard) return;
     let node = null;
@@ -3571,8 +3589,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     $('src-builtin').disabled = true;
     $('src-custom').disabled = true;
     document.querySelectorAll('[data-scope]').forEach(b => { b.disabled = true; });
-    $('f-routing').checked = !!ctx.onlineHere;
-    $('f-routing').disabled = true;
+    syncAiSelectable();
     $('f-tags').value = (comp.keywords || []).join(', ');
     $('f-desc').value = comp.description || comp.intent || '';
     // 内容固化靠群体决策回显，模板不支持回显的不能固化
@@ -3823,11 +3840,13 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       updateConfirm();
       try {
         const r = await E.save(comp, payload);
+        let rid = r.id;
+        if (btn.pub?.dataset.go) { btn.ok.textContent = '启用中…'; rid = await E.publishDraft(r.id); }
         guard.release();
-        location.href = E.detailUrl(r.id);
+        location.href = E.detailUrl(rid);
       } catch (err) {
         saving = false;
-        btn.ok.textContent = '确认';
+        btn.ok.textContent = '保存草稿'; if (btn.pub) delete btn.pub.dataset.go;
         updateConfirm();
         E.toast(err.message || '没能保存，请重试', { error: true });
       }
@@ -3879,7 +3898,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     renderCard: async (q) => {
       const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
       if (!entry) { const src = $('pv-canvas').querySelector('.demo-surface, .chat-bot > :last-child'); return src ? src.cloneNode(true) : null; }
-      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-202').catch(() => null);
+      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-220').catch(() => null);
       const mod = await pvBt; if (!mod?.renderBuiltinCard) return null;
       const p = pvParams(q);
       const node = await mod.renderBuiltinCard(entry.metadata.component_id, p, () => {});
@@ -3891,7 +3910,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   else {
     // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
     const before = JSON.stringify(state.fields);
-    fetch('../builtin-components/catalog.json?v=mx8rdqrp-202').then(r => (r.ok ? r.json() : null)).then(c => {
+    window.__siaCatalog().catch(() => null).then(c => {
       if (!c) return;
       CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
       builtinByType = builtinListFromCatalog(c);
@@ -3911,6 +3930,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 })();
 </script>
-<script src="../shared/nav.js?v=mx8rdqrp-202"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-220"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-220"></script>
 </body>
 </html>

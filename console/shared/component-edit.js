@@ -1,3 +1,6 @@
+// 2026-12-10 性能：组件目录（约 1.9MB）整页只下载、解析一次；地址按内容取版本号，发版不改目录就一直走缓存
+(() => { const url = new URL('../builtin-components/catalog.json?c=87afcb13', document.currentScript?.src || location.href).href;
+  window.__siaCatalog = () => (window.__siaCatP ||= fetch(url).then(r => { if (!r.ok) { window.__siaCatP = null; throw new Error('组件目录加载失败（HTTP ' + r.status + '）'); } return r.json(); })); })();
 // 组件编辑：新增单组件、新增组合组件两个页面带 ?edit=<组件 ID> 打开时进入编辑模式，这里放两个页面共用的部分。
 // 读写走配置端的 api()（app/js/core.js → 模拟数据层），保存规则和组件库原来的编辑一致：
 //   草稿：直接存成草稿的新版本；
@@ -6,8 +9,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-202', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-202', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-220', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-220', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -841,6 +844,10 @@
   // 原型没有后端，问题和判断都是模拟。
   const TEST_MODEL_KEY = 'sia-test-model';
   const TEST_CSS = `
+    .stage-top.has-test { display: flex; align-items: center; justify-content: space-between; }
+    .stage-top .tst-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; background: var(--panel, #fff); color: var(--t1); border: 1px solid var(--line2, #D6DBE3); border-radius: 8px; font-weight: 500; }
+    .stage-top .tst-btn:hover { border-color: var(--blue, #3E63DD); color: var(--blue-a, #2E4CB0); background: var(--blue-w, #EEF2FD); }
+    .stage-top .tst-btn svg { color: var(--blue, #3E63DD); }
     .pv-toolbar { justify-content:flex-start !important; gap:18px !important; }
     .pv-toolbar .pv-grp { display:inline-flex; align-items:center; gap:8px; }
     .pv-toolbar .pv-lbl { font-size:12px; color:var(--t3); }
@@ -869,7 +876,9 @@
     .tst-skel { width:150px; height:28px; border-radius:999px; background:var(--sunken,#F2F4F7); animation:tst-pulse 1s ease infinite alternate; }
     .tst-tip { font-size:12.5px; color:var(--t3); }
     .tst-chat { flex:1; min-height:0; overflow:auto; margin:0 20px 20px; padding:18px; border-radius:12px; background:var(--soft,#FAFBFC); border:1px solid var(--line); display:flex; flex-direction:column; gap:12px; }
-    .tst-empty { margin:auto; font-size:13px; color:var(--t3); text-align:center; }
+    .tst-empty { margin:auto; display:flex; flex-direction:column; align-items:center; gap:6px; font-size:13px; color:var(--t3); text-align:center; }
+    .tst-empty svg { color:var(--blue, #3E63DD); margin-bottom:4px; }
+    .tst-empty b { color:var(--t1); font-size:14px; font-weight:600; }
     .tst-u { align-self:flex-end; max-width:78%; padding:9px 13px; border-radius:14px 14px 4px 14px; background:var(--blue); color:#fff; font-size:13.5px; line-height:1.55; animation:tst-in .28s ease both; }
     .tst-a { align-self:stretch; display:flex; flex-direction:column; gap:8px; animation:tst-in .28s ease both; }
     .tst-think { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--t3); }
@@ -877,6 +886,8 @@
     .tst-think i:nth-child(2) { animation-delay:.15s; } .tst-think i:nth-child(3) { animation-delay:.3s; }
     .tst-txt { font-size:13.5px; line-height:1.65; color:var(--t1); }
     .tst-card { max-width:520px; animation:tst-in .35s ease both; }
+    .tst-card .on, .tst-card .sel { border-color: var(--blue, #3E63DD) !important; background: var(--blue-w, #EEF2FD) !important; color: var(--blue-a, #2E4CB0); }
+    .tst-card.tst-done { opacity: .72; pointer-events: none; }
     .tst-meta { font-size:11.5px; color:var(--t3); }
     .tst-meta b { color:var(--green,#16a34a); font-weight:600; }
     @keyframes tst-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
@@ -900,8 +911,10 @@
     // 预览工具栏：状态、主题各带一个小标签，「测试」靠右，三组拉开
     const LBL = { '组件状态': '状态', '明暗模式': '主题' };
     toolbar.querySelectorAll(':scope > .seg').forEach(sg => { const g = h('span.pv-grp', {}, [h('span.pv-lbl', {}, LBL[sg.getAttribute('aria-label')] || '')]); sg.before(g); g.append(sg); });
-    const btn = h('button.btn.s.p.tst-btn', { type: 'button', title: '用测试模型按组件描述生成问题，看组件在对话里怎么出现' }, '测试');
-    toolbar.append(btn);
+    // 2026-12-10 用户定：「测试」放到预览卡片的标题栏右上角，带对话图标，用白底描边按钮，和蓝色的用户气泡区分开
+    const btn = h('button.btn.s.tst-btn', { type: 'button', title: '用测试模型按组件描述生成问题，看组件在对话里怎么出现', html: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18.5V7.5A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v6a2.5 2.5 0 0 1-2.5 2.5H9z"/><path d="M9 10h6M9 13h4"/></svg><span>测试</span>' });
+    const top = toolbar.closest('.wb-stage')?.querySelector('.stage-top');
+    if (top) { top.classList.add('has-test'); top.append(btn); } else toolbar.append(btn);
     const st = { model: null, models: null, queries: null, round: 0, seq: 0 };
     try { st.model = JSON.parse(localStorage.getItem(TEST_MODEL_KEY) || 'null'); } catch {}
     const BANK = [
@@ -946,12 +959,13 @@
       const closeMenu = () => { menu?.remove(); menu = null; pick.classList.remove('open'); };
       pick.onclick = e => {
         e.stopPropagation(); if (menu) return closeMenu();
-        menu = h('div.tst-menu', { role: 'listbox' }, st.models.map(m => h('button' + (m.id === st.model?.id ? '.on' : ''), { type: 'button', role: 'option', onclick: ev => { ev.stopPropagation(); saveModel(m); pickLbl.textContent = m.name; closeMenu(); } }, [m.name, h('small', {}, m.id)])));
+        menu = h('div.tst-menu', { role: 'listbox' }, st.models.map(m => h('button' + (m.id === st.model?.id ? '.on' : ''), { type: 'button', role: 'option', onclick: ev => { ev.stopPropagation(); saveModel(m); pickLbl.textContent = m.name; closeMenu(); gen.disabled = false; if (!chips.querySelector(".tst-chip")) gen.click(); } }, [m.name, h('small', {}, m.id)])));
         pick.classList.add('open'); pick.append(menu);
         (menu.querySelector('.on') || menu.querySelector('button'))?.focus();
       };
-      const chips = h('div.tst-chips', {}, h('span.tst-tip', {}, '点「生成测试文案」，按组件描述出 3 个不同的问题'));
-      const chat = h('div.tst-chat', {}, h('div.tst-empty', {}, '点一个测试问题，这里按对话的样子出卡片'));
+      const chips = h('div.tst-chips', {}, h('span.tst-tip', {}, '按组件描述生成 3 个用户可能的问法'));
+      // 2026-12-10 用户反馈：空态看不懂。打开就生成问法并跑第一条；没有模型时给出明确的下一步
+      const chat = h('div.tst-chat', {}, h('div.tst-empty', { html: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18.5V7.5A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v6a2.5 2.5 0 0 1-2.5 2.5H9z"/><path d="M9 10h6M9 13h4"/></svg><b>选一个问法，看卡片在对话里怎么出现</b><span>问法在上方，点「换一批」可以换</span>' }));
       const gen = h('button.btn.p.s.tst-gen', { type: 'button', disabled: !st.model }, '生成测试文案');
       gen.onclick = async () => {
         gen.disabled = true; chips.replaceChildren(h('span.tst-skel'), h('span.tst-skel'), h('span.tst-skel'));
@@ -976,18 +990,45 @@
         let node = null;
         try { node = await (renderCard || defaultCard)(q); } catch {}
         if (my !== st.seq) return;
-        a.append(h('div.tst-card', {}, node || h('div.tst-tip', {}, '这个组件暂时画不出预览')));
+        const card = h('div.tst-card', {}, node || h('div.tst-tip', {}, '这个组件暂时画不出预览'));
+        a.append(card);
+        // 2026-12-10 用户定：测试里的卡片可以点。点选项 = 选中；点按钮 = 提交，并以用户身份把选择发回对话（模型据此重新判断意图）
+        const OPT = '.opt, .optrow, .plan, .opt-item, [role=radio], [role=option], .ant-radio-wrapper, .ant-checkbox-wrapper, [data-pvopt], [data-pvplan]';
+        card.querySelectorAll('[disabled]').forEach(x => { if (!x.closest('[data-keep-disabled]')) x.removeAttribute('disabled'); });
+        card.addEventListener('click', e => {
+          if (card.dataset.done) return;
+          const opt = e.target.closest(OPT);
+          if (opt && card.contains(opt)) {
+            const group = opt.parentElement;
+            const multi = !!group?.querySelector('[role=checkbox], .ant-checkbox-wrapper');
+            if (!multi) group?.querySelectorAll(':scope > *').forEach(x => { x.classList.remove('on', 'sel'); x.setAttribute?.('aria-checked', 'false'); });
+            opt.classList.toggle('on', multi ? undefined : true); opt.classList.add('sel'); opt.setAttribute('aria-checked', 'true');
+            return;
+          }
+          const b = e.target.closest('button, a.btn, [role=button]');
+          if (!b || !card.contains(b)) return;
+          e.preventDefault();
+          const picked = [...card.querySelectorAll('.on, .sel, [aria-checked=true]')].map(x => x.innerText.split('\n')[0].trim()).filter(Boolean);
+          const label = b.innerText.trim() || '确认';
+          if (/跳过|取消|不需要|稍后/.test(label) && !picked.length) { card.dataset.done = 1; card.classList.add('tst-done'); chat.append(h('div.tst-u', {}, '先跳过')); chat.scrollTop = chat.scrollHeight; return; }
+          card.dataset.done = 1; card.classList.add('tst-done');
+          chat.append(h('div.tst-u', {}, picked.length ? `${label}：${[...new Set(picked)].join('、')}` : label));
+          const ack = h('div.tst-a', {}, h('div.tst-txt', {}, '收到，已按你的选择继续处理。'));
+          setTimeout(() => { if (ack.isConnected === false) chat.append(ack); chat.scrollTop = chat.scrollHeight; }, 450);
+          chat.scrollTop = chat.scrollHeight;
+        });
         chat.scrollTop = chat.scrollHeight;
       }
       const dlg = h('div.tst-dlg', { role: 'dialog', 'aria-modal': 'true', 'aria-label': '测试组件' }, [
         h('div.tst-hd', {}, [h('b', {}, '测试组件'), h('span', {}, getName() || ''), h('button.x', { type: 'button', 'aria-label': '关闭', onclick: () => close() }, '×')]),
-        h('div.tst-ctl', {}, [pick, h('span.tst-tip', {}, '原型里的问题和判断是模拟的'), gen]),
+        h('div.tst-ctl', {}, [pick, h('span', { style: 'flex:1' }), gen]),
         chips, chat
       ]);
       const mask = h('div.tst-mask', { onclick: e => { if (e.target === mask) close(); else closeMenu(); } }, dlg);
       document.body.append(mask);
       document.addEventListener('keydown', onKey);
-      (st.model ? gen : pick).focus();
+      if (st.model) { gen.click(); setTimeout(() => { const c = chips.querySelector('.tst-chip'); if (c && mask.isConnected && !chat.querySelector('.tst-u')) c.click(); }, 800); }
+      else { pick.focus(); chat.querySelector('.tst-empty b').textContent = '先选一个测试模型'; chat.querySelector('.tst-empty span').textContent = '在左上角选模型后，会自动生成问法'; }
     };
     return { open: () => btn.click() };
   }
@@ -1096,20 +1137,23 @@
     toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
   }
   // 底部：取消、确认。确认在没有改动、检查没过、不能编辑时不可用
+  // 2026-12-10 用户定：编辑页右上角放「保存草稿」「保存并启用」，左侧卡片底部只留上一步 / 下一步
   function footer(foot) {
     const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.className = 'btn';
-    cancel.id = 'btn-edit-cancel';
-    cancel.textContent = '取消';
+    cancel.type = 'button'; cancel.className = 'btn'; cancel.id = 'btn-edit-cancel'; cancel.textContent = '取消'; cancel.hidden = true;
     const ok = document.createElement('button');
-    ok.type = 'button';
-    ok.className = 'btn p';
-    ok.id = 'btn-edit-confirm';
-    ok.textContent = '确认';
-    ok.disabled = true;
-    foot.append(cancel, ok);
-    return { cancel, ok };
+    ok.type = 'button'; ok.className = 'btn'; ok.id = 'btn-edit-confirm'; ok.textContent = '保存草稿'; ok.disabled = true;
+    const pub = document.createElement('button');
+    pub.type = 'button'; pub.className = 'btn p'; pub.id = 'btn-edit-publish'; pub.textContent = '保存并启用'; pub.disabled = true;
+    pub.onclick = () => { pub.dataset.go = '1'; ok.click(); };
+    new MutationObserver(() => { pub.disabled = ok.disabled; pub.title = ok.title; }).observe(ok, { attributes: true, attributeFilter: ['disabled', 'title'] });
+    const head = document.getElementById('head-acts');
+    if (head) {
+      [...head.children].forEach(x => x.setAttribute('data-sia-hide', '')); // 新建时的「保存草稿」「创建并启用」在编辑页不用
+      head.closest('[data-sia-hide]')?.removeAttribute('data-sia-hide');
+      head.append(cancel, ok, pub);
+    } else foot.append(cancel, ok, pub);
+    return { cancel, ok, pub };
   }
   // 有未保存的改动时，离开页面先确认
   function guardLeave(isDirty) {

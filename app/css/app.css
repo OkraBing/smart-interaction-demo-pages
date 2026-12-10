@@ -99,3 +99,12 @@ body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
 .pp-urlrow>.btn.s{height:32px;padding:0 12px}
 /* 2026-12-10 Tricky：窄屏时页头说明换行，不把候选 token 截掉 */
 .phead .head-d{white-space:normal;flex-wrap:wrap;row-gap:2px}
+/* 2026-12-10：页头产品切换定宽，换产品、加载中骨架都不改变宽度 */
+.phead .np-hd .np-trig{width:176px;max-width:176px;min-width:176px}
+.phead .np-hd .np-trig .np-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 切换页面时旧画面的静态快照，新页面画好后移除 */
+.view-hold{position:absolute!important;overflow:hidden!important;pointer-events:none!important;z-index:6}
+/* 2026-12-10：页签行吸顶在页头正下方，背景铺满整页宽度，下面一条分隔线，滚动时内容不会从缝里露出来 */
+.view>.page>.phead+.lib-tabsticky{top:calc(var(--phead-h,108px) - 24px)!important;margin-left:-32px!important;margin-right:-32px!important;padding-left:32px!important;padding-right:32px!important;box-shadow:0 1px 0 var(--line)}
+/* 2026-12-10：内容刚好比一屏多出底部留白时，不为留白单独滚动 */
+.view>.page.pg-fit{padding-bottom:0!important}

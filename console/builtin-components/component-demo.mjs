@@ -1,4 +1,4 @@
-import {el, I, table} from '../../app/js/core.js?v=mx8rdqrp-202';
+import {el, I, table} from '../../app/js/core.js?v=mx8rdqrp-220';
 import {projectRows} from './configuration.mjs';
 
 const logo = new URL('../../app/img/logo.svg', import.meta.url).href;
@@ -116,7 +116,7 @@ function flattenTree(items = []) {
 
 function dataTable(columns = [], items = []) {
   return table(columns.map(c => ({key: c.key, label: c.label, render: item => valueOf(item[c.key])})),
-    items, {dense: true, flush: true, caption: '演示数据'});
+    items, {dense: true, flush: true, caption: '数据表'});
 }
 
 function descriptionList(items = [], emptyText = '—') {
