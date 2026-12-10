@@ -3,11 +3,11 @@
 import {
   api, el, clear, I, seg, menu, toast, dialog, confirm, copyText, failed,
   productBar, guardLeave, replaceRoute, curProductId, state as coreState
-} from "../core.js?v=mx8rdqrp-27";
+} from "../core.js?v=mx8rdqrp-28";
 import {
   renderInstance, applyStyle, normTheme, deriveDark,
   FONT_LIST, SHADOW_STOPS, PAD_STOPS, shadowCss
-} from "../cards.js?v=mx8rdqrp-27";
+} from "../cards.js?v=mx8rdqrp-28";
 
 const STYLE = `
     /* ==========================================================================
@@ -1897,7 +1897,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
           title: '恢复自动派生',
           onclick: () => clearColorTokenToAuto(key)
         }, I('x'))
-      : null;
+      : el('button.ib.s', { type: 'button', tabindex: '-1', 'aria-hidden': 'true', disabled: true, style: 'visibility:hidden' }, I('x'));
 
     return el('div.tzc-row', {}, [
       el('span.tzc-swatch-s', { style: `background:${effVal}` }, colorInput),

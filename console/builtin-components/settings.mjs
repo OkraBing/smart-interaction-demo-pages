@@ -1,4 +1,4 @@
-import {el} from '../../app/js/core.js?v=mx8rdqrp-27';
+import {el} from '../../app/js/core.js?v=mx8rdqrp-28';
 
 const groups = [
   ['basic', '基础属性'],
