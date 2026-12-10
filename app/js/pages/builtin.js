@@ -1,5 +1,5 @@
-import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-64';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-64';
+import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-65';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-65';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -1686,18 +1686,18 @@ function renderCardSample(component, params = {}, emit = () => {}) {
   return { createPreview, renderCardSample };
 })();
 const { modulesFor, renderDefinition, createButtonStyleCanvas, buildGeneratedPrompt } = (() => {
-// 2026-12-10 用户定：组件名称（页头）→ 组件介绍 → 组件属性 → AI 使用说明 → 事件与回传
+// 2026-12-10 用户定：组件名称（页头）→ 组件描述（给用户看）→ 组件 Prompts（给模型）→ 参数字段（Signature）→ 事件与回传
 const baseModules = [
-  ['overview', '组件介绍'],
-  ['props', '组件属性'],
-  ['ai_usage', 'AI 使用说明'],
+  ['overview', '组件描述'],
+  ['ai_usage', '组件 Prompts'],
+  ['props', '参数字段'],
   ['events', '事件与回传']
 ];
 const compositeModules = [...baseModules, ['composition', '组合']];
 const modulesFor = component => isComposite(component) ? compositeModules : baseModules;
 const propGroupLabels = {
-  basic: '基础属性', appearance: '外观属性', layout: '布局属性',
-  interaction: '交互属性', data: '数据属性', advanced: '高级属性'
+  basic: '内容字段', appearance: '视觉样式', layout: '布局',
+  interaction: '交互逻辑', data: '内容字段', advanced: '高级设置'
 };
 
 const code = value => el('code', {}, value);
@@ -1962,8 +1962,7 @@ function overviewTab(component, {selectionSections, byId, parents}) {
   const selectionFields = selectionSections.map(([label, items]) =>
     [label, el('ul.catalog-bullets', {}, items.map(rule => el('li', {}, selectionRuleContent(rule, componentLink))))]);
   const fields = componentOverviewFields(component).map(([label, value]) => [label, modelContent(value)]);
-  const index = fields.findIndex(([label]) => label === '适用场景');
-  fields.splice(index === -1 ? fields.length : index + 1, 0, ...selectionFields);
+  void selectionFields; // 不适用场景、相似组件区分是给模型的选择规则，放在「组件 Prompts」
 
   const children = composite ? info.atomic_components || [] : childComponents(schema);
   const slots = composite ? null : slotTable(schema, byId);
@@ -2062,7 +2061,7 @@ const propertyColumns = [
 
 function propertiesTab(component, catalogTypes) {
   // 固定五组：基础、外观、布局、交互、高级。数据类属性（数据源等）归到基础属性
-  const merged = {basic: [], appearance: [], layout: [], interaction: [], advanced: []};
+  const merged = {basic: [], appearance: [], interaction: [], layout: [], advanced: []};
   for (const [group, fields] of Object.entries(component.props_schema)) (merged[group === 'data' ? 'basic' : group] ||= []).push(...Object.values(fields));
   const groups = Object.entries(merged);
   const all = groups.flatMap(([, fields]) => fields);
@@ -2070,14 +2069,14 @@ function propertiesTab(component, catalogTypes) {
   return el('div.prop-tables', {}, [
     el('div.contract-heading', {}, [
       el('div.tier-summary', {}, [
-        el('span', {}, '共 ' + all.length + ' 个属性'),
+        el('span', {}, '组件的调用签名（Signature），共 ' + all.length + ' 个字段'),
         ...tierOrder.map(key => [key, all.filter(field => tierKey(field) === key).length])
           .filter(([, total]) => total)
           .map(([key, total]) => el('span.tier-count', {}, [tierTag(key), total + ' 个']))
       ]),
       el('button.btn.s', {
         type: 'button', onclick: () => copyText(JSON.stringify(schema, null, 2))
-      }, '复制属性定义')
+      }, '复制 Signature')
     ]),
     ...groups.map(([group, fields]) => {
       const label = propGroupLabels[group] || group;
@@ -2085,7 +2084,7 @@ function propertiesTab(component, catalogTypes) {
       const themed = fields.filter(field => field.managed_by === 'theme');
       return el('section.section.prop-group', {}, [
         el('h3.panel-title', {}, [label, el('small', {}, fields.length + ' 项')]),
-        !fields.length ? el('p.catalog-copy', {}, '这个组件没有' + label + '。') : null,
+        !fields.length ? el('p.catalog-copy', {}, '没有这一类字段。') : null,
         own.length ? readableTable(propertyColumns, own, label) : null,
         themed.length ? el('details.theme-fold', {}, [
           el('summary', {}, (own.length ? '其余 ' : '') + themed.length + ' 项跟随风格主题'),
@@ -2114,7 +2113,12 @@ function callLimits(component) {
   ].filter(Boolean);
 }
 
-function aiUsageTab(component, {selectionSections, tool}) {
+function aiUsageTab(component, {selectionSections, tool, byId}) {
+  const componentLink = ({id, name, selectable}) => el('span', {}, [
+    el('a', {href: hrefFor(id)}, name), selectable ? null : '（仅作子组件）'
+  ]);
+  const selectionFields = (selectionSections || []).map(([label, items]) =>
+    [label, el('ul.catalog-bullets', {}, items.map(rule => el('li', {}, selectionRuleContent(rule, componentLink))))]);
   const ai = component.ai_metadata;
   const selection = aiSelection(component);
   const when = [...new Set([...(ai.use_cases || []), ai.selection_rules?.description].filter(Boolean))];
@@ -2127,11 +2131,12 @@ function aiUsageTab(component, {selectionSections, tool}) {
     ]),
     list([
       ['何时使用', modelContent(when.length === 1 ? when[0] : when)],
+      ...selectionFields,
       ['调用限制', modelContent(callLimits(component))]
     ]),
     el('section.section', {}, el('div.agent-prompt-card', {}, [
       el('div.contract-heading.agent-prompt-toolbar', {}, [
-        el('h2.panel-title', {}, ['模型 Prompt', el('small', {}, '平台维护 · 只读')]),
+        el('h2.panel-title', {}, ['完整 Prompt', el('small', {}, '平台维护 · 只读')]),
         el('button.btn.s', {type: 'button', onclick: () => copyText(prompt)}, '复制 Prompt')
       ]),
       el('pre.agent-prompt', {tabindex: 0, 'aria-label': '模型 Prompt'}, code(prompt))
@@ -2931,7 +2936,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-64');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-65');
 let catalogCache = null;
 let lastSelectedId = null;
 
