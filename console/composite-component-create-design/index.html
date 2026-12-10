@@ -1130,8 +1130,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-34"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-40"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-40"></script>
 <script>
 (() => {
   // 授权动作清单（console/shared/actions.js）。脚本没加载到时按空清单处理，页面不报错。
@@ -3349,7 +3349,9 @@
         texts: kind === 'interactive' ? { submit: primary?.alias.trim() || '提交', skip: secondary?.alias.trim() || '跳过' } : null,
         group: await E.currentGroup(state.scope),
         shape: 'composite', tpl: isBuiltin ? state.preset : 'blank', label: isBuiltin ? $('f-tpl').selectedOptions[0]?.textContent || '' : '从基础组件拼',
-        sample: JSON.parse(JSON.stringify(state.mockContext || {})), publish
+        sample: JSON.parse(JSON.stringify(state.mockContext || {})), publish,
+        // 绑定的授权动作记在组件上：动作清单的「被引用」和对话里点按钮都按它算
+        actionIds: state.events.map(ev => ev.actionId).filter(id => id && Actions.get(id))
       });
       location.href = E.detailUrl(id);
     } catch (err) {

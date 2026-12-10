@@ -3,11 +3,11 @@
 import {
   api, el, clear, I, seg, menu, toast, dialog, confirm, copyText, failed,
   productBar, guardLeave, replaceRoute, curProductId, state as coreState
-} from "../core.js?v=mx8rdqrp-34";
+} from "../core.js?v=mx8rdqrp-40";
 import {
   renderInstance, applyStyle, normTheme, deriveDark,
   FONT_LIST, SHADOW_STOPS, PAD_STOPS, shadowCss
-} from "../cards.js?v=mx8rdqrp-34";
+} from "../cards.js?v=mx8rdqrp-40";
 
 const STYLE = `
     /* ==========================================================================
@@ -2757,6 +2757,32 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
 
     if (!fromTokens) refreshColorUI();
 
+    // 2026-12-10：新增主题可以从主色生成，也可以基于现有主题（复制它的全部参数再改）
+    let srcMode = 'color', baseId = (activeTheme() || state.themes[0])?.id || '';
+    const srcSeg = el('div.seg', { role: 'group', 'aria-label': '创建方式', style: 'margin-bottom:12px' });
+    const colorPane = el('div.field', { style: 'margin-bottom:4px' }, [el('label', {}, '选择品牌主色'), hueRow, deriveBox]);
+    const baseSel = el('select.in', { 'aria-label': '现有主题', onchange: ev => { baseId = ev.target.value; drawBase(); } },
+      state.themes.map(t => el('option', { value: t.id, selected: t.id === baseId }, t.name)));
+    const baseInfo = el('div.tz-derive-box');
+    const basePane = el('div.field', { style: 'margin-bottom:4px', hidden: true }, [el('label', {}, '基于哪个主题'), baseSel, baseInfo]);
+    function drawBase() {
+      const t = state.themes.find(x => x.id === baseId)?.tokens || {};
+      clear(baseInfo,
+        el('div.row', { style: 'justify-content:space-between' }, [
+          el('span.xs.t2', { style: 'font-weight:500' }, '复制它的颜色、圆角、阴影和排版'),
+          el('span.xs.muted.mono', {}, '创建后可在工作台细调')]),
+        el('div.tz-derive-chips', {}, [[t.primary, '主色'], [t.surface, '卡片底色'], [t.border, '边框'], [t.text, '主文字']].filter(([c]) => c).map(([c, lbl]) =>
+          el('div.tz-dchip', { title: `${lbl}: ${c}` }, [el('i', { style: `background:${c}` }), el('span', {}, lbl)]))));
+    }
+    function drawSrc() {
+      clear(srcSeg, ...[['color', '从主色生成'], ['base', '基于现有主题']].map(([k, lbl]) =>
+        el('button' + (srcMode === k ? '.on' : ''), { type: 'button', 'aria-pressed': String(srcMode === k), onclick: () => { srcMode = k; drawSrc(); } }, lbl)));
+      colorPane.hidden = srcMode !== 'color';
+      basePane.hidden = srcMode !== 'base';
+      if (srcMode === 'base') drawBase();
+    }
+    if (!fromTokens) drawSrc();
+
     const created = await dialog({
       title: fromTokens ? '另存为新主题' : '新增主题',
       okText: fromTokens ? '保存新主题' : '创建并进入编辑',
@@ -2770,11 +2796,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
           ? el('div.tz-derive-box', { style: 'margin-top:0' }, [
               el('span.xs.t2', {}, '将保存当前在工作台中已调整好的配色、圆角与排版参数（不会自动替换当前产品正在使用的线上主题）。')
             ])
-          : el('div.field', { style: 'margin-bottom:4px' }, [
-              el('label', {}, '选择品牌主色'),
-              hueRow,
-              deriveBox
-            ])
+          : el('div', {}, state.themes.length ? [srcSeg, colorPane, basePane] : [colorPane])
       ]),
       onOk: async () => {
         const nm = nameIn.value.trim();
@@ -2787,9 +2809,10 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
         const initTokens = fromTokens
           ? structuredClone(fromTokens)
           : buildTokensFromBrandColor(pickedColor);
+        const baseTheme = !fromTokens && srcMode === 'base' ? state.themes.find(x => x.id === baseId) : null;
         return api('/api/v2/themes', {
           method: 'POST',
-          body: { name: nm, tokens: serializeTokens(initTokens) }
+          body: { name: nm, tokens: baseTheme ? structuredClone(baseTheme.tokens || {}) : serializeTokens(initTokens) }
         });
       }
     });

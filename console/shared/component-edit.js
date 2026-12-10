@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-34', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-34', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-40', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-40', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -501,7 +501,7 @@
         ...body, renderer: meta.renderer, category: meta.category, kind: interactive ? 'interactive' : 'display',
         ...(meta.renderer === 'builtin' ? { builtin_id: meta.builtinId, builtin_action: meta.action || null } : {}),
         actions: interactive ? ['submit'] : [], texts: interactive ? meta.texts || { submit: '提交', skip: '跳过' } : {},
-        collect: interactive ? collect : [], scenario: '', tools_allowed: [], group: meta.group || null
+        collect: interactive ? collect : [], scenario: '', tools_allowed: [...new Set((meta.actionIds || []).filter(Boolean))], group: meta.group || null
       };
       if (!interactive) def.values_schema = { type: 'object', properties: {} };
       const r = await api('/api/v2/components/compose/save', { body: { def, inputs: { shape: meta.shape, tpl: meta.tpl, label: meta.label }, notes: [] } });

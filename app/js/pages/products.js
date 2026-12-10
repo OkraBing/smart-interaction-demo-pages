@@ -1,4 +1,4 @@
-import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-34";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-34";const Le=`
+import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-40";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-40";const Le=`
 .shell:has(>.view>.agent-detail){min-width:0}
 .agent-detail{container-type:inline-size}
 .agent-detail-crumb{margin-bottom:var(--s3)}
@@ -378,36 +378,28 @@ function writePackageStore(key, value) {
 }
 
 function packageSync(product) {
+  // 2026-12-10：版本号和发布时间读数据层的组件包（products[].bundle），和接口 runtime/components 返回的一致。
+  // 浏览器里只记接入方拉到了哪一版；之后组件包升了版本，接入方就显示为落后。
+  const version = Number(product.bundle?.version) || 1;
+  const published_at = product.bundle?.built_at || product.created_at || new Date().toISOString();
   const store = readPackageStore(PACKAGE_SYNC_KEY);
   const id = product.product_id;
   const lastCall = agentLastCall(product);
-  let sync = store[id];
-  if (sync && (sync.client_version != null || !lastCall)) return sync;
-  if (sync) {
-    // 生成时还没接入、之后有了调用：按已经拉到最新版本处理
-    sync = { ...sync, client_version: sync.version, pulled_at: lastCall.toISOString() };
-  } else if (!lastCall) {
-    sync = {
-      version: 1, published_at: product.created_at || new Date().toISOString(),
-      client_version: null, pulled_at: null
-    };
-  } else {
+  if (!lastCall) return { version, published_at, client_version: null, pulled_at: null };
+  let client = store[id];
+  if (!client || client.client_version == null || client.client_version > version || client.v !== 2) {
     const minute = 60000;
     let hash = 0;
     for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
     const anchor = Math.floor(lastCall.getTime() / minute) * minute;
     const before = minutes => new Date(anchor - minutes * minute).toISOString();
-    const version = 11 + hash % 7;
-    sync = id === PACKAGE_BEHIND_PRODUCT
-      ? { version, published_at: before(35), client_version: version - 1, pulled_at: before(60) }
-      : {
-        version, published_at: before((1 + hash % 3) * 1440 + (hash % 5) * 60),
-        client_version: version, pulled_at: before(5 + hash % 40)
-      };
+    client = id === PACKAGE_BEHIND_PRODUCT && version > 1
+      ? { v: 2, client_version: version - 1, pulled_at: before(60) }
+      : { v: 2, client_version: version, pulled_at: before(5 + hash % 40) };
+    store[id] = client;
+    writePackageStore(PACKAGE_SYNC_KEY, store);
   }
-  store[id] = sync;
-  writePackageStore(PACKAGE_SYNC_KEY, store);
-  return sync;
+  return { version, published_at, client_version: client.client_version, pulled_at: client.pulled_at };
 }
 
 const packageBehind = sync => sync.client_version != null && sync.client_version < sync.version;

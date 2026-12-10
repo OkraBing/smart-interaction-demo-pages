@@ -1,5 +1,5 @@
-import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-34';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-34';
+import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-40';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-40';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -2918,7 +2918,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-40');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -2950,7 +2950,7 @@ function applyThemeOwnership(catalog) {
 
 function loadCatalog() {
   if (!catalogCache) {
-    catalogCache = fetch(catalogUrl, {cache: 'no-cache'}).then(res => {
+    catalogCache = fetch(catalogUrl).then(res => {
       if (!res.ok) throw new Error('组件目录加载失败（HTTP ' + res.status + ')');
       return res.json();
     }).then(applyThemeOwnership).catch(err => {
@@ -2961,9 +2961,7 @@ function loadCatalog() {
   return catalogCache;
 }
 
-if (typeof window !== 'undefined') {
-  (window.requestIdleCallback || (fn => setTimeout(fn, 800)))(() => { loadCatalog().catch(() => {}); });
-}
+// 2026-12-10：不再在空闲时预先下载组件目录（近 2MB），用到内置组件时才加载
 
 // 对话卡片、组件库预览用：按内置组件 ID 渲染。找不到这个组件时返回 null
 export async function renderBuiltinCard(componentId, params, emit) {
