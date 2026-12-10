@@ -1159,8 +1159,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-88"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-88"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-91"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-91"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1552,8 +1552,8 @@
     return [
       { id: 'basic', title: '基本信息', sub: '起点 · 身份定位' },
       { id: 'compose', title: '子组件编排', sub: '结构 · 显隐' },
-      { id: 'ai', title: 'AI使用说明', sub: 'Prompt 规则' },
-      { id: 'data', title: '数据与事件', sub: '参数 · 映射 · 事件' },
+      { id: 'ai', title: '组件描述', sub: '是什么 · 场景 · 规则' },
+      { id: 'data', title: '参数字段', sub: '字段 · AI 权限 · 回传' },
       { id: 'style', title: '样式', sub: '容器 · 主题' }
     ];
   }
@@ -2967,9 +2967,9 @@
     return [
       { label: '步骤 1 · 基本信息', ok: !!($('f-name').value.trim() && $('f-id').value.trim()) },
       { label: `步骤 2 · 子组件编排（2–${maxChildren()} 个子组件）`, ok: n >= 2 && overLimitCount() === 0 },
-      { label: '步骤 3 · AI 使用说明（Prompt）', ok: $('f-prompt').value.trim().length >= 20 },
-      { label: '步骤 4 · 对外参数与取值范围', ok: state.params.length >= 1 && !getRangeMissing().length && !getFixedMissing().length && !getFactRiskFields().length },
-      { label: '步骤 4 · 事件动作与回传字段', ok: !getUnboundEvents().length && state.returns.every(r => r.name.trim()) },
+      { label: '步骤 3 · 组件描述', ok: $('f-prompt').value.trim().length >= 20 },
+      { label: '步骤 4 · 参数字段与取值范围', ok: state.params.length >= 1 && !getRangeMissing().length && !getFixedMissing().length && !getFactRiskFields().length },
+      { label: '步骤 4 · 参数字段的事件回传', ok: !getUnboundEvents().length && state.returns.every(r => r.name.trim()) },
       { label: '候选 token 预算', ok: !budget.over, bad: '超出预算' }
     ];
   }
@@ -3102,6 +3102,13 @@
   }
 
   function switchStage(mode) {
+    // 2026-12-10 测试页已删：要看没通过的检查时，写在预览底部
+    if (mode === 'test') {
+      const failed = getChecks().filter(c => !c.ok);
+      if (failed.length) $('pv-log').innerHTML = `<b>还差 ${failed.length} 项：${failed.map(c => esc(c.label)).join('、')}</b>`;
+      mode = 'preview';
+    }
+    if (mode === 'schema') mode = 'preview';
     state.stage = mode;
     document.querySelectorAll('[data-stage]').forEach(b => {
       const on = b.dataset.stage === mode;
@@ -3120,7 +3127,8 @@
   function renderFixedBox() {
     const box = $('fixed-box');
     if (!box) return;
-    box.hidden = !isFixedMode();
+    // 2026-12-10 用户定：固定内容和参数字段合并，固定值只在参数表里填，这里不再单独显示
+    box.hidden = true;
     if (box.hidden || box.contains(document.activeElement)) return;
     const list = LISTF().filter(f => String(f.name || '').trim() && f.perm !== 'runtime');
     const ph = f => (f.type === 'array' ? '每项用逗号分隔' : f.type === 'object' ? 'JSON' : f.type === 'number' ? '数字' : '');
@@ -3491,6 +3499,7 @@
         // 子组件结构和每个子组件的属性的 AI 权限：存进组件，编辑时能接着改（沿用内置结构的只作记录）
         compose: { mode: isBuiltin ? state.deriveMode : 'blank', children: composeChildren(primary, secondary) }
       });
+      sessionStorage.setItem('sia-show-prompts', id);
       location.href = E.detailUrl(id);
     } catch (err) {
       creating = false;
@@ -3795,7 +3804,7 @@
       const paramsOk = state.params.length >= 1 && !getRangeMissing().length && !fixedMissing().length && !getFactRiskFields().length;
       return [
         ...getChecks0().map(c => (c.label === '步骤 1 · 基本信息' ? { ...c, label: '步骤 1 · 基本信息（名称 1–20 字）', ok: !!name && name.length <= 20 }
-          : c.label === '步骤 4 · 对外参数与取值范围' ? { ...c, ok: paramsOk } : c)),
+          : c.label === '步骤 4 · 参数字段与取值范围' ? { ...c, ok: paramsOk } : c)),
         { label: 'AI 使用说明 ·「何时使用」至少 6 个字', ok: intent.length >= 6 },
         ...(t ? [{ label: '按钮文案', ok: !!t.submit && (!buttonOf('skip') || !!t.skip) }] : []),
         ...(errors.length ? [{ label: `参数值 · ${errors.join('；')}`, ok: false }] : [])
@@ -3870,6 +3879,7 @@
       try {
         const r = await E.save(comp, payload);
         guard.release();
+        sessionStorage.setItem('sia-show-prompts', r.id);
         location.href = E.detailUrl(r.id);
       } catch (err) {
         saving = false;
@@ -3900,9 +3910,18 @@
     loadPreset(qTpl && presets[qTpl] && qTpl !== 'blank_free' ? qTpl : 'entity_detail_card');
   }
   renderAll();
+  // 右栏只留预览；预览栏「测试」用自己的测试模型按组件描述生成问题。组件 Prompts 提交后在组件详情里弹出
+  document.querySelector('.wb-stage .stage-tabs')?.setAttribute('hidden', '');
+  window.SiaEdit?.mountTester?.({
+    canvas: $('pv-canvas'),
+    toolbar: document.querySelector('#stage-preview .pv-toolbar'),
+    getPrompt: () => $('f-prompt').value,
+    getName: () => $('f-name').value.trim(),
+    getParams: () => { try { return JSON.parse($('mock-json').value) || {}; } catch { return {}; } }
+  });
   if (window.SiaEdit?.active) startEdit();
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
-  fetch('../builtin-components/catalog.json?v=mx8rdqrp-88').then(r => (r.ok ? r.json() : null)).then(c => {
+  fetch('../builtin-components/catalog.json?v=mx8rdqrp-91').then(r => (r.ok ? r.json() : null)).then(c => {
     if (!c) return;
     CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
     renderChildrenTable();

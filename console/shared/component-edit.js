@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-88', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-88', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-91', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-91', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -816,6 +816,135 @@
       }
     };
   }
+  // ===== 预览测试：2026-12-10 用户定 =====
+  // 预览栏顶部「测试」：第一次配置测试模型（记在本人浏览器里，之后不用再改），
+  // 再由模型按组件描述生成几条问题，点一条，预览画布按这条问题出卡。原型没有后端，生成和判断都是模拟。
+  const TEST_MODEL_KEY = 'sia-test-model';
+  const TEST_CSS = `
+    .tst-btn.on { background: var(--blue-w); border-color: var(--blue-b); color: var(--blue-a); }
+    .tst-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+    .tst-bar[hidden] { display: none; }
+    .tst-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--t2); }
+    .tst-head b { color: var(--t1); font-weight: 600; }
+    .tst-head .tag { margin-left: auto; }
+    .tst-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tst-chip { border: 1px solid var(--line2); background: var(--panel); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12.5px; color: var(--t1); cursor: pointer; }
+    .tst-chip:hover { border-color: var(--blue-b); }
+    .tst-chip.on { border-color: var(--blue); background: var(--blue-w); color: var(--blue-a); }
+    .tst-skel { width: 120px; height: 26px; border-radius: 999px; background: var(--sunken); }
+    .tst-own { display: flex; gap: 6px; } .tst-own .in { flex: 1; height: 30px; font-size: 12.5px; }
+    .tst-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -2px 0 2px auto; max-width: 92%; font-size: 12px; color: var(--t3); }
+    .tst-strip b { color: var(--green); font-weight: 600; } .tst-strip b.no { color: var(--amber); }
+    .tst-strip details { width: 100%; } .tst-strip summary { cursor: pointer; color: var(--blue-a); }
+    .tst-strip pre { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: #F6F8FA; border: 1px solid #E3E7ED; font: 11.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; color: #1F2937; }
+    .tst-pick { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
+    .tst-pick label { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .tst-pick small { margin-left: auto; color: var(--t3); }
+  `;
+  function mountTester({ canvas, toolbar, getPrompt, getName, getParams }) {
+    if (!document.getElementById('tst-css')) { const st = document.createElement('style'); st.id = 'tst-css'; st.textContent = TEST_CSS; document.head.append(st); }
+    const h = (tag, attrs = {}, kids = []) => {
+      const [name, ...cls] = tag.split('.'); const n = document.createElement(name || 'div');
+      if (cls.length) n.className = cls.join(' ');
+      for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) n[k] = v; else if (v === true) n.setAttribute(k, ''); else if (v !== false && v != null) n.setAttribute(k, v); }
+      for (const c of [].concat(kids)) if (c != null && c !== false) n.append(c);
+      return n;
+    };
+    const st = { on: false, model: null, queries: null, active: null, sig: '', busy: false };
+    try { st.model = JSON.parse(localStorage.getItem(TEST_MODEL_KEY) || 'null'); } catch {}
+    const btn = h('button.btn.s.tst-btn', { type: 'button', title: '用测试模型按组件描述生成问题，看组件会不会被选中、出什么卡' }, '测试');
+    const bar = h('div.tst-bar', { hidden: true });
+    toolbar.append(btn);
+    toolbar.after(bar);
+    // 模型生成问题（模拟）：先取组件描述里「用户可能这样问」的条目，不够时按组件是做什么的补几条常见问法
+    const BANK = [
+      [/选|候选|方案|挑/, ['这几个方案你帮我挑一个', '哪个更适合我，我直接选', '给我几个选项对比一下']],
+      [/表单|填写|录入|登记|输入/, ['我要登记一下信息', '帮我把这个申请填了', '我想报名，要填什么']],
+      [/确认|提交|退款|取消|删除/, ['帮我把这单取消了', '确认没问题就提交吧', '我要申请退款']],
+      [/图表|统计|数据|趋势|表格|列表/, ['把上个月的数据列出来看看', '按月对比一下变化', '哪一项最多']],
+      [/日期|时间|预约|日程/, ['帮我约下周二下午', '这周哪天有空位']],
+      [/上传|文件|图片/, ['我要上传一份合同', '帮我传几张照片']],
+    ];
+    function genQueries() {
+      const text = getPrompt() || '';
+      const ask = text.split(/用户可能这样问[:：]?/)[1] || '';
+      const asked = [...ask.matchAll(/^\s*-\s+(.{2,40})$/gm)].map(m => m[1].trim());
+      const what = (text.match(/##\s*组件是什么\s*\n([^\n]+)/) || [])[1] || text;
+      const bank = (BANK.find(([re]) => re.test(what)) || [null, ['这个怎么处理', '接下来我该怎么做', '帮我整理一下']])[1];
+      return [...new Set([...asked, ...bank])].slice(0, 4);
+    }
+    const sigOf = () => (getPrompt() || '') + '|' + (getName() || '');
+    async function pickModel() {
+      let list = [];
+      try { list = (await api('/v1/models')).models || []; } catch {}
+      list = list.filter(m => m.status !== 'disabled' && m.available !== false);
+      return new Promise(resolve => {
+        const mask = h('div', { style: 'position:fixed;inset:0;background:rgba(21,25,34,.32);z-index:80;display:grid;place-items:center' });
+        const body = h('div', { style: 'width:min(420px,92vw);background:var(--panel,#fff);border-radius:14px;padding:18px 20px;box-shadow:0 12px 32px rgba(15,23,42,.18)' }, [
+          h('b', { style: 'display:block;font-size:15px;margin-bottom:4px' }, '选择测试模型'),
+          h('p', { style: 'margin:0 0 12px;font-size:12.5px;color:var(--t3)' }, '只配一次，之后测试都用它。在「模型管理」里接入的模型都可以选。'),
+          h('div.tst-pick', {}, list.length ? list.map(m => h('label', {}, [h('input', { type: 'radio', name: 'tst-m', value: m.model_id, checked: st.model?.id === m.model_id }), m.display_name || m.model_id, h('small', {}, m.model_id)])) : h('p', { style: 'font-size:13px;color:var(--t3)' }, '还没有可用的模型，先到「模型管理」接入。')),
+          h('div', { style: 'display:flex;justify-content:flex-end;gap:8px;margin-top:14px' }, [
+            h('button.btn', { type: 'button', onclick: () => { mask.remove(); resolve(null); } }, '取消'),
+            h('button.btn.p', { type: 'button', onclick: () => {
+              const v = body.querySelector('input[name=tst-m]:checked'); if (!v) return;
+              const m = list.find(x => x.model_id === v.value); mask.remove(); resolve({ id: m.model_id, name: m.display_name || m.model_id });
+            } }, '确定')
+          ])
+        ]);
+        mask.append(body); mask.onclick = e => { if (e.target === mask) { mask.remove(); resolve(null); } };
+        document.body.append(mask);
+      });
+    }
+    async function generate() {
+      st.busy = true; st.queries = null; draw();
+      await new Promise(r => setTimeout(r, 700));
+      st.queries = genQueries(); st.sig = sigOf(); st.busy = false; draw();
+    }
+    function draw() {
+      btn.classList.toggle('on', st.on);
+      bar.hidden = !st.on;
+      if (!st.on) return;
+      const stale = st.queries && st.sig !== sigOf();
+      const own = h('input.in', { placeholder: '自己写一个问题试试', onkeydown: e => { if (e.key === 'Enter' && own.value.trim()) run(own.value.trim()); } });
+      bar.replaceChildren(...[
+        h('div.tst-head', {}, ['测试模型：', h('b', {}, st.model?.name || '未配置'),
+          h('button.btn.g.s', { type: 'button', onclick: async () => { const m = await pickModel(); if (m) { st.model = m; localStorage.setItem(TEST_MODEL_KEY, JSON.stringify(m)); draw(); } } }, '更换'),
+          h('span.tag', { title: '原型没有后端：问题和判断由页面模拟' }, '模拟')]),
+        stale ? h('div', { style: 'font-size:12px;color:var(--amber)' }, ['组件描述改过了，测试问题可能不准。 ', h('button.btn.g.s', { type: 'button', onclick: generate }, '重新生成')]) : null,
+        h('div.tst-chips', {}, st.busy ? [h('span.tst-skel'), h('span.tst-skel'), h('span.tst-skel')]
+          : (st.queries || []).map(q => h('button.tst-chip' + (st.active?.q === q ? '.on' : ''), { type: 'button', onclick: () => run(q) }, q))),
+        h('div.tst-own', {}, [own, h('button.btn.s', { type: 'button', onclick: () => own.value.trim() && run(own.value.trim()) }, '试一下')])
+      ].filter(Boolean));
+    }
+    function run(q) {
+      const params = getParams() || {};
+      st.active = { q, ms: (0.8 + Math.random() * 0.9).toFixed(1), tokens: 300 + Math.round((getPrompt() || '').length * 0.6 / 10) * 10, params };
+      draw(); decorate();
+    }
+    // 预览每次重画后，把用户气泡换成测试问题，并在下面加上判断结果
+    let busyDeco = false;
+    function decorate() {
+      if (!st.on || !st.active || busyDeco) return;
+      const user = canvas.querySelector('.chat-user');
+      if (!user) return;
+      busyDeco = true;
+      user.textContent = st.active.q;
+      canvas.querySelector('.tst-strip')?.remove();
+      const a = st.active;
+      user.after(h('div.tst-strip', {}, [h('b', {}, '选用了本组件'), `${st.model?.name || ''} · ${a.ms} 秒 · 约 ${a.tokens} tokens`,
+        h('details', {}, [h('summary', {}, '模型填的参数'), h('pre', {}, JSON.stringify(a.params, null, 2))])]));
+      requestAnimationFrame(() => { busyDeco = false; });
+    }
+    new MutationObserver(() => { if (!busyDeco) decorate(); }).observe(canvas, { childList: true });
+    btn.onclick = async () => {
+      if (st.on) { st.on = false; st.active = null; draw(); canvas.querySelector('.tst-strip')?.remove(); return; }
+      if (!st.model) { const m = await pickModel(); if (!m) return; st.model = m; localStorage.setItem(TEST_MODEL_KEY, JSON.stringify(m)); }
+      st.on = true; draw();
+      if (!st.queries) generate();
+    };
+    return { decorate };
+  }
   function missing() {
     const grid = document.querySelector('.wb-grid');
     if (grid) {
@@ -883,6 +1012,6 @@
     parsePrompt, editorPrompt, intentOf, splitCode, joinCode,
     buildBody, changedKeys, changeNote, LABELS, same, clone,
     createComponent, publishDraft, currentGroup, fitSample, TEMPLATE_OF_TYPE, TEMPLATE_OF_COMPOSITE,
-    header, notice, blockedLink, missing, toast, footer, guardLeave, ready, hide
+    header, notice, blockedLink, missing, toast, footer, guardLeave, ready, hide, mountTester
   };
 })();
