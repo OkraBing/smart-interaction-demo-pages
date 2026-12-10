@@ -3,11 +3,11 @@
 import {
   api, el, clear, I, seg, menu, toast, dialog, confirm, copyText, failed,
   productBar, guardLeave, replaceRoute, curProductId, state as coreState
-} from "../core.js?v=mx8rdqrp-220";
+} from "../core.js?v=mx8rdqrp-234";
 import {
   renderInstance, applyStyle, normTheme, deriveDark,
   FONT_LIST, SHADOW_STOPS, PAD_STOPS, shadowCss
-} from "../cards.js?v=mx8rdqrp-220";
+} from "../cards.js?v=mx8rdqrp-234";
 
 const STYLE = `
     /* ==========================================================================

@@ -753,7 +753,7 @@
             <div id="step-ai" hidden>
               <section class="form-sec">
                 <div class="form-sec-head"><h3>组件描述</h3></div>
-                <p class="card-sub">写清组件是什么、什么时候用、什么时候不用。</p>
+                <p class="card-sub">写清组件是什么、什么时候用。</p>
                 <div class="prompt-box">
                   <div class="prompt-bar">
                     <div class="prompt-pills">
@@ -763,7 +763,7 @@
                     </div>
                     <span class="xs muted mono" id="prompt-count">0 字</span>
                   </div>
-                  <textarea id="f-prompt" class="prompt-ta" spellcheck="false" aria-label="组件描述"></textarea>
+                  <textarea id="f-prompt" maxlength="800" class="prompt-ta" spellcheck="false" aria-label="组件描述"></textarea>
                   <div class="prompt-foot" hidden style="display:none">
                     <span id="prompt-note">按三段写：组件是什么、适用场景、调用规则</span>
                     <span class="mono" id="prompt-tokens">~0 tokens</span>
@@ -1283,8 +1283,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-220"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-220"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-234"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-234"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1603,13 +1603,15 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   function formatPrompt(p) {
     const ex = p.examples.split('\n').filter(Boolean).map(line => `- ${line}`).join('\n');
     // 2026-12-10 用户定：用户只写组件描述（是什么、适用场景、调用规则），系统再结合参数字段生成给模型的 Prompts
-    return `## 组件是什么\n${p.desc}\n\n## 适用场景\n${p.when}\n\n## 调用规则\n- 何时不用：${p.not}\n- 单轮对话最多调用 1 次；需要多方案选择或表单录入时，优先用对应组件。\n- 用户可能这样问：\n${ex.replace(/^- /gm, '  - ')}`;
+    return `## 组件是什么\n${p.desc}\n\n## 适用场景\n${p.when}\n\n## 调用规则\n- 单轮对话最多调用 1 次；需要多方案选择或表单录入时，优先用对应组件。\n- 用户可能这样问：\n${ex.replace(/^- /gm, '  - ')}`;
   }
 
   const promptTokens = () => Math.max(1, Math.round($('f-prompt').value.trim().length * 0.7));
   function updatePromptStats() {
     const len = $('f-prompt').value.trim().length;
-    $('prompt-count').textContent = `${len} 字`;
+    // 2026-12-10 用户定：组件描述最多 800 字，计数显示上限，接近上限变橙色
+    $('prompt-count').textContent = `${len} / 800 字`;
+    $('prompt-count').style.color = len >= 800 ? 'var(--red, #D92D20)' : len >= 720 ? 'var(--amber, #B26B00)' : '';
     $('prompt-tokens').textContent = `~${promptTokens()} tokens`;
     // 内容固化时模型不传参，正文里如果还留着「填参要求」段，提示一下
     const stale = isFixedMode() && /^##\s*填参要求/m.test($('f-prompt').value);
@@ -2475,7 +2477,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   async function pvRenderBuiltin(slot, entry) {
     if (!slot) return;
     const my = ++pvSeq;
-    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-220').catch(() => null);
+    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-234').catch(() => null);
     const mod = await pvBt;
     if (my !== pvSeq || !slot.isConnected || !mod?.renderBuiltinCard) return;
     let node = null;
@@ -3898,7 +3900,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     renderCard: async (q) => {
       const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
       if (!entry) { const src = $('pv-canvas').querySelector('.demo-surface, .chat-bot > :last-child'); return src ? src.cloneNode(true) : null; }
-      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-220').catch(() => null);
+      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-234').catch(() => null);
       const mod = await pvBt; if (!mod?.renderBuiltinCard) return null;
       const p = pvParams(q);
       const node = await mod.renderBuiltinCard(entry.metadata.component_id, p, () => {});
@@ -3930,7 +3932,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 })();
 </script>
-<script src="../shared/nav.js?v=mx8rdqrp-220"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-220"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-234"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-234"></script>
 </body>
 </html>

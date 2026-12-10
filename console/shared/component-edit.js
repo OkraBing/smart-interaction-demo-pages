@@ -9,8 +9,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-220', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-220', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-234', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-234', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -186,7 +186,6 @@
     let when = String(x.when || '').trim();
     if (what && when.startsWith(what)) when = when.slice(what.length).trim();
     const rules = [
-      `- 何时不用：${x.not || '无'}`,
       ...String(x.guide || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => (/^[-•*]/.test(l) ? l : '- ' + l)),
       x.similar ? `- ${titles.similar}：${x.similar.replace(/\s*\n\s*/g, '；')}` : '',
       x.examples.length ? `- 用户可能这样问：\n${x.examples.map(e => `  - ${e}`).join('\n')}` : ''

@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-220';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-220';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-234';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-234';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -2546,7 +2546,10 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .detail-head-top { margin-top:8px }
 .builtin-page .detail-purpose { margin-top:12px !important }
 .builtin-page .component-tabs { position:relative }
-.builtin-page .tabbar-actions { position:absolute; right:0; top:calc(50% - 5px); transform:translateY(-50%); margin:0 }
+#tabbar { display:flex !important; align-items:center !important; border-bottom:1px solid var(--line) }
+#tabbar > .tabs { border-bottom:0 !important }
+#tabbar > .tabbar-actions { position:static; margin:0 0 8px auto; padding:0 !important; transform:none; align-self:center }
+#tabbar > .tabbar-actions .btn { height:28px }
 .builtin-page .detail-back:hover { color:var(--blue) }
 /* 2026-12-10 交互稿 K7：列表页，和组件库同一套分组卡片 */
 .bl-page .bl-tools { display:flex; gap:8px; align-items:center; margin-bottom:16px }
@@ -3511,7 +3514,7 @@ export async function builtin(container, params = []) {
                     el('pre.agent-prompt', {tabindex: 0, style: 'max-height:60vh;overflow:auto'}, el('code', {}, text))
                   ])
                 });
-              }}, '组件 Prompts');
+              }}, '查看完整组件 Prompts');
         // 2026-12-10 用户定：页头只留名称、标签（英文名、版本、能否直接调用）和一句用途；分组在侧栏里已有，不再重复
         detailHeader.replaceChildren(el('div.detail-header', {}, [
           el('a.detail-back', {href: '#/builtin'}, [I('left'), '内置组件库']),
