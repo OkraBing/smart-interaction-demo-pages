@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-77';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-77';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-80';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-80';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -7,8 +7,7 @@ const buttonId = 'basic.button';
 const hrefFor = id => '#/builtin/' + encodeURIComponent(id);
 const runtimeMetrics = ['渲染成功', '曝光', '点击', '动作结果'];
 const canvasTabs = [
-  ['preview', '组件预览'],
-  ['tool_schema', '工具调用 JSON']
+  ['preview', '组件预览']
 ];
 // 不交给 AI 选用、只作为其他组件的子组件出现的内置组件。catalog.json 不记这一项，在这里维护。
 // 2026-12-10：布局类（只管排布）、依附类（要挂在别的组件上）、页面导航类也算仅作子组件，模型不能单独调用
@@ -1716,8 +1715,7 @@ const { modulesFor, renderDefinition, createButtonStyleCanvas, buildGeneratedPro
 // 2026-12-10 用户再定：组件 Prompts 和组件描述合并，组件描述只放何时使用、不适用场景；完整 Prompts 在页头按钮里看
 const baseModules = [
   ['overview', '组件描述'],
-  ['props', '参数字段'],
-  ['events', '事件与回传']
+  ['props', '参数字段']
 ];
 const compositeModules = [...baseModules, ['composition', '组合']];
 const modulesFor = component => isComposite(component) ? compositeModules : baseModules;
@@ -1917,6 +1915,8 @@ function buildGeneratedPrompt(component, selectionSections, tool) {
     ['## 组件概述', ...overview].join('\n'),
     guidance.length ? ['## ' + styleGuidanceTitle, ...guidance].join('\n\n') : null
   ].filter(Boolean);
+  const ret = returnSentence(component);
+  if (ret) sections.push('## 事件回传\n' + ret);
   if (!tool) return sections.join('\n\n');
 
   const {properties, required} = tool.function.parameters;
@@ -2068,6 +2068,31 @@ const propertyColumns = [
   column('range', '取值范围', permissionScope, '22%')
 ];
 
+// 2026-12-10 用户定：事件回传并进参数字段，作为 Signature 的后段——用户在卡片上的操作产生哪些数据回传
+function returnFields(component) {
+  const keysOf = ps => ps?.keys || Object.keys(ps?.properties || {}) || [];
+  return (component.event_schema?.events || []).map(ev => {
+    const ps = ev.payload_schema || {};
+    const keys = ps.oneOf ? [...new Set(ps.oneOf.flatMap(o => Object.keys(o)))] : keysOf(ps);
+    return {event: ev.name, trigger: ev.trigger || '', keys};
+  }).filter(x => x.keys.length);
+}
+function returnSentence(component) {
+  const keys = [...new Set(returnFields(component).flatMap(x => x.keys))];
+  return keys.length ? '用户的选项会被回传：' + keys.join('、') + '。是否把回传数据交给回答模型，由接入方决定。' : '';
+}
+function returnSection(component) {
+  const list = returnFields(component);
+  if (!list.length) return [];
+  return [el('section.section.prop-group', {}, [
+    el('h3.panel-title', {}, ['事件回传', el('small', {}, '用户操作后回传的数据')]),
+    readableTable([
+      column('event', '事件', x => el('code', {}, x.event), '18%'),
+      column('trigger', '什么时候', x => x.trigger, '42%'),
+      column('keys', '回传数据', x => el('span', {}, x.keys.flatMap((k, i) => [i ? '、' : '', el('code', {}, k)])), '40%')
+    ], list, '事件回传')
+  ])];
+}
 function propertiesTab(component, catalogTypes) {
   // 固定五组：基础、外观、布局、交互、高级。数据类属性（数据源等）归到基础属性
   const merged = {basic: [], appearance: [], interaction: [], layout: [], advanced: []};
@@ -2092,7 +2117,8 @@ function propertiesTab(component, catalogTypes) {
           ])))
         ]) : null
       ]);
-    })
+    }),
+    ...returnSection(component)
   ]);
 }
 
@@ -2641,6 +2667,9 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .detail-title .tag { font-size:12px; font-weight:500; vertical-align:middle }
 .builtin-page .detail-meta { display:block; margin-top:4px; font-size:12px; color:var(--t3) }
 .builtin-page .detail-meta code { font-size:12px; color:var(--t3) }
+#tabbar { display:flex; align-items:flex-end; gap:12px }
+#tabbar > .tabs { flex:1; min-width:0 }
+#tabbar .tabbar-actions { flex:none; padding-bottom:6px }
 .builtin-page .theme-list { list-style:none; margin:0; padding:4px 16px 10px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 24px }
 .builtin-page .theme-list li { display:flex; align-items:baseline; gap:8px; padding:6px 0; border-bottom:1px dashed var(--line); min-width:0; font-size:var(--fs-13) }
 .builtin-page .theme-list code { flex:none; font-size:12px; color:var(--t2) }
@@ -3076,7 +3105,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-77');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-80');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -3234,6 +3263,7 @@ export async function builtin(container, params = []) {
       let component = byId.get(params[0]) || byId.get(lastSelectedId) || byId.get('Button') || entries[0];
       lastSelectedId = component.metadata.component_id;
       let active = 'overview';
+      let headerPromptBtn = null; // 页头渲染时生成，放到定义页签行右侧
       let activeCanvasTab = 'preview';
       let preview = null;
       let selectionSections;
@@ -3379,11 +3409,14 @@ export async function builtin(container, params = []) {
       }
 
       function renderTabs(focus = false) {
+        if (!headerPromptBtn) renderHeader();
         renderComponentTabs(tabbar, definitionPane, modulesFor(component), active, key => {
           if (active === key) return;
           active = key;
           renderTabs(true);
         }, focus);
+        // 「组件 Prompts」放在组件描述、参数字段这一行的右侧
+        if (headerPromptBtn) tabbar.append(el('div.tabbar-actions', {}, headerPromptBtn));
         definitionPane.replaceChildren(renderDefinition(component, active, {
           preview, catalogTypes, selectionSections, tool, byId, parents: parentsOf(component)
         }));
@@ -3418,7 +3451,7 @@ export async function builtin(container, params = []) {
         const tokens = selection.selectable
           ? Math.max(10, Math.round(estimateTokens(buildGeneratedPrompt(component, selectionSections, tool)) / 10) * 10)
           : null;
-        const promptBtn = el('button.btn.s', {type: 'button', onclick: () => {
+        headerPromptBtn = el('button.btn.s', {type: 'button', onclick: () => {
                 // 组件 Prompts = 组件描述 + 参数字段，拼成交给模型的完整说明
                 const text = buildGeneratedPrompt(component, selectionSections, tool);
                 dialog({
@@ -3443,7 +3476,7 @@ export async function builtin(container, params = []) {
                 title: selection.selectable ? '模型可以单独调用' : selection.reason
               }, selection.selectable ? '可直接调用' : '仅作子组件')
             ]),
-            el('div.detail-actions', {}, [promptBtn, createHref ? el('a.btn.s.p', {href: createHref}, '基于当前组件新建组件') : null])
+            el('div.detail-actions', {}, [createHref ? el('a.btn.s.p', {href: createHref}, '基于当前组件新建组件') : null])
           ]),
           el('p.detail-description.detail-purpose', {}, [
             metadata.description,

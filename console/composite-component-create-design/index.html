@@ -1156,9 +1156,19 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-77"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-77"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-80"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-80"></script>
 <script>
+  // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
+  // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
+  (() => {
+    const ai = document.querySelector('[data-aimode]')?.closest('.field');
+    const data = document.getElementById('step-data');
+    if (ai && data) { const sec = document.createElement('section'); sec.className = 'form-sec'; sec.append(ai); data.prepend(sec); }
+    for (const el of [document.querySelector('[aria-label="适用范围"]'), document.getElementById('f-tags')]) {
+      const f = el?.closest('.field'); if (f) f.style.display = 'none';
+    }
+  })();
 (() => {
   // 授权动作清单（console/shared/actions.js）。脚本没加载到时按空清单处理，页面不报错。
   const Actions = window.SiaActions || { TYPES: [], list: () => [], get: () => null, typeLabel: k => k };
@@ -3889,7 +3899,7 @@
   renderAll();
   if (window.SiaEdit?.active) startEdit();
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
-  fetch('../builtin-components/catalog.json?v=mx8rdqrp-77').then(r => (r.ok ? r.json() : null)).then(c => {
+  fetch('../builtin-components/catalog.json?v=mx8rdqrp-80').then(r => (r.ok ? r.json() : null)).then(c => {
     if (!c) return;
     CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
     renderChildrenTable();

@@ -1133,9 +1133,19 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-77"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-77"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-80"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-80"></script>
 <script>
+  // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
+  // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
+  (() => {
+    const ai = document.querySelector('[data-aimode]')?.closest('.field');
+    const data = document.getElementById('step-data');
+    if (ai && data) { const sec = document.createElement('section'); sec.className = 'form-sec'; sec.append(ai); data.prepend(sec); }
+    for (const el of [document.querySelector('[aria-label="适用范围"]'), document.getElementById('f-tags')]) {
+      const f = el?.closest('.field'); if (f) f.style.display = 'none';
+    }
+  })();
 (() => {
   const presets = {
     button: {
@@ -1602,6 +1612,20 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     if (!isLast) $('btn-next').textContent = "下一步";
   }
 
+  // 参数是否回传：回传字段里有一条来源是这个参数
+  const isReturned = f => state.outputs.some(o => o.from === 'param:' + f.name.trim());
+  function setReturned(f, on) {
+    const n = f.name.trim();
+    if (!n) return;
+    const i = state.outputs.findIndex(o => o.from === 'param:' + n);
+    if (on && i < 0) state.outputs.push({ name: n, type: f.type === 'enum' ? 'string' : f.type, req: !!f.req, from: 'param:' + n, desc: String(f.desc || '').split('：')[0] });
+    if (!on && i >= 0) state.outputs.splice(i, 1);
+  }
+  // Prompt 里的回传说明：用户的选项会被回传
+  function returnNote() {
+    const names = state.actMode === 'display' ? [] : state.outputs.filter(o => o.name.trim()).map(o => o.desc ? `${o.desc}（${o.name.trim()}）` : o.name.trim());
+    return names.length ? `用户的选项会被回传：${names.join('、')}。提交后交给回答模型，据此继续回答。` : '';
+  }
   function renderFieldsTable() {
     const builtin = state.source === 'builtin';
     const fixedAll = isFixedMode();
@@ -1611,6 +1635,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const valHead = fixedAll ? '值' : anyFixed ? '默认值 / 值' : '默认值';
     // 基于内置：字段名、类型是只读文字，叠在一列里，整张表不用横向滚动。空白自定义列多，表可横向滚动，删除列贴右
     tbl.style.minWidth = builtin ? '620px' : '920px';
+    // 2026-12-10 用户定：每个参数可以勾「事件回传」，勾上就成为回传数据（Signature 后段），并在 Prompt 里写明会回传
+    const retCol = state.actMode !== 'display';
     tbl.querySelector('thead').innerHTML = `
       <tr>
         ${builtin
@@ -1620,6 +1646,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         <th style="width:40px">必填</th>
         <th style="width:${fixedAll ? 72 : builtin ? 146 : 156}px">取值范围</th>
         <th style="width:${fixedAll ? 200 : builtin ? 120 : 128}px"${fixedAll ? ' class="req"' : ''}>${valHead}</th>
+        ${retCol ? '<th style="width:64px" title="勾选后，用户在这个字段上的选择会在提交时回传">事件回传</th>' : ''}
         <th>说明 / 约束</th>
         ${builtin ? '' : '<th class="stick-r" style="width:36px"></th>'}
       </tr>`;
@@ -1678,7 +1705,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
 
     const tbody = tbl.querySelector('tbody');
     tbody.innerHTML = state.fields.map((f, idx) => `
-      ${builtin && f.grp && f.grp !== state.fields[idx - 1]?.grp ? `<tr class="grp-row"><td colspan="6">${esc(f.grp)}<span>${state.fields.filter(x => x.grp === f.grp).length} 个属性</span></td></tr>` : ''}
+      ${builtin && f.grp && f.grp !== state.fields[idx - 1]?.grp ? `<tr class="grp-row"><td colspan="${retCol ? 7 : 6}">${esc(f.grp)}<span>${state.fields.filter(x => x.grp === f.grp).length} 个属性</span></td></tr>` : ''}
       <tr>
         ${builtin
           ? `<td><code class="mono">${esc(f.name)}</code><div class="mono muted" style="margin-top:2px;font-size:11px;">${esc(f.type)}</div></td>`
@@ -1688,6 +1715,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         <td>${reqCell(f, idx)}</td>
         <td>${rangeCell(f, idx)}</td>
         <td>${valCell(f, idx)}</td>
+        ${retCol ? `<td style="text-align:center"><input type="checkbox" data-ret="${idx}" aria-label="${esc(f.name)} 事件回传" ${isReturned(f) ? 'checked' : ''}></td>` : ''}
         <td><input class="in" data-i="${idx}" data-k="desc" value="${esc(f.desc)}" aria-label="说明"></td>
         ${builtin ? '' : `<td class="stick-r"><button type="button" class="btn g s" data-del="${idx}" title="删除">✕</button></td>`}
       </tr>
@@ -1719,6 +1747,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     });
     tbody.querySelectorAll('[data-del]').forEach(btn => {
       btn.onclick = () => { state.fields.splice(Number(btn.dataset.del), 1); renderFieldsTable(); renderOutputsTable(); renderPreview(); };
+    });
+    tbody.querySelectorAll('[data-ret]').forEach(el => {
+      el.onchange = () => { setReturned(state.fields[Number(el.dataset.ret)], el.checked); renderOutputsTable(); renderPreview(); };
     });
 
     // 基于内置时字段来自内置组件，不能新增
@@ -2223,7 +2254,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       ai_selectable: $('f-routing').checked,
       name: $('f-name').value.trim(),
       keywords: splitList($('f-tags').value),
-      prompt: $('f-prompt').value.trim(),
+      prompt: [$('f-prompt').value.trim(), returnNote()].filter(Boolean).join('\n\n'),
       tool_parameters: buildToolParams(),
       ...(fixed || Object.keys(fixedParams).length ? { fixed_params: fixedParams } : {}),
       ...(runtimeParams.length ? { runtime_params: runtimeParams } : {}),
@@ -3309,7 +3340,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   else {
     // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
     const before = JSON.stringify(state.fields);
-    fetch('../builtin-components/catalog.json?v=mx8rdqrp-77').then(r => (r.ok ? r.json() : null)).then(c => {
+    fetch('../builtin-components/catalog.json?v=mx8rdqrp-80').then(r => (r.ok ? r.json() : null)).then(c => {
       if (!c) return;
       CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
       builtinByType = builtinListFromCatalog(c);
