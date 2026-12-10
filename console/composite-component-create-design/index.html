@@ -588,16 +588,17 @@
       <div><b>智能交互助手</b><small>配置端</small></div>
     </div>
     <div class="tp">智能对话</div>
-    <a class="nav-row" href="../#/history">对话体验</a>
+    <a class="nav-row" href="../#/try">对话体验</a>
     <div class="tp">智能交互</div>
     <a class="nav-row" href="../#/library" aria-current="page">组件库</a>
     <a class="nav-row" href="../#/themes">风格主题</a>
     <a class="nav-row" href="../#/effect">智能组件分析</a>
     <div class="tp">智能路由</div>
-    <a class="nav-row" href="../#/routing">路由策略</a>
-    <a class="nav-row" href="../#/routing-stats">智能路由分析</a>
+    <a class="nav-row" href="../#/policies">路由策略</a>
+    <a class="nav-row" href="../#/routing">智能路由分析</a>
     <div class="tp">系统设置</div>
     <a class="nav-row" href="../#/models">模型管理</a>
+    <a class="nav-row" href="../#/profiles">模型画像</a>
     <a class="nav-row" href="../#/products">Agent 管理</a>
     <a class="nav-row" href="../#/builtin">内置组件库</a>
   </aside>
@@ -1087,7 +1088,7 @@
               <div class="test-sec-head"><b>意图命中与出卡测试</b><span class="xs muted">验证 Prompt 触发</span></div>
               <div class="check-row" style="font-size:12px;">
                 <span>回答模型</span>
-                <span><b class="mono" id="test-model">Atlas-72B</b> <span class="muted">· 来自当前产品的<a href="../#/routing" target="_blank" rel="noopener">路由策略</a></span></span>
+                <span><b class="mono" id="test-model">DeepSeek V4 Pro</b> <span class="muted">· 来自当前产品的<a href="../#/policies" target="_blank" rel="noopener">路由策略</a></span></span>
               </div>
               <div class="test-chips" id="test-chips"></div>
               <div class="test-row">
@@ -1133,8 +1134,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-49"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-49"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-52"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-52"></script>
 <script>
 (() => {
   // 授权动作清单（console/shared/actions.js）。脚本没加载到时按空清单处理，页面不报错。
@@ -3804,7 +3805,7 @@
   renderAll();
   if (window.SiaEdit?.active) startEdit();
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
-  fetch('../builtin-components/catalog.json?v=mx8rdqrp-49').then(r => (r.ok ? r.json() : null)).then(c => {
+  fetch('../builtin-components/catalog.json?v=mx8rdqrp-52').then(r => (r.ok ? r.json() : null)).then(c => {
     if (!c) return;
     CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
     renderChildrenTable();

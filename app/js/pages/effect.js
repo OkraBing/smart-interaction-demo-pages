@@ -1,4 +1,4 @@
-import { el, clear, toast, go, head, I, productBar, curProductId, api, dialog } from '../core.js?v=mx8rdqrp-49';
+import { el, clear, toast, go, head, I, productBar, curProductId, api, dialog } from '../core.js?v=mx8rdqrp-52';
 
 const STYLE_ID = 'ca-effect-page-style';
 const CSS_TEXT = '\n.ca-page {\n  --teal: #0F8A7E;\n  --teal-w: #E6F6F4;\n  --r-card: 14px;\n  --sh-pop: 0 12px 32px rgba(15,23,42,.14);\n}\n.ca-page [hidden] { display: none !important; }\n.ca-page svg.ic { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }\n.ca-page .ca-btn {\n  height: 32px; padding: 0 12px; border-radius: var(--rc, 8px);\n  border: 1px solid var(--line2); background: var(--panel); color: var(--t1);\n  display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500;\n  transition: border-color .14s, background .14s; white-space: nowrap; cursor: pointer;\n}\n.ca-page .ca-btn:hover { border-color: #AEB7C6; background: var(--soft); }\n.ca-page .ca-btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }\n.ca-page .ca-btn.primary:hover { background: var(--blue-h); border-color: var(--blue-h); }\n.ca-page .ca-btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 7px; }\n.ca-page .ca-btn.xs { height: 24px; padding: 0 8px; font-size: 12px; border-radius: 6px; }\n\n.ca-page .tab-cnt {\n  padding: 1px 7px; border-radius: 999px; font-size: 11.5px;\n  background: var(--sunken); color: var(--t3); font-weight: 500; font-variant-numeric: tabular-nums;\n}\n.ca-page .tabs button.on .tab-cnt { background: var(--blue-w); color: var(--blue-a); }\n\n.ca-page .content { padding: 0; }\n.ca-page .content-inner { display: flex; flex-direction: column; gap: 16px; }\n\n.ca-page .filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }\n.ca-page .filter-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }\n.ca-page .filter-item { display: inline-flex; align-items: center; gap: 6px; }\n.ca-page .filter-label { font-size: 12px; color: var(--t3); white-space: nowrap; }\n.ca-page select.ca-in, .ca-page input.ca-in {\n  height: 32px; padding: 0 10px; border-radius: var(--rc, 8px);\n  border: 1px solid var(--line2); background: var(--panel); color: var(--t1); font-size: 13px;\n}\n.ca-page select.ca-in { padding-right: 26px; cursor: pointer; }\n.ca-live { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font-size: 12px; color: var(--t3); }\n.ca-page .sel-trig.ca-in { height: 32px; padding: 0 8px 0 10px; border: 1px solid var(--line2); border-radius: var(--rc, 8px); background: var(--panel); color: var(--t1); font-size: 13px; }\n.ca-page select.ca-in:focus, .ca-page input.ca-in:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(62,99,221,.14); }\n\n.ca-page .ca-seg {\n  display: inline-flex; align-items: center; background: #E7EAF0;\n  padding: 2px; border-radius: 9px; gap: 2px;\n}\n.ca-page .ca-seg button {\n  border: 0; background: transparent; height: 28px; padding: 0 11px;\n  border-radius: 7px; font-size: 12px; color: var(--t2); font-weight: 500; cursor: pointer;\n}\n.ca-page .ca-seg button.active { background: var(--panel); color: var(--t1); font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,.08); }\n\n.ca-page .hero-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }\n.ca-page .hero-card {\n  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card);\n  box-shadow: var(--sh); padding: 16px 16px 13px; display: flex; flex-direction: column;\n  justify-content: space-between; gap: 10px; position: relative; cursor: pointer;\n  transition: border-color .16s, box-shadow .16s, background .16s;\n}\n.ca-page .hero-card:hover { border-color: #C3CCD9; box-shadow: var(--sh-hover); }\n.ca-page .hero-card.active { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(62,99,221,.12); }\n.ca-page .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }\n.ca-page .hero-name { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--t2); }\n.ca-page .hero-icon { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; flex: none; }\n.ca-page .hero-icon svg { width: 14px; height: 14px; }\n.ca-page .hi-exp { background: var(--blue-w); color: var(--blue-a); }\n.ca-page .hi-clk { background: var(--violet-w); color: var(--violet-t); }\n.ca-page .hi-rec { background: var(--green-w); color: var(--green); }\n.ca-page .hi-eff { background: var(--teal-w); color: var(--teal); }\n.ca-page .delta-pill {\n  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px;\n  font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;\n}\n.ca-page .delta-pill.up { background: var(--green-w); color: var(--green); }\n.ca-page .delta-pill.down { background: var(--red-w); color: var(--red); }\n.ca-page .hero-mid { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }\n.ca-page .hero-main-num { display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap; min-width: 0; }\n.ca-page .hero-big { font-size: 28px; font-weight: 700; color: var(--t1); line-height: 1.1; letter-spacing: -0.6px; font-variant-numeric: tabular-nums; }\n.ca-page .hero-unit { font-size: 13px; font-weight: 500; color: var(--t3); margin-left: -4px; }\n.ca-page .hero-paired { font-size: 13px; font-weight: 600; color: var(--t2); background: var(--sunken); padding: 2px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }\n.ca-page .hero-paired.green { background: var(--green-w); color: var(--green); }\n.ca-page .spark { width: 68px; height: 26px; flex: none; }\n.ca-page .tri-rates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }\n.ca-page .tri-item { display: flex; flex-direction: column; gap: 2px; }\n.ca-page .tri-item small { font-size: 11px; color: var(--t3); white-space: nowrap; }\n.ca-page .tri-item b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }\n.ca-page .hero-foot {\n  padding-top: 10px; border-top: 1px solid var(--line); display: flex; align-items: center;\n  justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--t3);\n  font-variant-numeric: tabular-nums; white-space: nowrap;\n}\n.ca-page .hero-foot b { color: var(--t2); font-weight: 600; }\n\n.ca-page .ca-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--sh); }\n.ca-page .card-head {\n  padding: 14px 20px 12px; display: flex; align-items: center; justify-content: space-between;\n  gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line);\n}\n.ca-page .card-title { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--t1); margin: 0; }\n.ca-page .card-sub { font-size: 12px; color: var(--t3); font-weight: 400; }\n.ca-page .up-good { color: var(--green-s); font-weight: 600; }\n.ca-page .down-bad { color: var(--red-s); font-weight: 600; }\n\n.ca-page .chart-body { padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 10px; }\n.ca-page .chart-legend { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12px; }\n.ca-page .legend-items { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }\n.ca-page .lg-i { display: inline-flex; align-items: center; gap: 6px; color: var(--t2); }\n.ca-page .lg-line { width: 12px; height: 3px; border-radius: 2px; }\n.ca-page .svg-wrap { width: 100%; height: 210px; position: relative; }\n.ca-page .svg-wrap svg { width: 100%; height: 100%; display: block; overflow: visible; }\n.ca-page .chart-tip {\n  position: absolute; top: 6px; right: 10px; background: rgba(21,25,34,.92); color: #fff;\n  padding: 7px 11px; border-radius: 8px; font-size: 12px; pointer-events: none;\n  display: flex; gap: 12px; font-variant-numeric: tabular-nums; box-shadow: 0 6px 18px rgba(15,23,42,.18);\n}\n\n.ca-page .dim-tabs {\n  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;\n  padding: 11px 20px; background: var(--soft); border-bottom: 1px solid var(--line);\n}\n.ca-page .dim-pill {\n  height: 29px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line2);\n  background: var(--panel); color: var(--t2); font-size: 12.5px; font-weight: 500;\n  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;\n}\n.ca-page .dim-pill:hover { border-color: #9AA6BA; color: var(--t1); }\n.ca-page .dim-pill.active { background: var(--blue-w); border-color: var(--blue); color: var(--blue-a); font-weight: 600; }\n\n.ca-page .table-toolbar {\n  padding: 10px 20px; display: flex; align-items: center; justify-content: space-between;\n  gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line);\n}\n.ca-page .chip-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }\n.ca-page .fchip {\n  height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid transparent;\n  background: var(--sunken); color: var(--t2); font-size: 12px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;\n}\n.ca-page .fchip span { color: var(--t3); font-variant-numeric: tabular-nums; }\n.ca-page .fchip.active { background: var(--t1); color: #fff; font-weight: 500; }\n.ca-page .fchip.active span { color: rgba(255,255,255,.75); }\n\n.ca-page .table-wrap { width: 100%; overflow-x: auto; }\n.ca-page table.dt { width: 100%; border-collapse: collapse; font-size: 13px; }\n.ca-page table.dt th {\n  text-align: left; font-weight: 500; color: var(--t3); font-size: 12px;\n  padding: 9px 10px; background: var(--soft); border-bottom: 1px solid var(--line);\n  white-space: nowrap; user-select: none;\n}\n.ca-page table.dt th:first-child, .ca-page table.dt td:first-child { padding-left: 18px; }\n.ca-page table.dt th:last-child, .ca-page table.dt td:last-child { padding-right: 18px; }\n.ca-page table.dt th.sort-col { color: var(--blue-a); font-weight: 600; }\n.ca-page table.dt th.r, .ca-page table.dt td.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }\n.ca-page table.dt td { padding: 10px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }\n.ca-page table.dt tbody tr { transition: background .12s; cursor: pointer; }\n.ca-page table.dt tbody tr:hover { background: var(--sel); }\n.ca-page table.dt tbody tr:last-child td { border-bottom: 0; }\n\n.ca-page .cmp-media-row { display: flex; align-items: center; gap: 10px; min-width: 204px; }\n.ca-page .cmp-thumb {\n  width: 74px; height: 48px; flex: none; border-radius: 7px; border: 1px solid #DFE3EC;\n  background: linear-gradient(180deg, #F7F9FC 0%, #EFF2F8 100%); padding: 3px;\n  display: grid; place-items: center; position: relative; box-shadow: inset 0 1px 0 #fff;\n}\n.ca-page .cmp-thumb > svg { width: 100%; height: 100%; display: block; border-radius: 4px; }\n.ca-page .cmp-thumb-pop {\n  display: none; position: absolute; left: 82px; top: 50%; transform: translateY(-50%);\n  width: 236px; padding: 10px; border-radius: 12px; background: var(--panel);\n  border: 1px solid var(--line2); box-shadow: var(--sh-pop); z-index: 45; pointer-events: none;\n}\n.ca-page .cmp-thumb-pop svg { width: 100%; height: 136px; display: block; border-radius: 7px; background: #F4F6FB; border: 1px solid var(--line); }\n.ca-page .cmp-thumb-pop span { display: block; margin-top: 6px; font-size: 11.5px; color: var(--t2); font-weight: 600; text-align: center; }\n.ca-page .cmp-thumb:hover .cmp-thumb-pop { display: block; }\n.ca-page .cmp-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n.ca-page .cmp-name-line { display: flex; align-items: center; gap: 5px; font-weight: 600; color: var(--t1); flex-wrap: wrap; }\n.ca-page .cmp-sub { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 224px; font-size: 11px; color: var(--t3); white-space: nowrap; }\n.ca-page .cmp-id { font-family: var(--mono); font-size: 11px; color: var(--t3); white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.ca-page .cmp-origin { flex: none; }\n.ca-page .cmp-origin::before { content: \'·\'; margin-right: 6px; color: var(--t4); }\n.ca-page .sub-num { display: block; font-size: 11.5px; color: var(--t3); margin-top: 2px; font-weight: 400; }\n\n.ca-page .ca-tag {\n  display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px;\n  border-radius: 5px; font-size: 11.5px; font-weight: 500; white-space: nowrap;\n}\n.ca-page .ca-tag.blue { background: var(--blue-w); color: var(--blue-a); }\n.ca-page .ca-tag.violet { background: var(--violet-w); color: var(--violet-t); }\n.ca-page .ca-tag.teal { background: var(--teal-w); color: var(--teal); }\n.ca-page .ca-tag.gray { background: var(--sunken); color: var(--t2); }\n.ca-page .ca-tag.green { background: var(--green-w); color: var(--green); }\n.ca-page .ca-tag.amber { background: var(--amber-w); color: var(--amber); }\n.ca-page .ca-tag.red { background: var(--red-w); color: var(--red); }\n.ca-page .vtag { font-family: var(--mono); font-size: 11px; padding: 0 5px; height: 18px; line-height: 18px; border-radius: 4px; background: var(--blue-w); color: var(--blue-a); }\n\n.ca-page .rate-bar-cell { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 86px; }\n.ca-page .mini-track { width: 38px; height: 6px; border-radius: 999px; background: var(--sunken); overflow: hidden; flex: none; }\n.ca-page .mini-fill { height: 100%; border-radius: 999px; }\n\n.ca-page .rec-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }\n.ca-page .rec-card { padding: 16px 18px; }\n.ca-page .rec-card .k { font-size: 12px; color: var(--t3); font-weight: 500; }\n.ca-page .rec-card .v { font-size: 24px; font-weight: 700; margin: 5px 0 3px; font-variant-numeric: tabular-nums; }\n.ca-page .rec-card .d { font-size: 12px; color: var(--t3); }\n.ca-page .payload-preview {\n  font-family: var(--mono); font-size: 11.5px; color: var(--t2); background: var(--sunken);\n  border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; max-width: 340px;\n  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle;\n}\n.ca-page table.rec-stream td.payload-cell { width: 100%; max-width: 0; min-width: 240px; }\n.ca-page table.rec-stream .payload-preview { display: block; width: fit-content; max-width: 100%; }\n.ca-page table.rec-stream .rec-cmp-name { font-weight: 600; white-space: nowrap; }\n.ca-page table.dt td.empty-row { text-align: center; color: var(--t3); padding: 28px 10px; cursor: default; }\n.ca-page .matrix-cell { display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; cursor: pointer; }\n.ca-page .matrix-cell input { accent-color: var(--blue); cursor: pointer; }\n\n.ca-page .drawer-backdrop {\n  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.32);\n  z-index: 60; display: flex; justify-content: flex-end;\n}\n.ca-page .ca-drawer {\n  width: 600px; max-width: 94vw; height: 100vh; background: var(--panel);\n  display: flex; flex-direction: column; box-shadow: -12px 0 36px rgba(15,23,42,.16);\n}\n.ca-page .drawer-head {\n  padding: 16px 22px 14px; border-bottom: 1px solid var(--line);\n  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;\n}\n.ca-page .drawer-head h2 { margin: 0; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }\n.ca-page .drawer-meta { margin-top: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }\n.ca-page .drawer-body { flex: 1; overflow-y: auto; padding: 18px 22px 28px; display: flex; flex-direction: column; gap: 18px; }\n.ca-page .drawer-foot {\n  padding: 12px 22px; border-top: 1px solid var(--line);\n  display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--soft);\n}\n.ca-page .d-sec { display: flex; flex-direction: column; gap: 10px; }\n.ca-page .d-sec h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--t1); display: flex; align-items: center; justify-content: space-between; }\n.ca-page .slot-list { display: flex; flex-direction: column; gap: 8px; }\n.ca-page .slot-item {\n  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft);\n  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: center; gap: 12px;\n}\n.ca-page .code-block {\n  margin: 0; padding: 12px 14px; border-radius: 10px; background: #F6F8FA; color: #1F2937; border: 1px solid #E3E7ED; font: 12px/1.6 var(--mono); overflow-x: auto; white-space: pre-wrap;\n}\n.ca-page .def-card {\n  padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft);\n  display: flex; flex-direction: column; gap: 5px;\n}\n.ca-page .def-card b { font-size: 13px; color: var(--t1); display: flex; align-items: center; justify-content: space-between; }\n.ca-page .def-formula { font-family: var(--mono); font-size: 11.5px; color: var(--blue-a); background: var(--blue-w); padding: 4px 8px; border-radius: 6px; width: fit-content; }\n.ca-page .def-desc { font-size: 12.5px; color: var(--t2); margin: 0; line-height: 1.6; }\n.ca-page .def-desc code, .ca-page .def-list code, .ca-page .ev-table code { font-family: var(--mono); font-size: 11.5px; color: var(--blue-a); background: var(--blue-w); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }\n.ca-page .def-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }\n.ca-page .def-list li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; font-size: 12.5px; line-height: 1.6; color: var(--t2); }\n.ca-page .def-list li > b { display: block; font-size: 12.5px; font-weight: 600; color: var(--t1); }\n.ca-page table.dt.plain { border: 1px solid var(--line); border-radius: 10px; border-collapse: separate; border-spacing: 0; overflow: hidden; font-size: 12.5px; }\n.ca-page table.dt.plain tbody tr { cursor: default; }\n.ca-page table.dt.plain tbody tr:hover { background: transparent; }\n.ca-page table.dt.plain th, .ca-page table.dt.plain td { padding: 8px 10px; vertical-align: top; line-height: 1.55; }\n.ca-page table.dt.plain th:first-child, .ca-page table.dt.plain td:first-child { padding-left: 12px; white-space: nowrap; }\n.ca-page table.dt.plain th:last-child, .ca-page table.dt.plain td:last-child { padding-right: 12px; }\n.ca-page table.dt.plain td { color: var(--t2); }\n.ca-page table.dt.plain td:first-child { color: var(--t1); font-weight: 600; }\n\n@media (max-width: 1220px) {\n  .ca-page .hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n}\n';
@@ -167,9 +167,9 @@ export async function effect(root, params = []) {
   // 「按回答模型」：share 是各模型承接的调用占比，其余是相对全局水平的权重，
   // 各模型的次数由当前合计按权重拆分，加起来等于指标卡上的合计
   const ANSWER_MODELS = [
-    { name: '衡岳 Atlas-72B', policy: '质量优先', share: 0.559, trigger: '94.8%', errW: 0.5, fbW: 0.6, clkW: 1.03, recW: 1.04 },
-    { name: '沉思 Sage-R1', policy: '推理比选', share: 0.277, trigger: '92.5%', errW: 1.0, fbW: 1.0, clkW: 1.00, recW: 1.00 },
-    { name: '港航 Harbor-13B', policy: '低延迟兜底', share: 0.164, trigger: '82.4%', errW: 5.0, fbW: 2.6, clkW: 0.89, recW: 0.83 }
+    { name: 'DeepSeek V4 Pro', policy: '专家模式', share: 0.559, trigger: '94.8%', errW: 0.5, fbW: 0.6, clkW: 1.03, recW: 1.04 },
+    { name: 'Qwen3.7 Max', policy: '均衡模式', share: 0.277, trigger: '92.5%', errW: 1.0, fbW: 1.0, clkW: 1.00, recW: 1.00 },
+    { name: 'Llama 3.1 8B', policy: '省钱模式', share: 0.164, trigger: '82.4%', errW: 5.0, fbW: 2.6, clkW: 0.89, recW: 0.83 }
   ];
 
   // 回传数据整块存 JSON，只展示和导出
@@ -228,10 +228,10 @@ export async function effect(root, params = []) {
   ];
 
   const AUDIT_ROWS = [
-    { time: '12-08 23:12', q: '帮我把昨天买的那套办公套装退掉，买错颜色了', cmp: '退订与退款确认卡 · Atlas-72B', st: '校验通过', label: '正确' },
-    { time: '12-08 22:58', q: '推荐一款 7000 块左右适合出差写代码的笔记本', cmp: '需求澄清卡 · Atlas-72B', st: '校验通过', label: '正确' },
-    { time: '12-08 22:41', q: '对比一下企业版和旗舰版 API 并发配额差异', cmp: '方案比选卡 · Harbor-13B', st: '填参截断修正', label: '未标注' },
-    { time: '12-08 22:19', q: '你们周六客服几点上班？', cmp: '时段预约卡 · Harbor-13B', st: '用户跳过', label: '不正确' }
+    { time: '12-08 23:12', q: '帮我把昨天买的那套办公套装退掉，买错颜色了', cmp: '确认卡 · DeepSeek V4 Pro', st: '校验通过', label: '正确' },
+    { time: '12-08 22:58', q: '推荐一款 7000 块左右适合出差写代码的笔记本', cmp: '需求澄清卡 · DeepSeek V4 Pro', st: '校验通过', label: '正确' },
+    { time: '12-08 22:41', q: '对比一下企业版和旗舰版 API 并发配额差异', cmp: '方案比选 · Qwen3.8 27B', st: '填参截断修正', label: '未标注' },
+    { time: '12-08 22:19', q: '你们周六客服几点上班？', cmp: '预约时间 · Qwen3.8 27B', st: '用户跳过', label: '不正确' }
   ];
 
   // ==================== 状态与联动重算 ====================
@@ -254,6 +254,57 @@ export async function effect(root, params = []) {
   let activeProductName = '智能交互助手';
   // 当前产品在对话里产生的事件汇总：{ 组件名: { render, shown, interact, submit, skip, edit, action, action_ok } }
   let LIVE = {};
+  // 2026-12-10：组件清单和各项次数读数据层（组件库 + analytics/components），和组件库、组件详情是同一份。
+  // 读到之前先用上面的示例清单占位；REAL 为真后不再叠加事件（数据层的统计已经含对话里新产生的）。
+  let REAL = false;
+  const THUMB_OF = {};
+  const RENDERER_THUMB = { clarify: 'ClarifyCard', options: 'ClarifyCard', checklist: 'ClarifyCard', quick_reply: 'QuickReplyCard', slot: 'SlotBookingCard', date_range: 'SlotBookingCard',
+    form: 'InfoCollectCard', number: 'InfoCollectCard', range: 'InfoCollectCard', rank: 'ClarifyCard', table_select: 'PlanSelectCard', plans: 'PlanSelectCard', compare: 'PlanSelectCard',
+    confirm: 'ActionConfirmCard', binary: 'ActionConfirmCard', card: 'MetricGroupCard', card_list: 'MetricGroupCard', metrics: 'MetricGroupCard', chart: 'MetricGroupCard', table: 'MetricGroupCard',
+    timeline: 'ProgressTrackerCard', steps: 'ProgressTrackerCard', rating: 'RatingFeedbackCard', nps: 'RatingFeedbackCard', matrix: 'RatingFeedbackCard', sources: 'Sources' };
+  const COMPOSITE_RENDERERS = new Set(['clarify', 'options', 'checklist', 'quick_reply', 'slot', 'form', 'date_range', 'range', 'number', 'rank', 'table_select', 'confirm', 'binary', 'plans', 'compare', 'card', 'card_list', 'metrics', 'timeline', 'steps', 'rating', 'nps', 'matrix', 'sources']);
+  async function loadReal() {
+    const pid = curProductId();
+    const [an, lib] = await Promise.all([
+      api('/api/v2/analytics/components' + (pid === 'assistant' ? '?source=console' : '?product_id=' + encodeURIComponent(pid))), // 助手自己的流量在数据层记作 console 来源
+      api('/api/v2/components')
+    ]);
+    const byCmp = Object.fromEntries((lib.components || []).map(c => [c.id, c]));
+    const rows = (an.ranking || []).map(r => {
+      const c = byCmp[r.component_id];
+      if (!c || c.status !== 'active') return null;
+      const composite = COMPOSITE_RENDERERS.has(c.renderer) && c.generated?.inputs?.shape !== 'single';
+      const own = !!(c.generated?.user || ['新建', '用户新增', '复制', '编辑'].includes(c.source)) || (!!c.source && c.source !== '内置');
+      const hasReturn = Object.keys(c.values_schema?.properties || {}).length > 0 || (c.collect || []).length > 0;
+      const profile = c.kind === 'display' ? 'display_only' : hasReturn ? 'recovery' : 'click_only';
+      const d = r.effective_rate != null && r.prev_effective_rate != null ? (r.effective_rate - r.prev_effective_rate) * 100 : null;
+      THUMB_OF[c.id] = RENDERER_THUMB[c.renderer] || 'ClarifyCard';
+      return {
+        id: c.id, name: c.name, kind: composite ? '组合组件' : '单组件', origin: composite ? (own ? '基于内置' : '内置') : (own ? '自定义' : '内置'),
+        cat: c.category || '展示', ver: 'v' + (c.current || 1), profile,
+        exp: r.exposures || 0, ctr: r.interactive ? +((r.interacted || 0) / r.interactive * 100).toFixed(1) : 0, recCnt: r.submitted || 0,
+        deltaRec: d == null ? '持平' : (d >= 0 ? '+' : '') + d.toFixed(1) + ' pt',
+        ...((c.tools_allowed || []).length || c.builtin_action ? { api: 99.2 } : {})
+      };
+    }).filter(Boolean).sort((a, b) => b.exp - a.exp);
+    if (!rows.length) return;
+    COMPONENTS.length = 0;
+    COMPONENTS.push(...rows);
+    // 回收明细、抽检里的示例换成库里真实的组件；库里没有或当前产品没上线的不显示
+    const MAP = { ClarifyCard: 'cmp-clarify', RatingFeedbackCard: 'cmp-rating', 'biz.order_refund_confirm': 'cmp-confirm', PlanSelectCard: 'cmp-plans' };
+    for (let i = RECOVERED_STREAM.length - 1; i >= 0; i--) {
+      const r = RECOVERED_STREAM[i], t = rows.find(x => x.id === (MAP[r.cmpId] || r.cmpId));
+      if (!t) { RECOVERED_STREAM.splice(i, 1); continue; }
+      r.cmpId = t.id; r.cmpName = t.name; r.ver = t.ver;
+      if (r.fullJson) r.fullJson.component_id = t.id;
+    }
+    REAL = true;
+    const sel = byId('rec-filter-cmp');
+    if (sel) {
+      const rec = rows.filter(x => x.profile === 'recovery');
+      sel.innerHTML = '<option value="all">全部组件</option>' + rec.map(x => `<option value="${x.id}">${x.name}</option>`).join('');
+    }
+  }
 
   function getActiveProductName() {
     const sel = byId('f-product');
@@ -261,6 +312,7 @@ export async function effect(root, params = []) {
   }
 
   function getProductScale(prodName) {
+    if (REAL) return 1; // 组件和次数已经按当前产品从数据层取了，不再按产品名缩放
     if (!prodName || prodName === '智能交互助手') return 1;
     if (prodName === '电商导购助手') return 0.84;
     if (prodName === '官网智能客服') return 0.68;
@@ -299,7 +351,7 @@ export async function effect(root, params = []) {
     const apiCalls = c.api ? (profile === 'recovery' ? rec : clk) : 0;
     const apiOk = c.api ? Math.round(apiCalls * c.api / 100) : 0;
     // 2026-12-10：在历史基线上叠加对话里真实产生的事件（数据层 events，按组件名对应）
-    const lv = LIVE[c.name] || LIVE[c.name.replace(/卡$/, "")] || LIVE[c.name + "卡"];
+    const lv = REAL ? null : LIVE[c.name] || LIVE[c.name.replace(/卡$/, "")] || LIVE[c.name + "卡"];
     if (lv) {
       const shown = lv.shown, inter = profile === 'display_only' ? 0 : Math.min(shown + clk, lv.interact), sub = profile === 'recovery' ? lv.submit : 0;
       return { profile, exp: exp + shown, req: req + lv.render, errPct, fbPct, clk: clk + inter, rec: rec + sub, apiCalls: apiCalls + lv.action, apiOk: apiOk + lv.action_ok, fill: c.fill ?? 93.0 };
@@ -656,7 +708,7 @@ export async function effect(root, params = []) {
         <rect x="62" y="53" width="44" height="11" rx="3.5" fill="#3E63DD"/>
       </svg>`
     };
-    return svgs[id] || svgs.ClarifyCard;
+    return svgs[id] || svgs[THUMB_OF[id]] || svgs.ClarifyCard;
   }
 
   // 「按组件」视图里符合形态、监测画像和搜索词的组件（类型标签另算）
@@ -852,6 +904,7 @@ export async function effect(root, params = []) {
     const c = COMPONENTS.find(x => x.id === cmpId) || COMPONENTS[0];
     const d = derive(c, currentScale());
     const cp = d.profile;
+    pageEl.dataset.cmp = c.id;
     byId('cmp-drawer-title').innerHTML = `${c.name} <span class="vtag">${c.ver}</span>`;
     byId('cmp-drawer-meta').innerHTML = `
       <span class="mono" style="color:var(--t3)">${c.id}</span>
@@ -1141,6 +1194,7 @@ export async function effect(root, params = []) {
       recompute();
     } catch {}
     // 事件：对话里出卡、点击、提交、跳过、修改、动作结果都会记一条，这里叠加到各项指标上
+    try { await loadReal(); recompute(); renderRecoveryTab(); renderAuditTab(); } catch {}
     try {
       const sum = await api('/api/v2/events/summary?product_id=' + encodeURIComponent(curProductId()));
       LIVE = sum.components || {};
@@ -1160,7 +1214,7 @@ export async function effect(root, params = []) {
               : el('p.sm.muted', {}, '还没有事件。到「对话体验」里发一个会出卡片的问题，回来就能看到。') });
         };
         bar.after(el('div.ca-live', {}, [
-          el('span', {}, sum.total ? `指标 = 历史基线 + 对话里产生的 ${sum.total} 条监测事件` : '指标目前是历史基线；对话里出卡、点击、提交后会叠加监测事件'),
+          el('span', {}, sum.total ? `组件和次数与组件库是同一份数据，其中 ${sum.total} 条监测事件来自对话` : '组件和次数与组件库是同一份数据；对话里出卡、点击、提交后会计入'),
           el('button.ca-btn.xs', { type: 'button', onclick: open }, '查看事件')]));
       }
     } catch {}
@@ -1171,7 +1225,7 @@ export async function effect(root, params = []) {
     const btn = e.target.closest('button');
     if (btn && btn.textContent.trim() === '编辑组件') {
       window.closeDrawers?.();
-      go('library');
+      go(REAL && pageEl.dataset.cmp ? 'library/c/' + encodeURIComponent(pageEl.dataset.cmp) : 'library');
     }
   });
 
