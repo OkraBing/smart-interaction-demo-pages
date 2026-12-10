@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-106';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-106';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-135';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-135';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -192,24 +192,24 @@ function styleFallbackLabel(field) {
 function componentSelectionSections(component, byId) {
   const {not_use_cases, similar_components} = component.ai_metadata;
   return [
-    ['不适用场景', not_use_cases],
+    ['何时不用', not_use_cases],
     ['相似组件区分', similar_components]
   ].filter(([, rules]) => rules?.length).map(([label, rules]) => [label, rules.map(rule => {
     if (typeof rule === 'string') return rule;
     const alternatives = (rule.alternatives || []).map(id => ({
-      id, name: byId.get(id)?.metadata.name || id, selectable: !Object.hasOwn(subOnlyComponents, id)
+      id, name: byId.get(id)?.metadata.name || HIDDEN_NAMES.get(id) || id, selectable: !Object.hasOwn(subOnlyComponents, id), hidden: !byId.has(id)
     }));
     return {...rule, alternatives};
   })]);
 }
 
-// 给模型的说明里不推荐「仅作子组件」的组件：替代项只剩这类组件时，「不适用场景」保留场景，「相似组件区分」整条去掉。
+// 给模型的说明里不推荐「仅作子组件」的组件：替代项只剩这类组件时，「何时不用」保留场景，「相似组件区分」整条去掉。
 function modelSelectionSections(sections) {
   return sections.map(([label, rules]) => [label, rules.flatMap(rule => {
     if (typeof rule === 'string' || !rule.alternatives.length) return [rule];
     const alternatives = rule.alternatives.filter(alternative => alternative.selectable);
     if (alternatives.length) return [{...rule, alternatives}];
-    return label === '不适用场景' ? [{...rule, alternatives, note: null}] : [];
+    return label === '何时不用' ? [{...rule, alternatives, note: null}] : [];
   })]).filter(([, rules]) => rules.length);
 }
 
@@ -1360,7 +1360,7 @@ function eventOutput() {
   return {
     element,
     emit(name, payload) {
-      element.hidden = false;
+      return; // 2026-12-10 用户定：预览下方不再展示「最近一次事件」
       output.replaceChildren(el('span.key', {}, name + '\n'), JSON.stringify(payload, null, 2));
     }
   };
@@ -1712,7 +1712,7 @@ function renderCardSample(component, params = {}, emit = () => {}) {
 })();
 const { modulesFor, renderDefinition, createButtonStyleCanvas, buildGeneratedPrompt } = (() => {
 // 2026-12-10 用户定：组件名称（页头）→ 组件描述（给用户看）→ 组件 Prompts（给模型）→ 参数字段（Signature）→ 事件与回传
-// 2026-12-10 用户再定：组件 Prompts 和组件描述合并，组件描述只放何时使用、不适用场景；完整 Prompts 在页头按钮里看
+// 2026-12-10 用户再定：组件 Prompts 和组件描述合并，组件描述只放何时使用、何时不用；完整 Prompts 在页头按钮里看
 const baseModules = [
   ['overview', '组件描述'],
   ['props', '参数字段']
@@ -1989,13 +1989,13 @@ function compositionRows(schema) {
 function overviewTab(component, {selectionSections}) {
   const ai = component.ai_metadata;
   const when = [...new Set([...(ai.use_cases || []), ai.selection_rules?.description].filter(Boolean))];
-  const componentLink = ({id, name, selectable}) => el('span', {}, [
-    el('a', {href: hrefFor(id)}, name), selectable ? null : '（仅作子组件）'
+  const componentLink = ({id, name, selectable, hidden}) => el('span', {}, [
+    hidden ? name : el('a', {href: hrefFor(id)}, name), selectable || hidden ? null : '（仅作子组件）'
   ]);
-  const not = (selectionSections || []).find(([label]) => label === '不适用场景');
+  const not = (selectionSections || []).find(([label]) => label === '何时不用');
   return el('div.component-overview', {}, el('section', {}, list([
     ['何时使用', when.length ? modelContent(when.length === 1 ? when[0] : when) : missing()],
-    ['不适用场景', not ? el('ul.catalog-bullets', {}, not[1].map(rule => el('li', {}, selectionRuleContent(rule, componentLink)))) : missing()]
+    ['何时不用', not ? el('ul.catalog-bullets', {}, not[1].map(rule => el('li', {}, selectionRuleContent(rule, componentLink)))) : missing()]
   ])));
 }
 
@@ -2141,8 +2141,8 @@ function callLimits(component) {
 }
 
 function aiUsageTab(component, {selectionSections, tool, byId}) {
-  const componentLink = ({id, name, selectable}) => el('span', {}, [
-    el('a', {href: hrefFor(id)}, name), selectable ? null : '（仅作子组件）'
+  const componentLink = ({id, name, selectable, hidden}) => el('span', {}, [
+    hidden ? name : el('a', {href: hrefFor(id)}, name), selectable || hidden ? null : '（仅作子组件）'
   ]);
   const selectionFields = (selectionSections || []).map(([label, items]) =>
     [label, el('ul.catalog-bullets', {}, items.map(rule => el('li', {}, selectionRuleContent(rule, componentLink))))]);
@@ -2491,7 +2491,7 @@ function modelToolCallExample(component, tool) {
 
 function previewCallPanel(component) {
   const output = el('pre', {tabindex: 0, 'aria-label': '调用 JSON'});
-  const element = el('section.section.preview-call', {'aria-label': '预览调用 JSON'}, [
+  const element = el('section.section.preview-call', {'aria-label': '预览调用 JSON', hidden: true, style: 'display:none'}, [ // 2026-12-10 用户定：删掉「调用 JSON」
     el('details.builtin-disclosure', {}, [el('summary', {}, '调用 JSON'), output]),
     el('button.btn.s', {
       type: 'button', 'aria-label': '复制调用 JSON', onclick: () => copyText(output.textContent)
@@ -2750,7 +2750,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .panels { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start }
 .builtin-page .style-canvas { inline-size:100%; min-width:0; container:builtin-preview / inline-size }
 @container builtin-work (min-width:700px) {
-  .builtin-page .panels { grid-template-columns:clamp(248px,30%,500px) minmax(0,1fr) }
+  .builtin-page .panels { grid-template-columns:minmax(340px,42%) minmax(0,1fr) }
   .builtin-page .style-canvas { position:sticky; top:12px; max-height:calc(100dvh - 80px); overflow:auto }
 }
 .builtin-page .panels > .card { padding:16px; min-width:0 }
@@ -3105,7 +3105,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-106');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-135');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -3120,7 +3120,10 @@ const catalogTextFixes = [
 const fixCatalogText = text => typeof text === 'string'
   ? catalogTextFixes.reduce((value, [from, to]) => value.replaceAll(from, to), text) : text;
 
+// 内置组件库不展示的组件（内置组合、布局、导航等）：被别的组件当替代项提到时，写中文名、不放链接
+const HIDDEN_NAMES = new Map();
 function applyThemeOwnership(catalog) {
+  for (const [g, list] of Object.entries(catalog.groups)) if (['内置组合组件', '布局', '导航', '装饰与辅助', '复合业务组件'].includes(g)) for (const c of list) HIDDEN_NAMES.set(c.metadata.component_id, (c.metadata.kind === 'composite' ? '内置组合「' + c.metadata.display_name + '」' : c.metadata.display_name));
   // 2026-12-10 用户定：内置组件库只放基础组件，4 个内置组合组件不在这里展示（组合卡片在组件库里）
   delete catalog.groups['内置组合组件'];
   // 2026-12-10 用户定：布局、导航、装饰与辅助类先不放

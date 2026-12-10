@@ -177,6 +177,9 @@
     .cb-g { margin: 10px 0 4px; font-size: 11.5px; color: var(--t3); }
     .cb-lib-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font: inherit; font-size: 12.5px; color: var(--t1); text-align: left; cursor: grab; }
     .cb-lib-item:hover { border-color: var(--blue-b); background: var(--sel, #F5F7FE); }
+    .cb-btwrap { display: block; padding: 0; overflow: visible; min-width: 0; }
+    .cb-sub { flex: none; font-style: normal; font-size: 10.5px; color: var(--t3); background: var(--sunken, #F2F4F7); border-radius: 4px; padding: 0 5px; line-height: 17px; }
+    .cb-lib-item small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cb-lib-item i { flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--blue-w); color: var(--blue-a); display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 600; }
     .cb-lib-item small { margin-left: auto; color: var(--t3); font-size: 11px; }
     .cb-mid { min-width: 0; }
@@ -896,7 +899,7 @@
             <div id="step-data" hidden>
               <section class="form-sec" id="cb-fields-sec">
                 <div class="form-sec-head"><h3>子组件字段</h3></div>
-                <p class="card-sub">按画布里的顺序列出每个子组件的字段。AI 权限选「固定内容」的，直接在右边填内容。</p>
+                <p class="card-sub">按画布里的顺序列出每个子组件的字段。AI 权限选「固定内容」的，直接在右边填内容；写着「取对外参数」的，值由下面的对外参数传入。</p>
                 <div id="cb-fields"></div>
               </section>
               <!-- 1. 对外参数 -->
@@ -1156,9 +1159,9 @@
             <div class="pv-toolbar">
               <div class="seg" role="group" aria-label="组件状态">
                 <button type="button" class="on" data-state="default">默认</button>
-                <button type="button" data-state="loading">加载中</button>
+                
                 <button type="button" data-state="readonly">只读</button>
-                <button type="button" data-state="partial">缺参降级</button>
+                
               </div>
               <div class="seg" role="group" aria-label="明暗模式">
                 <button type="button" class="on" data-theme="light">浅色</button>
@@ -1220,8 +1223,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-106"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-106"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-135"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-135"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1229,7 +1232,8 @@
     const ai = document.querySelector('[data-aimode]')?.closest('.field');
     const data = document.getElementById('step-data');
     if (ai && data) { const sec = document.createElement('section'); sec.className = 'form-sec'; sec.append(ai); data.prepend(sec); sec.hidden = true; sec.style.display = 'none'; /* 2026-12-10 用户定：不再选「AI 填写 / 内容固化」，固定内容直接在参数字段里逐个选 */ }
-    for (const el of [document.querySelector('[aria-label="适用范围"]'), document.getElementById('f-tags')]) {
+    // 2026-12-10 审查：和新增单组件一致，基本信息里也不放「组件类型」「组件描述」（组件描述在下一步写）
+    for (const el of [document.querySelector('[aria-label="适用范围"]'), document.getElementById('f-tags'), document.getElementById('f-cat'), document.getElementById('f-desc')]) {
       const f = el?.closest('.field'); if (f) f.style.display = 'none';
     }
   })();
@@ -1724,7 +1728,12 @@
       $('f-cat').value = p.cat;
       $('f-tags').value = p.tags;
       $('f-desc').value = p.desc;
-      $('f-prompt').value = p.prompt;
+      // 2026-12-10 审查：组件描述用和新增单组件同一个模板（组件是什么 · 适用场景 · 调用规则）
+      $('f-prompt').value = (() => {
+        const P = window.SiaEdit?.parsePrompt ? window.SiaEdit.parsePrompt(p.prompt) : { when: p.prompt, examples: [] };
+        const ex = (P.examples.length ? P.examples : [p.userMsg].filter(Boolean)).map(x => `  - ${x}`).join('\n');
+        return `## 组件是什么\n${p.desc}\n\n## 适用场景\n${P.when || p.desc}\n\n## 调用规则\n- 何时不用：${P.not || '只需要一个子组件就能完成时，改用单组件'}\n- 单轮对话最多调用 1 次。\n- 用户可能这样问：\n${ex}`;
+      })();
     }
     if (state.preset !== 'blank_free') $('f-tpl').value = state.preset;
     $('c-ai-flex').value = 'locked';
@@ -1896,6 +1905,9 @@
     if (!list.length) return '<div class="xs muted" style="padding:6px 0;">内置组件库里没有这个组件的属性定义。</div>';
     const cfg = c.propCfg || {};
     return `<table class="spec-tbl child-props"><thead><tr><th style="width:150px">属性</th><th>说明</th><th style="width:84px">类型</th><th style="width:108px">AI 权限</th><th style="width:140px">值</th></tr></thead><tbody>${list.map(p => {
+      // 2026-12-10 审查：这个属性已经在「子组件数据映射」里绑了对外参数或固定内容时，值从那里来，这里写明来源，不再各填各的
+      const bnd = state.bindings.find(x => x.childUid === c.uid && x.prop === p.name);
+      if (bnd) return `<tr class="bound"><td><code class="mono">${esc(p.name)}</code></td><td>${esc(p.label)}</td><td class="mono xs muted">${esc(p.type)}</td><td><span class="xs muted">${bnd.source === 'param' ? '按对外参数' : '固定内容'}</span></td><td>${bnd.source === 'param' ? `<span class="xs">取对外参数 <code class="mono">${esc(bnd.expr || '未选')}</code></span>` : `<span class="xs">${esc(bnd.expr || '—')}</span>`}</td></tr>`;
       const cur = cfg[p.name]?.perm || p.base;
       const val = cfg[p.name]?.def ?? (p.def == null ? '' : typeof p.def === 'object' ? JSON.stringify(p.def) : String(p.def));
       const opts = CHILD_TIGHTER[p.base].map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${CHILD_PERM_LABEL[k]}</option>`).join('');
@@ -3283,13 +3295,14 @@
   async function cbLoadLib() {
     if (cbLibLoaded) return; cbLibLoaded = true;
     try {
-      const cat = await fetch('../builtin-components/catalog.json?v=mx8rdqrp-106').then(r => r.json());
-      const by = { 展示: [], 选择: [], 填写: [], 确认: [] };
+      const cat = await fetch('../builtin-components/catalog.json?v=mx8rdqrp-135').then(r => r.json());
+      // 和内置组件库一样：按目录分组和顺序列出，隐藏的分组也一样；只作子组件的照样能放进组合卡片
+      CB_PALETTE = [];
       for (const [g, list] of Object.entries(cat.groups || {})) {
         if (CB_HIDDEN_GROUPS.includes(g)) continue;
-        for (const e of list) { const m = e.metadata; CB_REG[m.name] = { cn: m.display_name, en: m.name }; (by[m.component_type] || by.展示).push(m.name); }
+        const keys = list.map(e => { const m = e.metadata; CB_REG[m.name] = { cn: m.display_name, en: m.name, id: m.component_id, sub: !m.ai_selectable }; return m.name; });
+        if (keys.length) CB_PALETTE.push([g, keys]);
       }
-      CB_PALETTE = Object.entries(by).filter(([, l]) => l.length).map(([t, l]) => ['内置 · ' + t, l]);
     } catch {}
     try {
       const E = window.SiaEdit; let pid = 'assistant';
@@ -3298,7 +3311,7 @@
       const [cs, ps] = await Promise.all([E.api('/api/v2/components'), E.api('/api/v2/products')]);
       const pname = pid === 'assistant' ? '智能交互助手' : (ps.products || []).find(x => x.product_id === pid)?.name || '当前产品';
       const own = (cs.components || []).filter(c => (c.group || 'assistant') === pid && ['active', 'offline'].includes(c.status) && !c.compose && c.shape !== 'composite');
-      for (const c of own) CB_REG['ref:' + c.id] = { cn: c.name, en: c.category || '单组件', ref: c };
+      for (const c of own) CB_REG['ref:' + c.id] = { cn: c.name, en: c.category || '单组件', ref: c, id: c.renderer === 'builtin' && c.meta?.builtinId ? c.meta.builtinId : null };
       if (own.length) CB_PALETTE.push([`「${pname}」的单组件`, own.map(c => 'ref:' + c.id)]);
     } catch {}
     try { renderBuilder(); } catch {}
@@ -3320,6 +3333,7 @@
     state.children.forEach(c => { c.span = cbSpan(c); });
   }
   const cbNewChild = comp => ({
+    fromLib: true,
     uid: `c_${Date.now().toString(36).slice(-4)}${Math.floor(Math.random() * 1296).toString(36)}`,
     slot: 'body', comp, alias: cbCn(comp), variant: defaultVariantForComp(comp, 'body'), req: false, enabled: true,
     cond: { type: 'always', field: '', value: '' }, repeat: null, isPresetChild: false, span: 12
@@ -3365,7 +3379,7 @@
     const kw = cb.q.toLowerCase(), locked = isLocked();
     $('cb-lib-list').innerHTML = CB_PALETTE.map(([g, list]) => {
       const hit = list.filter(k => !kw || (cbCn(k) + ' ' + cbEn(k)).toLowerCase().includes(kw));
-      return hit.length ? `<div class="cb-g">${g}</div>` + hit.map(k => `<button type="button" class="cb-lib-item" draggable="${!locked}" data-lib="${k}" title="拖到画布，或点一下加到最后" ${locked ? 'disabled' : ''}><i>${esc(cbEn(k).slice(0, 2))}</i><span>${esc(cbCn(k))}</span><small>${esc(cbEn(k))}</small></button>`).join('') : '';
+      return hit.length ? `<div class="cb-g">${g}</div>` + hit.map(k => `<button type="button" class="cb-lib-item" draggable="${!locked}" data-lib="${k}" title="拖到画布，或点一下加到最后" ${locked ? 'disabled' : ''}><span>${esc(cbCn(k))}</span>${CB_REG[k]?.sub ? '<em class="cb-sub">仅作子组件</em>' : ''}<small>${esc(cbEn(k))}</small></button>`).join('') : '';
     }).join('') || '<div class="cb-ph">没有找到这个组件</div>';
     $('cb-lib-list').querySelectorAll('[data-lib]').forEach(b => {
       b.ondragstart = e => { cb.drag = { type: 'new', comp: b.dataset.lib }; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', b.dataset.lib); };
@@ -3396,6 +3410,7 @@
         </div>`;
       }).join('');
     }
+    cbHydrate(cv);
     cv.querySelectorAll('[data-starter]').forEach(b => { b.onclick = () => { loadPreset(b.dataset.starter, { keepBasic: true }); cb.sel = null; renderAll(); }; });
     cv.querySelectorAll('.cb-item').forEach(n => {
       const uid = n.dataset.uid;
@@ -3487,6 +3502,7 @@
         cur[el.dataset.cpk] = el.value;
         if ((cur.perm || base?.base) === base?.base && !String(cur.def ?? '').trim()) delete cfg[el.dataset.cpn];
         cbDrawFields();
+        renderPreview(); // 2026-12-10 审查：填了固定内容，右侧预览马上跟着变
       };
     });
   }
@@ -3514,11 +3530,35 @@
     }
     cbDrawLib(); cbDrawCanvas(); cbDrawInsp(); cbDrawFields();
   }
+  // 拖进来的组件直接画成真实组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard）
+  let cbBt = null;
+  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-135').catch(() => null));
+  const cbParams = c => {
+    const out = {};
+    for (const [k, v] of Object.entries(c.propCfg || {})) {
+      const d = String(v.def ?? '').trim(); if (!d) continue;
+      try { out[k] = /^[\[{]|^(true|false|-?\d+(\.\d+)?)$/.test(d) ? JSON.parse(d) : d; } catch { out[k] = d; }
+    }
+    return out;
+  };
+  const cbUseBt = c => !!CB_REG[c.comp]?.id && (c.fromLib || !atomicCatalog[c.comp]);
   { const _rci = renderChildInstances; renderChildInstances = function (c, ro) {
+      if (cbUseBt(c)) return `<div class="cb-bt" data-bt="${esc(CB_REG[c.comp].id)}" data-btuid="${c.uid}" style="min-height:32px"></div>`;
       const h = _rci(c, ro);
       if (h || atomicCatalog[c.comp]) return h;
       return `<div style="padding:12px;border:1px solid var(--line2,#E3E7ED);border-radius:8px;background:var(--soft,#FAFBFC);display:flex;align-items:center;gap:8px;font-size:12.5px;"><b style="font-weight:600">${esc(c.alias)}</b><span style="color:var(--t3,#8A93A3)">${esc(cbEn(c.comp))}</span></div>`;
     }; }
+  async function cbHydrate(root) {
+    const slots = [...(root?.querySelectorAll('[data-bt]:not([data-done])') || [])];
+    if (!slots.length) return;
+    const mod = await cbBtLoad(); if (!mod?.renderBuiltinCard) return;
+    for (const slot of slots) {
+      slot.dataset.done = '1';
+      const c = state.children.find(x => x.uid === slot.dataset.btuid); if (!c) continue;
+      try { const node = await mod.renderBuiltinCard(slot.dataset.bt, cbParams(c), () => {}); if (node && slot.isConnected) { slot.style.minHeight = ''; const wrap = document.createElement('div'); wrap.className = 'builtin-page cb-btwrap'; wrap.append(node); slot.replaceChildren(wrap); } /* 内置组件的示例样式挂在 .builtin-page 下 */ } catch {}
+    }
+  }
+  { const _rp = renderPreview; renderPreview = function () { _rp.apply(this, arguments); cbHydrate($('pv-canvas')); }; }
   { const _rct = renderChildrenTable; renderChildrenTable = function () { _rct(); try { renderBuilder(); } catch (e) { console.error(e); } }; }
 
   // ===== 事件绑定 =====
@@ -3770,7 +3810,9 @@
   function composeChildren(primary, secondary) {
     return state.children.map(c => {
       const { isPresetChild, origAlias, ...rest } = c;
-      return JSON.parse(JSON.stringify({ ...rest, ...(c === primary ? { role: 'submit' } : c === secondary ? { role: 'skip' } : {}) }));
+      // 子组件属性从哪来：绑了对外参数的记参数名，渲染时从卡片参数里取
+      const bind = Object.fromEntries(state.bindings.filter(b => b.childUid === c.uid).map(b => [b.prop, { source: b.source, expr: b.expr }]));
+      return JSON.parse(JSON.stringify({ ...rest, bind, builtin: CB_REG[c.comp]?.id || null, ...(c === primary ? { role: 'submit' } : c === secondary ? { role: 'skip' } : {}) }));
     });
   }
   async function createSave(publish) {
@@ -3787,8 +3829,10 @@
     }
     const isBuiltin = state.createSource === 'builtin';
     const cat = $('f-cat').value;
-    const renderer = (isBuiltin && E.TEMPLATE_OF_COMPOSITE[state.preset]) || E.TEMPLATE_OF_TYPE[cat] || 'card';
-    const kind = renderer === 'card' ? 'display' : 'interactive';
+    // 2026-12-10 审查：组合卡片按画布结构渲染（内置卡片 basic.card + compose），不再套一个按类型挑的模板——套模板时参数对不上，卡片渲染不出来，不能发布
+    const renderer = 'builtin';
+    const INPUTS = /^(Input|InputNumber|Select|Radio|Checkbox|Switch|DatePicker|TimePicker|Slider|Rate|Cascader|TreeSelect|AutoComplete|Mentions|Transfer|Upload|ColorPicker|Form|Segmented|Button|PlanGrid)$/;
+    const kind = state.children.some(c => c.enabled && INPUTS.test(c.comp)) ? 'interactive' : 'display';
     const btns = footerButtons();
     const primary = btns.find(b => b.variant === 'primary' || b.variant === 'danger') || btns[0];
     const secondary = btns.find(b => b !== primary);
@@ -3799,7 +3843,7 @@
     btn.textContent = publish ? '上线中…' : '保存中…';
     try {
       const id = await E.createComponent(createForm(), {
-        renderer, category: cat, kind,
+        renderer, builtinId: 'basic.card', category: cat, kind,
         texts: kind === 'interactive' ? { submit: primary?.alias.trim() || '提交', skip: secondary?.alias.trim() || '跳过' } : null,
         group: await E.currentGroup(state.scope),
         shape: 'composite', tpl: isBuiltin ? state.preset : 'blank', label: isBuiltin ? $('f-tpl').selectedOptions[0]?.textContent || '' : '从基础组件拼',
@@ -3853,7 +3897,7 @@
     await E.loadCards().catch(() => null);
     E.header({ title: TITLE, comp, editOf: ctx.editOf, onlineHere: ctx.onlineHere });
 
-    const [tpl, atoms] = E.SPEC[comp.renderer];
+    const [tpl, atoms] = E.SPEC[comp.renderer] || ['blank_free', []]; // 画布拼的组合卡片没有模板，结构全在 compose 里
     const interactive = comp.kind !== 'display';
     const aiFixed0 = !!comp.echo?.on;
     const texts0 = comp.texts || {};
@@ -4233,7 +4277,7 @@
   });
   if (window.SiaEdit?.active) startEdit();
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
-  fetch('../builtin-components/catalog.json?v=mx8rdqrp-106').then(r => (r.ok ? r.json() : null)).then(c => {
+  fetch('../builtin-components/catalog.json?v=mx8rdqrp-135').then(r => (r.ok ? r.json() : null)).then(c => {
     if (!c) return;
     CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
     renderChildrenTable();

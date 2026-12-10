@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-106', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-106', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-135', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-135', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -46,9 +46,10 @@
     sources: ['entity_detail_card', ['Listy', 'Typography']]
   };
   // 新增单组件页基于内置组件建的组件借用组合模板，创建时记了 generated.inputs.shape = 'single'，仍算单组件
-  const isComposite = c => !!SPEC[c?.renderer] && c?.generated?.inputs?.shape !== 'single';
+  // 画布拼的组合卡片：内置卡片 basic.card + compose 结构（2026-12-10）
+  const isComposite = c => (c?.renderer === 'builtin' && !!c?.compose?.children?.length) || c?.generated?.inputs?.shape === 'composite' || (!!SPEC[c?.renderer] && c?.generated?.inputs?.shape !== 'single');
   const isOwn = c => !!(c && (c.generated?.user || ['新建', '用户新增', '复制', '编辑'].includes(c.source))) || (!!c?.source && c.source !== '内置');
-  const sourceOf = c => (isComposite(c) ? (isOwn(c) ? '基于内置' : '内置') : (isOwn(c) ? '自定义' : '内置'));
+  const sourceOf = c => (c?.renderer === 'builtin' ? '基于内置' : isComposite(c) ? (isOwn(c) ? '基于内置' : '内置') : (isOwn(c) ? '自定义' : '内置'));
   // 群体决策回显能统计的模板（app/js/echo.js）；代码组件要有回显规格
   const ECHO_RENDERERS = new Set(['options', 'quick_reply', 'clarify', 'binary', 'plans', 'table_select', 'slot', 'checklist', 'rank', 'rating', 'nps', 'matrix', 'number', 'range', 'confirm']);
   const echoSupported = c => ECHO_RENDERERS.has(c?.renderer) || (c?.renderer === 'custom' && !!c?.echo?.spec?.kind);
@@ -143,6 +144,18 @@
       }
       parts[cur].push(line);
     }
+    // 2026-12-10 模板的「调用规则」里带着两条子项：「不要用的情况：…」→ 何时不用；「用户可能这样问：」下面的缩进条目 → 示例问法
+    if (parts.guide.length) {
+      const keep = []; let inAsk = false;
+      for (const line of parts.guide) {
+        const notM = line.match(/^\s*[-•*]\s*(?:不要用的情况|何时不用)\s*[:：]\s*(.*)$/);
+        if (notM) { inAsk = false; if (notM[1].trim()) parts.not.push(notM[1].trim()); continue; }
+        if (/^\s*[-•*]\s*用户可能这样问\s*[:：]?\s*$/.test(line)) { inAsk = true; continue; }
+        if (inAsk && /^\s{2,}[-•*]\s+\S/.test(line)) { parts.examples.push(line); continue; }
+        inAsk = false; keep.push(line);
+      }
+      parts.guide = keep;
+    }
     const txt = k => parts[k].join('\n').trim();
     return {
       raw: hits === 0,
@@ -165,13 +178,17 @@
       examples: p.examples.length ? p.examples : (comp.examples || []),
       guide: p.guide || (fixed ? '' : comp.guide || '')
     };
-    return [
-      `## 何时使用\n${x.when}`,
-      x.not ? `## 何时不用\n${x.not}` : '',
-      x.similar ? `## ${titles.similar}\n${x.similar}` : '',
-      x.examples.length ? `## 示例问法\n${x.examples.map(e => `- ${e}`).join('\n')}` : '',
-      x.guide ? `## ${titles.guide}\n${x.guide}` : ''
-    ].filter(Boolean).join('\n\n');
+    // 2026-12-10 审查：编辑时也用新建时的模板（组件是什么 · 适用场景 · 调用规则），新建和编辑看到的是同一种写法
+    const what = String(comp.description || '').trim();
+    let when = String(x.when || '').trim();
+    if (what && when.startsWith(what)) when = when.slice(what.length).trim();
+    const rules = [
+      `- 何时不用：${x.not || '无'}`,
+      ...String(x.guide || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => (/^[-•*]/.test(l) ? l : '- ' + l)),
+      x.similar ? `- ${titles.similar}：${x.similar.replace(/\s*\n\s*/g, '；')}` : '',
+      x.examples.length ? `- 用户可能这样问：\n${x.examples.map(e => `  - ${e}`).join('\n')}` : ''
+    ].filter(Boolean);
+    return `## 组件是什么\n${what || when}\n\n## 适用场景\n${when || what}\n\n## 调用规则\n${rules.join('\n')}`;
   }
   // 存的写法：第一段是何时使用，其余段落用组件库认得的标题，模拟数据层能从里面拆出意图和示例问法
   function promptFields(text) {
@@ -989,7 +1006,16 @@
       const r = btn.getBoundingClientRect(); pop.style.minWidth = r.width + 'px';
       const h = pop.offsetHeight, below = innerHeight - r.bottom > h + 8 || r.top < h + 8;
       pop.style.left = Math.min(r.left, innerWidth - pop.offsetWidth - 8) + 'px'; pop.style.top = (below ? r.bottom + 4 : r.top - h - 4) + 'px';
+      // 键盘：打开后焦点落在当前项，上下键移动，Enter 选中，Esc / Tab 关闭并回到触发按钮
+      const opts = () => [...pop.querySelectorAll('.ss-o:not(:disabled)')];
+      (pop.querySelector('.ss-o.on:not(:disabled)') || opts()[0])?.focus({ preventScroll: true });
       pop.querySelector('.ss-o.on')?.scrollIntoView({ block: 'nearest' });
+      pop.addEventListener('keydown', e => {
+        const list = opts(), i = list.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); list[Math.max(0, Math.min(list.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus(); }
+        else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); list[e.key === 'Home' ? 0 : list.length - 1]?.focus(); }
+        else if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') e.preventDefault(); close(); btn.focus(); }
+      });
     }
     function enhance(sel) {
       if (sel.dataset.ss || sel.multiple || sel.hidden || sel.dataset.native != null) return;

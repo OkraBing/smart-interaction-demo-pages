@@ -1,9 +1,9 @@
 // 智能对话（2026-12-04 用户定）：把用户端的对话助手放进配置端，开发可以像 playground 一样边配边试。
 // 三栏：配置端导航｜对话历史｜对话流（复用用户端的对话页）；对话流标题栏右上角列出这段对话里的文件（上传的、生成的）。
-import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-106';
-import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-106';
+import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-135';
+import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-135';
 import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-6';
-import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-106';
+import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-135';
 
 let q = '', convs = [];
 
@@ -148,7 +148,24 @@ async function compDrawer(cid, inst = null) {
   const agents = [{ id: 'assistant', name: '智能交互助手', scope: pr.assistant?.scope || {} }, ...pr.products.map(p => ({ id: p.product_id, name: p.name, scope: p.scope || {} }))];
   const stOf = a => (c.group && c.group !== (a.id === 'assistant' ? null : a.id) ? 'none' : c.status === 'offline' ? 'off_all' : c.status !== 'active' ? 'none' : (a.scope.disabled || []).includes(c.id) ? 'off' : 'on');
   const row = (label, val) => el('div.cd-row', {}, [el('span.cd-l', {}, label), el('div.cd-v', {}, val)]);
-  const prompt0 = c.prompt || [c.intent, c.guide].filter(Boolean).join('\n\n') || '—';
+  // 2026-12-10 审查：和组件库「组件 Prompts」同一份内容（组件描述 + 参数字段），不再各写各的
+  const prompt0 = (() => {
+    const L = [`# ${c.name}（${c.id}）`, '', '## 组件描述', `- 何时使用：${c.intent || c.description || '—'}`, `- 何时不用：${c.anti || '—'}`];
+    if ((c.examples || []).length) L.push('- 示例问法：' + c.examples.join('；'));
+    const fixed = !!c.echo?.on;
+    if (c.guide && !fixed) L.push('- 填参要求：' + c.guide);
+    const props = c.params_schema?.properties || {}, req = new Set(c.params_schema?.required || []);
+    const open = Object.entries(props).filter(([, d]) => !('const' in d) && !['fixed', 'runtime'].includes(d['x-ai-access']));
+    L.push('', '## 参数字段');
+    if (fixed) L.push('内容固化：不传参数，只决定何时调用。');
+    else if (!open.length) L.push('没有交给模型填的字段。');
+    else for (const [k, d] of open) {
+      const t = d.enum ? '可选值 ' + d.enum.map(v => '`' + v + '`').join(' | ') : d.type === 'array' ? `数组${d.minItems != null || d.maxItems != null ? `，${d.minItems ?? 0}–${d.maxItems ?? '不限'} 项` : ''}` : ({ string: '文本', number: '数字', integer: '整数', boolean: '是/否', object: '对象' }[d.type] || d.type || '');
+      const lim = d.maxLength ? `，≤ ${d.maxLength} 字` : d.minimum != null || d.maximum != null ? `，${d.minimum ?? ''}–${d.maximum ?? ''}` : '';
+      L.push(`- \`${k}\`（${req.has(k) ? '必填' : '可选'}）${d.title || d.description || ''} ${t}${lim}`.replace(/\s+$/, ''));
+    }
+    return L.join('\n');
+  })();
   // 2026-12-08 用户定：「组件规则」「组件样式」用页签切换，内容都放在代码块里，可复制
   // 组件样式 = 这张卡片实际用到的样式变量，有模板 CSS / 自定义代码的一并列出
   // v2.16 L-1633：直接用卡片实例上的样式快照（数据层渲染时给的：风格主题 → 组件样式 → 产品里单独改的），不再按页头当前产品的默认主题重新取；主题名按快照反查
@@ -166,7 +183,7 @@ async function compDrawer(cid, inst = null) {
   const CODE = { rule: { text: prompt0, lang: 'Prompt' }, style: { text: styleCss, lang: 'CSS' } };
   let codeTab = 'rule';
   const codeSegBox = el('span'), codeLang = el('span.cd-lang'), codePre = el('pre.cd-code.cd-code-b');
-  const drawCode = () => { clear(codeSegBox, seg([['rule', '组件规则'], ['style', '组件样式']], codeTab, k => { codeTab = k; drawCode(); }, { small: true })); codeLang.textContent = CODE[codeTab].lang; codePre.textContent = CODE[codeTab].text; codePre.scrollTop = 0; };
+  const drawCode = () => { clear(codeSegBox, seg([['rule', '组件 Prompts'], ['style', '组件样式']], codeTab, k => { codeTab = k; drawCode(); }, { small: true })); codeLang.textContent = CODE[codeTab].lang; codePre.textContent = CODE[codeTab].text; codePre.scrollTop = 0; };
   const codeSec = el('section.cd-sec', {}, [el('div.cd-h', {}, [codeSegBox]),
     el('div.cd-cblk', {}, [el('div.cd-cbar', {}, [codeLang, el('span.sp'), el('button.ib.s', { type: 'button', 'aria-label': '复制代码', 'data-tip': '复制', onclick: async () => { await copyText(CODE[codeTab].text); } }, I('copy'))]), codePre])]);
   drawCode();
@@ -176,7 +193,7 @@ async function compDrawer(cid, inst = null) {
     row('组件类型', el('span.tag.b', {}, c.category || (display ? '展示' : '交互'))),
     row('组件描述', el('span.cd-desc', {}, c.description || c.intent || '—')),
     el('section.cd-sec', {}, [el('div.cd-h', {}, ['预览', el('span.sp'), segBox]), stage]),
-    row('是否可群体策略回显', el('span', {}, c.echo?.on ? '是' : '否')),
+    row('群体回显', el('span', {}, c.echo?.on ? '是' : '否')),
     codeSec]);
   await dialog({ title: c.name, side: true, okText: '添加到 Agent', cancelText: '关闭', body, onOk: async () => {
     const r = await pickAgents(c, agents, stOf); if (!r) throw new Error(''); return true; } });

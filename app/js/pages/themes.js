@@ -3,11 +3,11 @@
 import {
   api, el, clear, I, seg, menu, toast, dialog, confirm, copyText, failed,
   productBar, guardLeave, replaceRoute, curProductId, state as coreState
-} from "../core.js?v=mx8rdqrp-106";
+} from "../core.js?v=mx8rdqrp-135";
 import {
   renderInstance, applyStyle, normTheme, deriveDark,
   FONT_LIST, SHADOW_STOPS, PAD_STOPS, shadowCss
-} from "../cards.js?v=mx8rdqrp-106";
+} from "../cards.js?v=mx8rdqrp-135";
 
 const STYLE = `
     /* ==========================================================================
@@ -2401,7 +2401,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
       seg([
         ['chat', '对话场景'],
         ['bench', '核心样板 (6)'],
-        ['all', `全部组件 (${total || 32})`]
+        ['all', `生效中的组件 (${total})`]
       ], state.pvView, nextView => {
         state.pvView = nextView;
         renderPreviewPane();

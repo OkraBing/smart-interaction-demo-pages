@@ -1,4 +1,4 @@
-import {copyText, el, table} from '../../app/js/core.js?v=mx8rdqrp-106';
+import {copyText, el, table} from '../../app/js/core.js?v=mx8rdqrp-135';
 import {renderSettings} from './settings.mjs';
 
 export const modules = [
