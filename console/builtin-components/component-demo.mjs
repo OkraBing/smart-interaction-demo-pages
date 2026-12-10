@@ -1,4 +1,4 @@
-import {el, I, table} from '../../app/js/core.js?v=mx8rdqrp-40';
+import {el, I, table} from '../../app/js/core.js?v=mx8rdqrp-49';
 import {projectRows} from './configuration.mjs';
 
 const logo = new URL('../../app/img/logo.svg', import.meta.url).href;

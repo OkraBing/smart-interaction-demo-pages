@@ -1,4 +1,4 @@
-import{el as i,clear as h,I as g,go as u,logo as y}from"../core.js?v=mx8rdqrp-40";const b=`
+import{el as i,clear as h,I as g,go as u,logo as y}from"../core.js?v=mx8rdqrp-49";const b=`
 .hm-page{display:flex;flex-direction:column;justify-content:center;min-height:100%;padding-top:var(--s6);padding-bottom:var(--s6)} /* \u9996\u9875\u5185\u5BB9\u5728\u53EF\u89C6\u533A\u91CC\u5782\u76F4\u5C45\u4E2D */
 .hm{width:100%;max-width:1240px;margin:0 auto}
 /* \u6D45\u8272\u4E3B\u89C6\u89C9\uFF1A\u6D45\u5E95 + \u80CC\u666F\u5149\u6655\uFF0C\u5DE6\u6587\u5B57\u53F3\u52A8\u753B\uFF08VA-26\uFF1A\u53BB\u6389\u538B\u5728\u529F\u80FD\u5217\u8868\u4E0A\u7684\u5706\u73AF\u3001\u5706\u89D2\u6846\u548C\u66F2\u7EBF\uFF09 */
@@ -34,8 +34,8 @@ import{el as i,clear as h,I as g,go as u,logo as y}from"../core.js?v=mx8rdqrp-40
 @keyframes s0th{0%,18%{opacity:0;transform:translateX(-6px)}26%,100%{opacity:1;transform:none}}
 .hm-pol{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;background:#EEF2FF;color:#2948B8;font-weight:500;animation:s0pol 7s infinite both}
 @keyframes s0pol{0%,34%{opacity:0;transform:translateX(-6px)}42%,100%{opacity:1;transform:none}}
-.hm-code{font:12px/1.7 var(--mono,ui-monospace,monospace);background:#151922;color:#C9D1E3;border-radius:12px;padding:12px 14px;white-space:pre;overflow:hidden;animation:s0code 7s infinite both}
-.hm-code b{color:#8EA6F0;font-weight:500}
+.hm-code{font:12px/1.7 var(--mono,ui-monospace,monospace);background:#F6F8FA;color:#1F2937;border:1px solid #E3E7ED;border-radius:12px;padding:12px 14px;white-space:pre;overflow:hidden;animation:s0code 7s infinite both}
+.hm-code b{color:#3E63DD;font-weight:500}
 @keyframes s0code{0%,50%{opacity:0;max-height:0;padding-top:0;padding-bottom:0}60%,100%{opacity:1;max-height:120px}}
 .hm-ok{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:7px 12px;border-radius:999px;background:#E8F7EE;color:#167A45;font-size:12.5px;font-weight:500;animation:s1d 7s infinite both}.hm-ok .i{width:14px;height:14px}
 /* \u2462 \u6A21\u578B\u753B\u50CF\uFF1A\u6309\u4EFB\u52A1\u7ED9\u6A21\u578B\u6253\u80FD\u529B\u5206 */
@@ -130,7 +130,7 @@ import{el as i,clear as h,I as g,go as u,logo as y}from"../core.js?v=mx8rdqrp-40
 @keyframes v1sel{0%,31%{border-color:#3E63DD;background:#EEF2FF;color:#2948B8}35%,64%{border-color:#0F9F8F;background:#E6F7F4;color:#0B7468}68%,97%{border-color:#E0642B;background:#FDF0E9;color:#B4481A}100%{border-color:#3E63DD;background:#EEF2FF;color:#2948B8}}
 @keyframes v1rad{0%,31%{border-radius:14px}35%,64%{border-radius:6px}68%,97%{border-radius:18px}100%{border-radius:14px}}
 @keyframes v1rad2{0%,31%{border-radius:8px}35%,64%{border-radius:3px}68%,97%{border-radius:999px}100%{border-radius:8px}}
-.v1-key{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#5A6474;margin-top:auto;animation:s1d 7s infinite both}.v1-key code{padding:3px 8px;border-radius:6px;background:#151922;color:#C9D1E3;font-size:12px}
+.v1-key{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#5A6474;margin-top:auto;animation:s1d 7s infinite both}.v1-key code{padding:3px 8px;border-radius:6px;background:#F1F3F7;color:#1F2937;font-size:12px}
 /* v2 \u751F\u6210 */
 .v2-miss{display:flex;align-items:center;gap:8px;align-self:flex-start;padding:6px 12px;border-radius:999px;background:#FFF4E5;color:#A15C00;font-size:12.5px;animation:v2a 7s infinite both}.v2-miss .dot{width:6px;height:6px;border-radius:50%;background:#F59E0B}
 @keyframes v2a{0%,12%{opacity:0;transform:translateY(6px)}17%,100%{opacity:1;transform:none}}

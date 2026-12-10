@@ -463,12 +463,14 @@
     .check-warn { color: #b45309; font-weight: 600; }
 
     .schema-pre {
-      margin: 0; padding: 12px; background: #0f172a; color: #e2e8f0;
+      margin: 0; padding: 12px; background: #F6F8FA; color: #1F2937; border: 1px solid #E3E7ED;
       border-radius: var(--r-md); font: 11.5px/1.6 var(--mono); overflow: auto; white-space: pre-wrap;
     }
     /* 空白自定义时参数表可横向滚动，删除列贴右；取值范围的「最小 – 最大」；预算超出时的提示行 */
     #tbl-fields .stick-r { position: sticky; right: 0; background: var(--panel); box-shadow: -1px 0 0 var(--line); }
     #tbl-fields th.stick-r { background: var(--soft); }
+    #tbl-fields .grp-row td { padding: 6px 10px; background: var(--soft); font-size: 12px; font-weight: 600; color: var(--t2); }
+    #tbl-fields .grp-row td span { margin-left: 8px; font-weight: 400; color: var(--t3); }
     .spec-tbl .rng { display: flex; align-items: center; gap: 4px; }
     .spec-tbl .rng input.in { flex: 1 1 0; width: 0; min-width: 0; }
     .prompt-foot.over { background: var(--amber-w, #fbf2e1); color: var(--amber, #7a5108); }
@@ -1111,8 +1113,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-40"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-40"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-49"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-49"></script>
 <script>
 (() => {
   const presets = {
@@ -1330,7 +1332,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       const n = f.name.trim() || '未命名参数';
       const perm = effPerm(f);
       if (perm === 'restrict' && !rangeOk(f)) out.push(`${n} 缺取值范围`);
-      if (perm === 'fixed' && !String(f.def ?? '').trim()) out.push(`${n} 缺固定值`);
+      if (perm === 'fixed' && f.req && !String(f.def ?? '').trim()) out.push(`${n} 缺固定值`);
     });
     return out;
   }
@@ -1459,10 +1461,49 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 
   // 参数和回传字段回到内置组件的定义。base 记下内置里的档位，基于内置时只能收紧
+  // 2026-12-10：基于内置组件时，参数表逐属性读内置组件库（console/builtin-components/catalog.json）：
+  // 这个组件的全部官方属性（core 层）、官方类型、默认值、可选值，档位取目录里的默认档位，只能收紧。
+  // 主题统一管理的样式属性和通用属性（id、className 等）不进表。目录还没加载到时先用页面里的示例字段。
+  let CATALOG = null;
+  const catalogEntry = id => (CATALOG ? CATALOG['basic.' + String(id || '').replace(/-/g, '')] : null);
+  const PERM_OF_ACCESS = { Allow: 'allow', Restricted: 'restrict', Deny: 'fixed', 'Runtime Only': 'runtime' };
+  const PROP_GROUP = { basic: '基础', appearance: '外观', layout: '布局', interaction: '交互', data: '数据', advanced: '高级' };
+  function fieldsFromCatalog(entry, preset) {
+    const demo = Object.fromEntries((preset.fields || []).map(f => [f.name, f]));
+    const out = [];
+    for (const [group, props] of Object.entries(entry.props_schema || {})) {
+      for (const p of Object.values(props || {})) {
+        if (p.tier !== 'core') continue;
+        const t = String(p.type || 'string');
+        const type = t === 'enum' ? 'enum' : t === 'boolean' ? 'boolean' : ['number', 'int', 'float'].includes(t) ? 'number'
+          : /\[\]$/.test(t) ? 'array' : ['Record', 'object'].includes(t) ? 'object' : 'string';
+        const v = p.validation || {};
+        const base = PERM_OF_ACCESS[p.ai_access?.access] || 'fixed';
+        const text = x => (x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x));
+        const f = {
+          name: p.name, type, req: !!p.required, perm: base, grp: PROP_GROUP[group] || group, origin: p.origin || '',
+          def: text(p.default), vals: (p.enum || []).join(', '),
+          min: text(v.minimum ?? v.minLength ?? v.minItems), max: text(v.maximum ?? v.maxLength ?? v.maxItems),
+          desc: p.label + (p.description ? '：' + p.description : '')
+        };
+        // 示例里有同名字段时带上示例的值和可选范围（比如动作标识的可选动作）
+        const d = demo[p.name];
+        if (d) { if (d.def) f.def = d.def; if (d.vals) { f.vals = d.vals; if (f.type === 'string') f.type = 'enum'; } }
+        // 目录是限范围、但这里拿不到结构化范围的，先收紧成固定值，用户可以补上范围后再放开
+        if (f.perm === 'restrict' && !rangeOk(f)) f.perm = 'fixed';
+        out.push({ ...f, base, baseReq: f.req });
+      }
+    }
+    return out;
+  }
   function resetParamsFromPreset(key) {
     const p = presets[key] || presets.button;
-    state.fields = p.fields.map(f => ({ def: '', vals: '', min: '', max: '', ...f, base: f.perm, baseReq: !!f.req }));
-    state.outputs = (p.outputs || []).map(o => ({ ...o }));
+    const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
+    state.fields = entry
+      ? fieldsFromCatalog(entry, p)
+      : p.fields.map(f => ({ def: '', vals: '', min: '', max: '', ...f, base: f.perm, baseReq: !!f.req }));
+    const names = new Set(state.fields.map(f => f.name));
+    state.outputs = (p.outputs || []).filter(o => !String(o.from || '').startsWith('param:') || names.has(o.from.slice(6))).map(o => ({ ...o }));
   }
 
   function loadPreset(key, keepCat) {
@@ -1577,14 +1618,15 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const valCell = (f, idx) => {
       const eff = effPerm(f);
       if (eff === 'runtime') return '<span class="muted">—</span>';
-      const need = eff === 'fixed';
+      const need = eff === 'fixed' && !!f.req;
       const empty = !String(f.def ?? '').trim();
-      const ph = need ? (f.type === 'array' ? '必填，逗号分隔' : '必填') : '—';
+      const ph = need ? (f.type === 'array' ? '必填，逗号分隔' : '必填') : eff === 'fixed' ? '不填就不传' : '—';
       return `<input class="in mono${need && empty ? ' err' : ''}" data-i="${idx}" data-k="def" value="${esc(f.def)}" placeholder="${ph}" aria-label="${need ? '值' : '默认值'}">`;
     };
 
     const tbody = tbl.querySelector('tbody');
     tbody.innerHTML = state.fields.map((f, idx) => `
+      ${builtin && f.grp && f.grp !== state.fields[idx - 1]?.grp ? `<tr class="grp-row"><td colspan="6">${esc(f.grp)}<span>${state.fields.filter(x => x.grp === f.grp).length} 个属性</span></td></tr>` : ''}
       <tr>
         ${builtin
           ? `<td><code class="mono">${esc(f.name)}</code><div class="mono muted" style="margin-top:2px;font-size:11px;">${esc(f.type)}</div></td>`
@@ -1611,7 +1653,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
           renderFieldsTable();      // 档位、类型一变，这一行的取值范围和值都要跟着换
           renderOutputsTable();     // 回传字段能不能做群体回显，看的是选项参数的档位
         } else {
-          if (k === 'def') el.classList.toggle('err', effPerm(f) === 'fixed' && !el.value.trim());
+          if (k === 'def') el.classList.toggle('err', effPerm(f) === 'fixed' && !!f.req && !el.value.trim());
           if (el.dataset.rng) {
             const bad = !rangeOk(f);
             el.closest('td').querySelectorAll('[data-rng]').forEach(x => x.classList.toggle('err', bad));
@@ -2114,7 +2156,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     if (fixed && state.source === 'custom') {
       try { Object.assign(fixedParams, JSON.parse($('c-fixed-json')?.value || '{}')); } catch {}
     } else {
-      state.fields.forEach(f => { const n = f.name.trim(); if (n && effPerm(f) === 'fixed') fixedParams[n] = castVal(f.type, f.def); });
+      state.fields.forEach(f => { const n = f.name.trim(); if (n && effPerm(f) === 'fixed' && String(f.def ?? '').trim()) fixedParams[n] = castVal(f.type, f.def); });
     }
     const runtimeParams = state.fields.filter(f => f.name.trim() && effPerm(f) === 'runtime').map(f => f.name.trim());
     const act = currentAction();
@@ -3177,6 +3219,15 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   loadPreset(initTpl && presets[initTpl] ? initTpl : 'button');
   renderAll();
   if (window.SiaEdit?.active) startEdit();
+  else {
+    // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
+    const before = JSON.stringify(state.fields);
+    fetch('../builtin-components/catalog.json?v=mx8rdqrp-49').then(r => (r.ok ? r.json() : null)).then(c => {
+      if (!c) return;
+      CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
+      if (state.source === 'builtin' && JSON.stringify(state.fields) === before) { resetParamsFromPreset(state.tpl); renderAll(); }
+    }).catch(() => {});
+  }
 })();
 </script>
 </body>

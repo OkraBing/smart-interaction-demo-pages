@@ -1,4 +1,4 @@
-import {copyText, el, I, logo, NAV, seg, table, tabs} from '../../app/js/core.js?v=mx8rdqrp-40';
+import {copyText, el, I, logo, NAV, seg, table, tabs} from '../../app/js/core.js?v=mx8rdqrp-49';
 import '../../app/js/pages/builtin.js';
 import {renderDefinition} from '../builtin-components/definition.mjs';
 import {createPreview} from '../builtin-components/preview.mjs';

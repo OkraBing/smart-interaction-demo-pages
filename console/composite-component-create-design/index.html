@@ -362,12 +362,15 @@
     .rule-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
     .rule-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
     .rule-lb { font-size: 12px; color: var(--t3); white-space: nowrap; }
+    .child-props { margin: 8px 0 4px; }
+    .child-props th, .child-props td { padding: 5px 8px; font-size: 12.5px; }
+    .child-props .in { height: 28px; }
     .spec-tbl .rule-item .in { min-width: 0; }
     .spec-tbl .rule-item select.in { width: 112px; }
     .spec-tbl .rule-item select.in.w-field { width: 110px; }
     .spec-tbl .rule-item select.in.w-rep { width: 104px; }
     .spec-tbl .rule-item input.in.w-val { width: 92px; }
-    /* 派生预设只读时，文字保持可读 */
+    /* 沿用内置结构只读时，文字保持可读 */
     #step-compose.is-readonly .spec-tbl .in[disabled] { color: var(--t2); opacity: 1; }
     .spec-tbl input.in.w-num { width: 42px; min-width: 0; padding: 3px 4px; text-align: center; -moz-appearance: textfield; }
     .spec-tbl input.in.w-num::-webkit-inner-spin-button, .spec-tbl input.in.w-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -420,7 +423,7 @@
     .pv-canvas.dark .comp-surface { background: #1e293b !important; border-color: #334155 !important; color: #f8fafc; }
     .pv-canvas.dark .comp-dl dt, .pv-canvas.dark .comp-meta-cap { color: #94a3b8; }
     .pv-canvas.dark .comp-dl dd, .pv-canvas.dark .comp-head-title { color: #f1f5f9; }
-    .pv-canvas.dark .demo-btn.v-default { background: #0f172a; color: #e2e8f0; border-color: #475569; }
+    .pv-canvas.dark .demo-btn.v-default { background: #F6F8FA; color: #1F2937; border: 1px solid #E3E7ED; border-color: #475569; }
     .pv-canvas.dark .opt-item, .pv-canvas.dark .comp-in { background: #0f172a; border-color: #334155; color: #e2e8f0; }
     .pv-canvas.dark .comp-tbl th { background: #0f172a; color: #94a3b8; border-color: #334155; }
     .pv-canvas.dark .comp-tbl td { border-color: #334155; color: #e2e8f0; }
@@ -543,7 +546,7 @@
     .check-warn { color: #b45309; font-weight: 600; }
 
     .schema-pre {
-      margin: 0; padding: 12px; background: #0f172a; color: #e2e8f0;
+      margin: 0; padding: 12px; background: #F6F8FA; color: #1F2937; border: 1px solid #E3E7ED;
       border-radius: var(--r-md); font: 11.5px/1.6 var(--mono); overflow: auto; white-space: pre-wrap;
     }
     [hidden] { display: none !important; }
@@ -657,15 +660,15 @@
                     </select>
                   </div>
                   <div class="field" id="field-derive">
-                    <label class="req">派生方式</label>
-                    <div class="source-row" role="radiogroup" aria-label="派生方式" style="margin-bottom:0">
+                    <label class="req">结构</label>
+                    <div class="source-row" role="radiogroup" aria-label="结构" style="margin-bottom:0">
                       <button type="button" class="source-btn on" data-derive="preset" role="radio" aria-checked="true">
-                        <b>派生预设</b>
-                        <small>锁定结构，跟随平台升级</small>
+                        <b>沿用内置结构</b>
+                        <small>结构不能改，平台升级时自动跟随</small>
                       </button>
                       <button type="button" class="source-btn" data-derive="copy" role="radio" aria-checked="false">
                         <b>复制并调整</b>
-                        <small>复制一份结构，子组件可增删和调整，不跟随平台升级</small>
+                        <small>复制一份结构，子组件可以增删和调整，不随平台升级</small>
                       </button>
                     </div>
                   </div>
@@ -716,7 +719,7 @@
                 </div>
 
                 <div class="lock-note" id="compose-lock-note" hidden>
-                  <span>派生预设的结构已锁定，跟随平台升级。</span>
+                  <span>这个组件沿用内置结构，子组件不能改，平台升级时自动跟随。</span>
                   <button type="button" class="btn s" id="btn-unlock-structure">改为复制并调整</button>
                 </div>
 
@@ -1130,8 +1133,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-40"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-40"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-49"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-49"></script>
 <script>
 (() => {
   // 授权动作清单（console/shared/actions.js）。脚本没加载到时按空清单处理，页面不报错。
@@ -1519,7 +1522,7 @@
     ];
   }
 
-  // 派生预设：结构跟随内置组合组件，第 2 步只读，对外参数不能增删
+  // 沿用内置结构：结构跟随内置组合组件，第 2 步只读，对外参数不能增删
   const isLocked = () => state.createSource === 'builtin' && state.deriveMode === 'preset';
   // 内容固化：所有对外参数按固定值处理，模型不传参
   const isFixedMode = () => state.aiMode === 'fixed';
@@ -1602,7 +1605,7 @@
     return false;
   }
 
-  // 派生预设时档位只能收紧：内置是固定值、仅运行时的不能放开
+  // 沿用内置结构时档位只能收紧：内置是固定值、仅运行时的不能放开
   function permOptionAllowed(f, v) {
     if (v === 'restrict' && !rkOf(f)) return false;
     if (!isLocked() || !f.basePerm) return true;
@@ -1776,6 +1779,34 @@
   const childCond = c => (c.req || !c.cond ? { type: 'always', field: '', value: '' } : c.cond);
   const childRepeat = c => (c.repeat && arrayParamNames().includes(c.repeat.param) ? c.repeat : null);
 
+  // 2026-12-10：子组件逐属性对齐内置组件库。每个子组件可以展开它在内置组件库里的全部官方属性（core 层），
+  // 档位默认取目录里的档位，只能收紧；固定值可以填值。设置记在子组件的 propCfg 上。
+  let CHILD_CATALOG = null;
+  const CHILD_PERM = { Allow: 'allow', Restricted: 'restrict', Deny: 'fixed', 'Runtime Only': 'runtime' };
+  const CHILD_PERM_LABEL = { allow: 'AI 自由', restrict: '限范围', fixed: '固定值', runtime: '仅运行时' };
+  const CHILD_TIGHTER = { allow: ['allow', 'fixed'], restrict: ['restrict', 'fixed'], fixed: ['fixed'], runtime: ['runtime'] };
+  const childProps = comp => {
+    const entry = CHILD_CATALOG?.[comp];
+    if (!entry) return [];
+    return Object.values(entry.props_schema || {}).flatMap(g => Object.values(g || {})).filter(p => p.tier === 'core')
+      .map(p => ({ name: p.name, label: p.label, type: p.type, base: CHILD_PERM[p.ai_access?.access] || 'fixed', vals: p.enum || null, def: p.default }));
+  };
+  function childPropsHtml(c, locked) {
+    const list = childProps(c.comp);
+    if (!list.length) return '<div class="xs muted" style="padding:6px 0;">内置组件库里没有这个组件的属性定义。</div>';
+    const cfg = c.propCfg || {};
+    return `<table class="spec-tbl child-props"><thead><tr><th style="width:150px">属性</th><th>说明</th><th style="width:84px">类型</th><th style="width:108px">档位</th><th style="width:140px">值</th></tr></thead><tbody>${list.map(p => {
+      const cur = cfg[p.name]?.perm || p.base;
+      const val = cfg[p.name]?.def ?? (p.def == null ? '' : typeof p.def === 'object' ? JSON.stringify(p.def) : String(p.def));
+      const opts = CHILD_TIGHTER[p.base].map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${CHILD_PERM_LABEL[k]}</option>`).join('');
+      const valCell = cur !== 'fixed' ? `<span class="xs muted">${cur === 'runtime' ? '运行时传入' : p.vals ? esc(p.vals.join(' / ')) : '由模型填'}</span>`
+        : p.vals ? `<select class="in mono" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="def" aria-label="${esc(p.label)}的值" ${locked ? 'disabled' : ''}><option value="">默认</option>${p.vals.map(v => `<option value="${esc(v)}" ${String(v) === val ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`
+        : `<input class="in mono" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="def" value="${esc(val)}" placeholder="不填用默认" aria-label="${esc(p.label)}的值" ${locked ? 'disabled' : ''}>`;
+      return `<tr><td><code class="mono">${esc(p.name)}</code></td><td>${esc(p.label)}</td><td class="mono xs muted">${esc(p.type)}</td>
+        <td><select class="in" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="perm" aria-label="${esc(p.label)}的档位" ${locked || CHILD_TIGHTER[p.base].length < 2 ? 'disabled' : ''}>${opts}</select></td><td>${valCell}</td></tr>`;
+    }).join('')}</tbody></table>`;
+  }
+
   function renderChildRowHtml(c, posInGroup, groupLen, locked) {
     const dis = locked ? 'disabled' : '';
     const compOpts = Object.entries(atomicCatalog)
@@ -1834,7 +1865,12 @@
                 <input type="number" class="in mono w-num" data-cuid="${c.uid}" data-ck="rmax" aria-label="最多项数" min="1" max="20" value="${esc(rep.max)}" ${dis}>
                 <span class="rule-lb">项</span>` : ''}
             </span>
+            <span class="rule-item">
+              <button type="button" class="btn g s" data-cprops="${c.uid}" aria-expanded="${state.openProps === c.uid}" ${CHILD_CATALOG ? '' : 'disabled'}>属性 ${childProps(c.comp).length || ''} ${state.openProps === c.uid ? '▴' : '▾'}</button>
+              ${Object.keys(c.propCfg || {}).length ? `<span class="rule-lb">已改 ${Object.keys(c.propCfg).length} 项</span>` : ''}
+            </span>
           </div>
+          ${state.openProps === c.uid ? childPropsHtml(c, locked) : ''}
         </td>
       </tr>
     `;
@@ -1961,6 +1997,7 @@
           if (k === 'enabled') {
             child.enabled = el.checked;
           } else if (k === 'comp') {
+            delete child.propCfg; // 换了组件，属性设置不再适用
             child.comp = el.value;
             child.variant = defaultVariantForComp(child.comp, child.slot);
           } else if (k === 'variant') {
@@ -1999,6 +2036,21 @@
       };
     });
 
+    tbody.querySelectorAll('[data-cprops]').forEach(btn => {
+      btn.onclick = () => { state.openProps = state.openProps === btn.dataset.cprops ? null : btn.dataset.cprops; renderChildrenTable(); };
+    });
+    tbody.querySelectorAll('[data-cpp]').forEach(el => {
+      el.onchange = () => {
+        const child = state.children.find(x => x.uid === el.dataset.cpp);
+        if (!child) return;
+        const base = childProps(child.comp).find(p => p.name === el.dataset.cpn);
+        const cfg = (child.propCfg ||= {}), cur = (cfg[el.dataset.cpn] ||= {});
+        cur[el.dataset.cpk] = el.value;
+        // 和内置组件库的默认一样时不记
+        if ((cur.perm || base?.base) === base?.base && !String(cur.def ?? '').trim()) delete cfg[el.dataset.cpn];
+        if (el.dataset.cpk === 'perm') renderChildrenTable();
+      };
+    });
     tbody.querySelectorAll('[data-cdel]').forEach(btn => {
       btn.onclick = () => {
         const uid = btn.dataset.cdel;
@@ -3041,7 +3093,7 @@
       b.classList.toggle('on', b.dataset.scope === state.scope);
     });
 
-    // 派生预设时第 2 步整步只读
+    // 沿用内置结构时第 2 步整步只读
     $('compose-lock-note').hidden = !locked;
     $('step-compose').classList.toggle('is-readonly', locked);
     document.querySelectorAll('#container-seg [data-cont]').forEach(b => {
@@ -3091,7 +3143,7 @@
   function setDeriveMode(mode) {
     if (state.deriveMode === mode) return;
     state.deriveMode = mode;
-    // 回到派生预设时，结构恢复成内置组合组件的样子
+    // 回到沿用内置结构时，结构恢复成内置组合组件的样子
     if (mode === 'preset') loadPreset(state.preset, { keepBasic: true });
     renderAll();
   }
@@ -3401,7 +3453,7 @@
     const aiFixed0 = !!comp.echo?.on;
     const texts0 = comp.texts || {};
 
-    // ----- 基本信息：结构跟随内置组合（派生预设），类型、适用范围编辑时不能改 -----
+    // ----- 基本信息：结构跟随内置组合（沿用内置结构），类型、适用范围编辑时不能改 -----
     state.createSource = 'builtin';
     state.deriveMode = 'preset';
     state.preset = presets[tpl] ? tpl : 'entity_detail_card';
@@ -3751,6 +3803,12 @@
   }
   renderAll();
   if (window.SiaEdit?.active) startEdit();
+  // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
+  fetch('../builtin-components/catalog.json?v=mx8rdqrp-49').then(r => (r.ok ? r.json() : null)).then(c => {
+    if (!c) return;
+    CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
+    renderChildrenTable();
+  }).catch(() => {});
 })();
 </script>
 </body>

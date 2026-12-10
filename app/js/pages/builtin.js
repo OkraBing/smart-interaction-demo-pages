@@ -1,5 +1,5 @@
-import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-40';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-40';
+import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-49';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-49';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -362,7 +362,7 @@ const demos = {
     recommend: '标准版',
     items: [
       {name: '基础版', price: '¥9,800', unit: '/年', features: ['10 坐席额度', '内置组件库全量可用']},
-      {name: '标准版', price: '¥19,800', unit: '/年', features: ['30 坐席额度', '支持派生与组合组件', '7×12 专属支持']},
+      {name: '标准版', price: '¥19,800', unit: '/年', features: ['30 坐席额度', '支持自定义与组合组件', '7×12 专属支持']},
       {name: '企业版', price: '¥39,800', unit: '/年', features: ['不限坐席', '私有化沙箱代码组件', '7×24 SLA 保障']}
     ]
   }
@@ -2512,10 +2512,20 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .page.builtin-page { padding:0; overflow:hidden; display:flex; min-height:0 }
 .builtin-page .directory { width:248px; flex:none; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; overflow:hidden; padding:16px 10px 0 }
 .builtin-page .directory-head { padding:0 8px 12px; flex:none; border-bottom:1px solid var(--line) }
-.builtin-page .directory-filter { margin-top:8px }
+.builtin-page .directory-filters { display:flex; flex-direction:column; gap:8px; margin-top:10px }
+.builtin-page .directory-filter { min-width:0 }
+.builtin-page .directory-filter :is(select,.sel-trig) { width:100%; min-width:0 !important }
+.builtin-page .directory-filter .sel-trig { height:30px; padding:0 6px 0 8px; border:1px solid var(--line2); border-radius:var(--rc); background:var(--panel); font-size:var(--fs-13); color:var(--t1) }
 .builtin-page .directory-filter-label { display:block; margin:0 0 3px 2px; color:var(--t3); font-size:var(--fs-12) }
-.builtin-page .directory-kind-filter { display:flex; flex-wrap:wrap; gap:2px; padding:2px; border-radius:var(--rc); background:var(--soft); border:1px solid var(--line) }
-.builtin-page .directory-kind-filter button { flex:1 1 auto; border:0; background:transparent; border-radius:calc(var(--rc) - 2px); padding:4px 5px; font:inherit; font-size:11.5px; color:var(--t2); cursor:pointer; white-space:nowrap }
+.builtin-page .directory-kind-filter { display:flex; gap:2px; padding:2px; border-radius:var(--rc); background:var(--soft); border:1px solid var(--line) }
+.builtin-page .directory-kind-filter button span { margin-left:4px; font-weight:400; color:var(--t3) }
+.builtin-page .directory-kind-filter:has(.directory-ai-toggle) { padding:0; border:0; background:none }
+.builtin-page .directory-kind-filter .directory-ai-toggle { flex:1; display:flex; align-items:center; gap:8px; height:32px; padding:0 10px; border:1px solid var(--line2); border-radius:var(--rc); background:var(--panel); font-size:var(--fs-13); color:var(--t1); text-align:left }
+.builtin-page .directory-ai-toggle i { width:14px; height:14px; flex:none; border:1.5px solid var(--line3, #98A2B3); border-radius:4px; background:var(--panel) }
+.builtin-page .directory-ai-toggle span { margin-left:auto }
+.builtin-page .directory-kind-filter .directory-ai-toggle.on { border-color:var(--blue-b); background:var(--blue-w); color:var(--blue-a); box-shadow:none }
+.builtin-page .directory-ai-toggle.on i { border-color:var(--blue); background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/11px no-repeat }
+.builtin-page .directory-kind-filter button { flex:1 1 auto; border:0; background:transparent; border-radius:calc(var(--rc) - 2px); padding:5px 6px; font:inherit; font-size:12.5px; color:var(--t2); cursor:pointer; white-space:nowrap }
 .builtin-page .directory-kind-filter button.on { background:var(--panel); color:var(--blue-a); font-weight:600; box-shadow:0 1px 2px rgba(15,23,42,.08) }
 .builtin-page .directory-kind-filter button:disabled { color:var(--t4); cursor:default }
 .builtin-page .comp-badge { flex:none; display:inline-flex; align-items:center; padding:0 5px; height:17px; border-radius:999px; background:var(--blue-w); color:var(--blue-a); font-size:10.5px; font-weight:600; font-style:normal }
@@ -2556,10 +2566,10 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .detail-title { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin:0; font-size:var(--fs-24); font-weight:600 }
 .builtin-page .detail-title .tag { background:var(--blue-w); color:var(--blue-a) }
 .builtin-page .detail-description { color:var(--t3); margin:4px 0 0; font-size:var(--fs-13) }
-.builtin-page .component-tabs .tabs { margin:0 0 16px; flex-wrap:wrap; gap:0 12px }
+.builtin-page .component-tabs .tabs { margin:0 0 16px; flex-wrap:wrap; gap:0 24px }
 .builtin-page .component-tabs .tabs button { flex:none; white-space:nowrap }
-.builtin-page .canvas-tabs .tabs { gap:0 4px }
-.builtin-page .canvas-tabs .tabs button { font-size:var(--fs-12); padding-inline:0 }
+.builtin-page .canvas-tabs .tabs { gap:0 20px }
+.builtin-page .canvas-tabs .tabs button { font-size:var(--fs-13); padding-inline:0 }
 .builtin-page .canvas-reference .button-panel-head { justify-content:flex-end; margin-bottom:8px }
 .builtin-page .canvas-reference pre { max-height:52vh; overflow:auto }
 .builtin-page .canvas-reference .contract-heading { margin-bottom:8px }
@@ -2918,7 +2928,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-40');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-49');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -3009,8 +3019,7 @@ export async function builtin(container, params = []) {
         directoryToggle
       ]),
       el('div.search', {}, [I('search'), input]),
-      el('div.directory-filter', {}, [el('span.directory-filter-label', {}, '形态'), kindFilterBar]),
-      el('div.directory-filter', {}, [el('span.directory-filter-label', {}, 'AI 可选用'), aiFilterBar])
+      el('div.directory-filters', {}, [kindFilterBar, aiFilterBar])
     ]),
     groupList
   ]);
@@ -3087,29 +3096,22 @@ export async function builtin(container, params = []) {
 
       // 每个筛选项后面的数字按另一组筛选的当前选择来算，点下去看到的就是这么多。
       function renderFilters() {
-        const bar = (host, options, current, total, select) => host.replaceChildren(...options.map(([key, label]) => {
-          const size = total(key);
+        // 2026-12-10 用户定：「组件」用分段按钮（全部 / 单组件 / 组合组件），「AI 可直接调用」是一个开关按钮
+        const after = () => { searchCollapsed.clear(); groupList.scrollTop = 0; renderFilters(); renderDirectory(); };
+        kindFilterBar.replaceChildren(...[['all', '全部'], ['basic', '单组件'], ['composite', '组合组件']].map(([key, label]) => {
+          const size = entries.filter(entry => matchesFilters(entry, key, aiFilter)).length;
           return el('button', {
-            type: 'button',
-            class: current === key ? 'on' : '',
-            'aria-pressed': String(current === key),
-            disabled: !size && current !== key,
-            onclick: () => {
-              if (current === key) return;
-              select(key);
-              searchCollapsed.clear();
-              groupList.scrollTop = 0;
-              renderFilters();
-              renderDirectory();
-            }
-          }, label + ' ' + size);
+            type: 'button', class: kindFilter === key ? 'on' : '', 'aria-pressed': String(kindFilter === key),
+            disabled: !size && kindFilter !== key,
+            onclick: () => { if (kindFilter !== key) { kindFilter = key; after(); } }
+          }, [label, el('span', {}, String(size))]);
         }));
-        bar(kindFilterBar, [['all', '全部'], ['composite', '内置组合'], ['basic', '基础']], kindFilter,
-          key => entries.filter(entry => matchesFilters(entry, key, aiFilter)).length,
-          key => { kindFilter = key; });
-        bar(aiFilterBar, [['all', '全部'], ['selectable', '可选用'], ['sub', '仅作子组件']], aiFilter,
-          key => entries.filter(entry => matchesFilters(entry, kindFilter, key)).length,
-          key => { aiFilter = key; });
+        const on = aiFilter === 'selectable';
+        aiFilterBar.replaceChildren(el('button.directory-ai-toggle' + (on ? '.on' : ''), {
+          type: 'button', 'aria-pressed': String(on),
+          onclick: () => { aiFilter = on ? 'all' : 'selectable'; after(); }
+        }, [el('i', { 'aria-hidden': 'true' }), 'AI 可直接调用',
+          el('span', {}, String(entries.filter(entry => matchesFilters(entry, kindFilter, 'selectable')).length))]));
       }
       renderFilters();
 

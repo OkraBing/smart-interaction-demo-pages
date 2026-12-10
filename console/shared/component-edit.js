@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-40', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-40', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-49', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-49', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -48,7 +48,7 @@
   // 新增单组件页基于内置组件建的组件借用组合模板，创建时记了 generated.inputs.shape = 'single'，仍算单组件
   const isComposite = c => !!SPEC[c?.renderer] && c?.generated?.inputs?.shape !== 'single';
   const isOwn = c => !!(c && (c.generated?.user || ['新建', '用户新增', '复制', '编辑'].includes(c.source))) || (!!c?.source && c.source !== '内置');
-  const sourceOf = c => (isComposite(c) ? (isOwn(c) ? '内置派生' : '内置') : (isOwn(c) ? '自定义' : '内置'));
+  const sourceOf = c => (isComposite(c) ? (isOwn(c) ? '基于内置' : '内置') : (isOwn(c) ? '自定义' : '内置'));
   // 群体决策回显能统计的模板（app/js/echo.js）；代码组件要有回显规格
   const ECHO_RENDERERS = new Set(['options', 'quick_reply', 'clarify', 'binary', 'plans', 'table_select', 'slot', 'checklist', 'rank', 'rating', 'nps', 'matrix', 'number', 'range', 'confirm']);
   const echoSupported = c => ECHO_RENDERERS.has(c?.renderer) || (c?.renderer === 'custom' && !!c?.echo?.spec?.kind);

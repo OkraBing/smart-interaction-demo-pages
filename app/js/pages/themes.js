@@ -3,11 +3,11 @@
 import {
   api, el, clear, I, seg, menu, toast, dialog, confirm, copyText, failed,
   productBar, guardLeave, replaceRoute, curProductId, state as coreState
-} from "../core.js?v=mx8rdqrp-40";
+} from "../core.js?v=mx8rdqrp-49";
 import {
   renderInstance, applyStyle, normTheme, deriveDark,
   FONT_LIST, SHADOW_STOPS, PAD_STOPS, shadowCss
-} from "../cards.js?v=mx8rdqrp-40";
+} from "../cards.js?v=mx8rdqrp-49";
 
 const STYLE = `
     /* ==========================================================================
@@ -527,6 +527,10 @@ const STYLE = `
       border-top: 1px dashed var(--line);
     }
     .tzc-row:first-child { border-top: 0; padding-top: 2px; }
+    .tzc-tp, .tzc-swatch-s.tp { background: conic-gradient(#C9CED6 25%, #fff 0 50%, #C9CED6 0 75%, #fff 0) 0 0 / 8px 8px; }
+    .tzc-tp { display: block; width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--line2); }
+    .tzc-tpbtn.on { background: var(--blue-w); }
+    .tzc-tpbtn.on .tzc-tp { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
     .tzc-swatch-s {
       position: relative;
       width: 24px;
@@ -1256,7 +1260,11 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
   ];
 
   // ==================== 2. WCAG 对比度实时计算与自动修复 ====================
+  // 透明色：色值写成 transparent。参与亮度、混色计算时按白色处理，不做对比度检查
+  const isClear = v => v === 'transparent';
+  const isColor = v => isHex(v) || isClear(v);
   function luminance(hex) {
+    if (!isHex(hex)) hex = '#FFFFFF';
     const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
       .map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
     return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
@@ -1266,6 +1274,8 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
   }
   function mixHex(a, b, t) {
+    if (!isHex(a)) a = '#FFFFFF';
+    if (!isHex(b)) b = '#FFFFFF';
     return '#' + [1, 3, 5].map(i =>
       Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)
         .toString(16).padStart(2, '0')
@@ -1305,20 +1315,20 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     if (mode === 'dark') {
       const autoDark = deriveDark(base);
       const merged = { ...LIGHT_FALLBACKS, ...base, ...autoDark, ...cleanTokens(tokens?.dark) };
-      if (!isHex(merged.accent)) merged.accent = autoDark.accent || base.accent || '#8A7BEA';
-      if (!isHex(merged.ring)) merged.ring = merged.primary;
-      if (!isHex(merged.btn_bg)) merged.btn_bg = merged.primary;
-      if (!isHex(merged.opt_bg)) merged.opt_bg = autoDark.opt_bg;
-      if (!isHex(merged.opt_bc)) merged.opt_bc = autoDark.opt_bc;
+      if (!isColor(merged.accent)) merged.accent = autoDark.accent || base.accent || '#8A7BEA';
+      if (!isColor(merged.ring)) merged.ring = merged.primary;
+      if (!isColor(merged.btn_bg)) merged.btn_bg = merged.primary;
+      if (!isColor(merged.opt_bg)) merged.opt_bg = autoDark.opt_bg;
+      if (!isColor(merged.opt_bc)) merged.opt_bc = autoDark.opt_bc;
       return merged;
     }
     const p = { ...LIGHT_FALLBACKS, ...base };
-    if (!isHex(base.primary_weak) && isHex(p.primary)) p.primary_weak = mixHex(p.primary, '#FFFFFF', 0.9);
-    if (!isHex(base.ring)) p.ring = p.primary;
-    if (!isHex(base.btn_bg)) p.btn_bg = p.primary;
-    if (!isHex(base.opt_bg)) p.opt_bg = p.surface;
-    if (!isHex(base.opt_bc)) p.opt_bc = p.border;
-    if (!isHex(base.btn_fg)) {
+    if (!isColor(base.primary_weak) && isHex(p.primary)) p.primary_weak = mixHex(p.primary, '#FFFFFF', 0.9);
+    if (!isColor(base.ring)) p.ring = p.primary;
+    if (!isColor(base.btn_bg)) p.btn_bg = p.primary;
+    if (!isColor(base.opt_bg)) p.opt_bg = p.surface;
+    if (!isColor(base.opt_bc)) p.opt_bc = p.border;
+    if (!isColor(base.btn_fg)) {
       p.btn_fg = contrastRatio('#FFFFFF', p.btn_bg) >= 4.5 ? '#FFFFFF' : '#151922';
     }
     return p;
@@ -1866,7 +1876,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
 
     const colorInput = el('input', {
       type: 'color',
-      value: effVal,
+      value: isHex(effVal) ? effVal : '#FFFFFF',
       'aria-label': `${label}取色`,
       oninput: ev => updateColorToken(key, ev.target.value.toUpperCase())
     });
@@ -1874,8 +1884,8 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     const hexInput = el('input.in.tzc-hex', {
       type: 'text',
       maxlength: 7,
-      value: rawVal,
-      placeholder: isAutoCapable ? `自动 ${effVal}` : '#RRGGBB',
+      value: isClear(rawVal) ? '透明' : rawVal,
+      placeholder: isAutoCapable ? `自动 ${isClear(effVal) ? '透明' : effVal}` : '#RRGGBB',
       'aria-label': `${label}色值`,
       onchange: ev => {
         const v = ev.target.value.trim();
@@ -1883,24 +1893,28 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
           clearColorTokenToAuto(key);
           return;
         }
-        if (isHex(v)) updateColorToken(key, v.toUpperCase());
+        if (v === '透明' || v.toLowerCase() === 'transparent') updateColorToken(key, 'transparent');
+        else if (isHex(v)) updateColorToken(key, v.toUpperCase());
         else {
-          toast('请输入 #RRGGBB 格式的十六进制色值', { error: true });
-          ev.target.value = rawVal || effVal;
+          toast('请输入 #RRGGBB 格式的色值，或输入「透明」', { error: true });
+          ev.target.value = isClear(rawVal) ? '透明' : rawVal || effVal;
         }
       }
     });
 
-    const resetAutoBtn = (isAutoCapable && rawVal)
-      ? el('button.ib.s', {
-          type: 'button',
-          title: '恢复自动派生',
-          onclick: () => clearColorTokenToAuto(key)
-        }, I('x'))
-      : el('button.ib.s', { type: 'button', tabindex: '-1', 'aria-hidden': 'true', disabled: true, style: 'visibility:hidden' }, I('x'));
+    // 2026-12-10 用户定：右侧是「透明色」按钮，每一行都有。点一下设为透明，再点一下恢复
+    // （恢复：可自动的回到自动，其余回到默认值）。要恢复自动也可以把色值清空。
+    const cleared = isClear(rawVal);
+    const resetAutoBtn = el('button.ib.s.tzc-tpbtn' + (cleared ? '.on' : ''), {
+      type: 'button',
+      'aria-pressed': String(cleared),
+      'aria-label': cleared ? `${label}：取消透明` : `${label}：设为透明`,
+      'data-tip': cleared ? '取消透明' : '设为透明',
+      onclick: () => (cleared ? clearColorTokenToAuto(key) : updateColorToken(key, 'transparent'))
+    }, el('span.tzc-tp', { 'aria-hidden': 'true' }));
 
     return el('div.tzc-row', {}, [
-      el('span.tzc-swatch-s', { style: `background:${effVal}` }, colorInput),
+      el('span.tzc-swatch-s' + (isClear(effVal) ? '.tp' : ''), isClear(effVal) ? {} : { style: `background:${effVal}` }, colorInput),
       el('div.tzc-rlab', {}, [
         el('b', {}, label),
         el('small.mono', {}, cssVar)

@@ -1,4 +1,4 @@
-import{setCurProduct as Da,curProductId as Bn,productBar as An,curProductName as wt,api as N,el as e,clear as _,I as w,toast as F,dialog as ht,confirm as Fe,menu as Rt,busy as Ee,pct as $i,n0 as Ut,when as Ht,fullTime as _i,head as kt,crumbs as Vt,empty as At,emptyS as Kt,loading as Tt,failed as ai,alert as Ei,tabs as ri,seg as $t,table as Tn,st as oi,tag as dt,meter as qn,go as Be,viewState as La,setViewState as Ia,redirectTo as Ja,guardLeave as Qi,copyText as Fi,replaceRoute as _t,state as Ci,tzParts as Pn,toggle as Ra}from"../core.js?v=mx8rdqrp-40";import{renderInstance as qt,applyStyle as Nn,normTheme as si,deriveDark as Et,FONT_LIST as rt,SHADOW_STOPS as zi,PAD_STOPS as Ft,shadowCss as Mn}from"../cards.js?v=mx8rdqrp-40";import{editProductDrawer as Ua,productLogo as Ha}from"./products.js?v=mx8rdqrp-40";import{ECHO_NO as Va,ECHO_FIELDS as Ka,echoBaseline as Dn,echoOK as Si,echoNorm as Ln}from"../echo.js?v=mx8rdqrp-6";document.querySelector('style[data-page="library"]')||document.head.append(e("style",{"data-page":"library",html:`
+import{setCurProduct as Da,curProductId as Bn,productBar as An,curProductName as wt,api as N,el as e,clear as _,I as w,toast as F,dialog as ht,confirm as Fe,menu as Rt,busy as Ee,pct as $i,n0 as Ut,when as Ht,fullTime as _i,head as kt,crumbs as Vt,empty as At,emptyS as Kt,loading as Tt,failed as ai,alert as Ei,tabs as ri,seg as $t,table as Tn,st as oi,tag as dt,meter as qn,go as Be,viewState as La,setViewState as Ia,redirectTo as Ja,guardLeave as Qi,copyText as Fi,replaceRoute as _t,state as Ci,tzParts as Pn,toggle as Ra}from"../core.js?v=mx8rdqrp-49";import{renderInstance as qt,applyStyle as Nn,normTheme as si,deriveDark as Et,FONT_LIST as rt,SHADOW_STOPS as zi,PAD_STOPS as Ft,shadowCss as Mn}from"../cards.js?v=mx8rdqrp-49";import{editProductDrawer as Ua,productLogo as Ha}from"./products.js?v=mx8rdqrp-49";import{ECHO_NO as Va,ECHO_FIELDS as Ka,echoBaseline as Dn,echoOK as Si,echoNorm as Ln}from"../echo.js?v=mx8rdqrp-6";document.querySelector('style[data-page="library"]')||document.head.append(e("style",{"data-page":"library",html:`
 .lib-mb3{margin-bottom:var(--s3)}.lib-mb4{margin-bottom:var(--s4)}.lib-mb5{margin-bottom:var(--s5)}.lib-mt3{margin-top:var(--s3)}.lib-mt4{margin-top:var(--s4)}
 .lib-full{width:100%}
 .cp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s4);align-items:start}
@@ -511,7 +511,7 @@ div.lib-src{cursor:default;border-style:solid;background:#F7F8FA}
 .lib-eff{display:inline-flex;align-items:baseline;justify-content:flex-end;gap:6px;white-space:nowrap}
 .lib-eff .few{font-size:var(--fs-12);color:var(--t3)}
 .lib-sel{width:128px}
-.lib-q{width:220px}.lib-tabq{padding-bottom:6px;min-width:0}.lib-tabq:empty{display:none}.lib-tabq .lib-q{height:32px}@media (max-width:900px){.lib-q{width:160px}}@media (max-width:1180px){.lib-filters{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;row-gap:8px}}
+.lib-q{width:220px}.lib-tabq{padding-bottom:6px;min-width:0}.lib-tabq:empty{display:none}.lib-tabq .lib-q{height:32px}@media (max-width:900px){.lib-q{width:160px}}@media (max-width:1180px){.lib-cpage .lib-filters,.page .lib-filters{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center;row-gap:8px;column-gap:8px}}
 
 /* \u9884\u89C8\u533A\uFF1A\u5355\u5C42\u6D45\u5E95\uFF0C\u5361\u7247\u4FDD\u6301\u539F\u6837\uFF08\u4E0D\u964D\u900F\u660E\u5EA6\uFF09 */
 .lib-stage{background:var(--soft);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s6);display:flex;flex-direction:column;align-items:center;gap:var(--s3)}
@@ -625,8 +625,8 @@ div.lib-src{cursor:default;border-style:solid;background:#F7F8FA}
 .lib-li .sub{font-size:var(--fs-13);color:var(--t3);line-height:1.55}
 .lib-li>.st{align-self:flex-start}
 .lib-kp{box-shadow:none;margin-bottom:var(--s4)}
-.lib-diff{font-family:var(--mono);font-size:var(--fs-12);line-height:1.6;background:var(--ink);color:#D7DEEA;border-radius:var(--r-md);padding:12px 14px;margin:0;overflow:auto;max-height:420px;white-space:pre}
-.lib-diff .add{background:rgba(52,199,120,.22);color:#9FF0C3;display:block}.lib-diff .del{background:rgba(229,72,77,.22);color:#FFB3B6;display:block}
+.lib-diff{font-family:var(--mono);font-size:var(--fs-12);line-height:1.6;background:#F6F8FA;color:#1F2937;border:1px solid #E3E7ED;border-radius:var(--r-md);padding:12px 14px;margin:0;overflow:auto;max-height:420px;white-space:pre}
+.lib-diff .add{background:#DDF4E7;color:#0B6B4F;display:block}.lib-diff .del{background:#FCE4E4;color:#B42318;display:block}
 .lib-diffs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .lib-diffs .xs{margin-bottom:4px}
 .lib-samples{margin:0;padding-left:18px;font-size:var(--fs-13);color:var(--t2)}
@@ -733,7 +733,7 @@ const COMPOSITE_RENDERER_SPEC = {
   sources: { tpl: "entity_detail_card", atoms: [["Card", "basic.card"], ["Listy", "basic.listy"], ["Typography", "basic.typography"]] }
 };
 function compositeRowTags(comp) {
-  // 来源标签统一成「内置 / 内置派生 / 自定义」，「群体回显」保留
+  // 来源标签统一成「内置 / 基于内置 / 自定义」，「群体回显」保留
   const base = [libSource(comp)];
   if (comp?.echo?.on) base.push("群体回显");
   return base;
@@ -800,10 +800,10 @@ const libIsComposite = (comp) => !!COMPOSITE_RENDERER_SPEC[comp?.renderer] && co
 const libSpecOf = (comp) => (libIsComposite(comp) ? COMPOSITE_RENDERER_SPEC[comp.renderer] : null);
 const libShape = (comp) => (libIsComposite(comp) ? "组合组件" : "单组件");
 
-// 来源：平台自带的是「内置」；在内置组合上新建、复制、编辑出来的是「内置派生」；其余自己建的是「自定义」
+// 来源：平台自带的是「内置」；在内置组合上新建、复制、编辑出来的是「基于内置」；其余自己建的是「自定义」
 function libSource(comp) {
   const own = Qr(comp) || (!!comp?.source && comp.source !== "内置");
-  if (libIsComposite(comp)) return own ? "内置派生" : "内置";
+  if (libIsComposite(comp)) return own ? "基于内置" : "内置";
   return own ? "自定义" : "内置";
 }
 
@@ -1150,7 +1150,7 @@ const libStructureNote = (comp) => {
 // 来源：派生的写明基于哪个
 function libSourceCell(comp, all = []) {
   const source = libSource(comp);
-  if (source !== "内置派生") return source;
+  if (source !== "基于内置") return source;
   const baseId = comp.generated?.copy_of || (String(comp.id).includes("--") ? String(comp.id).split("--")[0] : null);
   const base = baseId && baseId !== comp.id ? all.find((c) => c.id === baseId) : null;
   const spec = COMPOSITE_RENDERER_SPEC[comp.renderer];
