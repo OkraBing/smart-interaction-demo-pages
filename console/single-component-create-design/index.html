@@ -402,6 +402,31 @@
     #tbl-fields .fd-name { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
     #tbl-fields .fd-name .muted { font-size: 11px; }
     #tbl-fields .fd-desc { margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--t3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    /* 2026-12-10 用户定：上一步 / 下一步常驻在可视区底部，不用滚到最下面 */
+    .config-foot { position:sticky; bottom:0; z-index:6; background:var(--panel); box-shadow:0 -6px 16px -10px rgba(15,23,42,.18); }
+    /* 主题视觉 · 结构树 */
+    .sx { display:grid; grid-template-columns:180px minmax(0,1fr); gap:14px; margin-top:8px; }
+    .sx[hidden] { display:none; }
+    .sx-l { border:1px solid var(--line); border-radius:10px; padding:6px; background:var(--soft,#FAFBFC); align-self:start; }
+    .sx-part, .sx-st { display:flex; align-items:center; gap:6px; width:100%; border:0; background:none; border-radius:6px; font:inherit; text-align:left; cursor:pointer; color:var(--t1); }
+    .sx-part { padding:7px 8px; font-size:13px; font-weight:500; }
+    .sx-st { padding:5px 8px 5px 22px; font-size:12.5px; color:var(--t2); }
+    .sx-part:hover, .sx-st:hover { background:var(--hover,#F0F2F5); }
+    .sx-part.on, .sx-st.on { background:var(--blue-w); color:var(--blue-a); }
+    .sx-part em, .sx-st em { margin-left:auto; font-style:normal; font-size:11px; min-width:16px; height:16px; line-height:16px; text-align:center; border-radius:8px; background:var(--blue); color:#fff; }
+    .sx-r { border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+    .sx-h { display:flex; align-items:center; gap:8px; padding:4px 0 8px; border-bottom:1px solid var(--line); margin-bottom:4px; }
+    .sx-h b { font-size:13.5px; } .sx-h .sp { flex:1; }
+    .sx-prop { display:grid; grid-template-columns:96px minmax(0,1fr) 72px; align-items:center; gap:8px; padding:6px 0; }
+    .sx-prop .nm { font-size:12.5px; color:var(--t2); }
+    .sx-prop .ctl { display:flex; align-items:center; gap:6px; min-width:0; }
+    .sx-prop .ctl .in { height:30px; width:96px; }
+    .sx-prop .ctl select.in { width:120px; }
+    .sx-prop input[type=color] { width:30px; height:30px; padding:0; border:1px solid var(--line2); border-radius:6px; background:none; cursor:pointer; }
+    .sx-follow { font-size:11.5px; color:var(--t3); text-align:right; }
+    .sx-x { justify-self:end; width:24px; height:24px; border:0; border-radius:6px; background:none; color:var(--t3); cursor:pointer; }
+    .sx-x:hover { background:var(--hover,#F0F2F5); color:var(--t1); }
+    .pr-full { margin:0; padding:14px 16px; border-radius:10px; background:#F6F8FA; border:1px solid #E3E7ED; font:12.5px/1.7 ui-monospace, Menlo, monospace; color:#1F2937; white-space:pre-wrap; max-height:none; }
     .pv-btwrap { display: block; padding: 0; overflow: visible; min-width: 0; }
     .pv-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .pv-canvas {
@@ -548,6 +573,19 @@
     #ix-bind > .form-sec-head h3 { font-size:15px; }
     #ix-bind > :not(.form-sec-head) { margin-left:4px; padding-left:14px; border-left:2px solid var(--line); }
     #ix-bind > .ix-row { border-top:0; padding:10px 0 10px 14px; }
+    .ix-choices { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
+    #ix-bind > .ix-choices { margin-left:4px; padding-left:14px; border-left:2px solid var(--line); }
+    .ix-choice { border:1px solid var(--line); border-radius:10px; padding:10px 12px; cursor:pointer; background:var(--panel); transition:border-color .15s, background .15s; }
+    .ix-choice:hover { border-color:var(--blue-b); }
+    .ix-choice.on { border-color:var(--blue); background:var(--sel, #F5F7FE); }
+    .ix-choice:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+    .ix-choice-h { display:flex; align-items:flex-start; gap:10px; }
+    .ix-choice-h b { display:block; font-size:13px; font-weight:500; color:var(--t1); }
+    .ix-choice-h small { font-size:12px; color:var(--t3); }
+    .ix-dot { flex:none; width:14px; height:14px; margin-top:2px; border-radius:50%; border:1.5px solid var(--line2); background:var(--panel); }
+    .ix-choice.on .ix-dot { border:4px solid var(--blue); }
+    .ix-choice-b { margin:10px 0 2px 24px; cursor:default; }
+    .ix-choice-b .field { margin:0; }
     .ix-row .seg.w3 { width:auto; grid-template-columns:repeat(3,auto); }
     .ix-row .seg.w3 button { padding:0 12px; white-space:nowrap; }
     .ix-row small { font-size:12px; color:var(--t3); }
@@ -682,7 +720,7 @@
             <div id="step-ai" hidden>
               <section class="form-sec">
                 <div class="form-sec-head"><h3>组件描述</h3></div>
-                <p class="card-sub">写清楚组件是什么、适用场景和调用规则。系统会把这段描述和参数字段拼成给模型的 Prompts，右侧「模型协议」可以看到。</p>
+                <p class="card-sub">写清楚组件是什么、适用场景和调用规则。系统会把这段描述和参数字段拼成给模型的 Prompts，提交后可以查看。</p>
                 <div class="prompt-box">
                   <div class="prompt-bar">
                     <div class="prompt-pills">
@@ -693,11 +731,11 @@
                     <span class="xs muted mono" id="prompt-count">0 字</span>
                   </div>
                   <textarea id="f-prompt" class="prompt-ta" spellcheck="false" aria-label="组件描述"></textarea>
-                  <div class="prompt-foot">
+                  <div class="prompt-foot" hidden style="display:none">
                     <span id="prompt-note">按三段写：组件是什么、适用场景、调用规则</span>
                     <span class="mono" id="prompt-tokens">~0 tokens</span>
                   </div>
-                  <div class="prompt-foot" id="budget-row">
+                  <div class="prompt-foot" id="budget-row" hidden style="display:none">
                     <span id="budget-text"></span>
                     <span class="mono" id="budget-own"></span>
                   </div>
@@ -742,12 +780,13 @@
                         <span class="xs muted">自动继承全局主色、圆角（10px）、阴影与字号，随产品主题统一更新</span>
                       </div>
                     </div>
-                    <button type="button" class="btn s" id="btn-to-custom">单独覆盖</button>
+                    <button type="button" class="btn s" id="btn-to-custom" hidden style="display:none">单独覆盖</button>
                   </div>
                 </div>
 
                 <!-- 自定义覆盖模式：主强调色可固定覆盖或限定在色板里，其余都是固定内容 -->
-                <div id="st-controls" hidden style="display:flex;flex-direction:column;gap:18px;margin-top:6px;">
+                <div id="sx-tree" class="sx" hidden></div>
+                <div id="st-controls" hidden style="display:none !important;flex-direction:column;gap:18px;margin-top:6px;">
                   <div class="st-row">
                     <div class="st-row-head">
                       <label>主强调色 <code class="xs muted">accent</code> <code class="xs muted" id="st-color-hex">#2563eb</code></label>
@@ -908,19 +947,16 @@
                       <thead>
                         <tr>
                           <th style="width:120px">字段名</th><th style="width:98px">类型</th>
-                          <th style="width:44px">必填</th><th style="width:136px">选项来源</th>
-                          <th>说明</th><th style="width:36px"></th>
+                          <th style="width:44px">必填</th><th></th>
                         </tr>
                       </thead>
                       <tbody></tbody>
                     </table>
                   </div>
-                  <div class="toggle-row" style="margin-top:12px;">
-                    <div>
-                      <b>群体决策回显</b>
-                      <small id="d-echo-note">聚合历史用户的提交结果，在提交后展示群体选择占比</small>
-                    </div>
-                    <label class="row xs" style="gap:6px;cursor:pointer;"><input type="checkbox" id="d-echo-on"> <span>开启</span></label>
+                  <div class="ix-row" style="margin-top:12px;">
+                    <div><b>群体决策回显</b><small id="d-echo-note">聚合历史用户的提交结果，在提交后展示群体选择占比</small></div>
+                    <div class="seg" role="group" aria-label="群体决策回显" id="echo-seg"><button type="button" data-echo="yes">是</button><button type="button" data-echo="no">否</button></div>
+                    <input type="checkbox" id="d-echo-on" hidden>
                   </div>
                   <div id="d-echo-cfg" class="f-grid2" hidden style="margin-top:8px;padding:12px 14px;border-radius:var(--r-md);background:var(--soft);border:1px solid var(--line);">
                     <div class="field"><label for="d-echo-field">统计字段</label><select id="d-echo-field" class="in mono"></select></div>
@@ -964,7 +1000,7 @@
             <!-- 步骤 4：代码与样式（HTML / CSS / JS 标签切换，大视野单编辑区） -->
             <!-- 步骤 4：交互（2026-12-10 用户定：参数字段之后单独一步） -->
             <div id="step-interact" hidden>
-              <section class="form-sec">
+              <section class="form-sec" hidden style="display:none">
                 <div class="form-sec-head"><h3>会产生交互的字段</h3></div>
                 <p class="card-sub">这个组件里，用户能操作、会触发事件的字段。下面的动作都绑在这些交互上。</p>
                 <div id="ix-fields"></div>
@@ -1214,12 +1250,33 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-135"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-135"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-148"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-148"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
   (() => {
+    // 2026-12-10 用户定：「点击后」改成「点击后行为」，三个选项竖排成卡片，选中的那个下面直接展开它要填的内容
+    const seg = document.getElementById('link-seg');
+    if (seg) {
+      const row = seg.closest('.ix-row');
+      row.querySelector('b').textContent = '点击后行为';
+      row.querySelector('small').textContent = '用户点提交或确认后，卡片做什么';
+      const opts = [['chat', '触发新一轮对话', '以用户身份在对话里发出一句话，回答模型重新判断意图', 'utter-box'], ['jump', '跳转', '新窗口打开一个链接', 'link-box'], ['fn', '触发自定义函数', '调用接入方页面里注册的函数，带上用户提交的内容', 'fn-box']];
+      const list = document.createElement('div'); list.className = 'ix-choices'; list.id = 'link-seg'; list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', '点击后行为');
+      for (const [k, t, d, boxId] of opts) {
+        const c = document.createElement('div'); c.className = 'ix-choice'; c.dataset.link = k; c.setAttribute('role', 'radio'); c.tabIndex = 0;
+        c.innerHTML = `<div class="ix-choice-h"><span class="ix-dot" aria-hidden="true"></span><div><b>${t}</b><small>${d}</small></div></div>`;
+        const box = document.getElementById(boxId);
+        if (box) { box.style.marginTop = ''; box.classList.add('ix-choice-b'); box.addEventListener('click', e => e.stopPropagation()); c.append(box); }
+        c.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } });
+        list.append(c);
+      }
+      seg.remove();
+      row.after(list);
+      row.style.borderBottom = '0'; row.style.paddingBottom = '6px';
+      const lb = document.querySelector('#utter-box label'); if (lb) lb.textContent = '用户发出的话';
+    }
     // 2026-12-10 用户定：编辑步骤只有 基本信息 / 组件描述 / 参数字段 / 样式；交互设置放到参数字段最下面
     const ix = document.getElementById('step-interact'), dataPane = document.getElementById('step-data');
     if (ix && dataPane) { dataPane.append(...ix.children); }
@@ -1452,7 +1509,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       const n = f.name.trim() || '未命名参数';
       const perm = effPerm(f);
       if (perm === 'restrict' && !rangeOk(f)) out.push(`${n} 缺取值范围`);
-      if (perm === 'fixed' && f.req && !String(f.def ?? '').trim()) out.push(`${n} 缺固定内容`);
+      if (perm === 'fixed' && !String(f.def ?? '').trim()) out.push(`${n} 缺预设值`);
     });
     return out;
   }
@@ -1485,6 +1542,19 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     code: $('step-code')
   };
 
+  // ===== 最后一步「组件 Prompts」（2026-12-10 用户定）：在页面里直接看完整的 Prompts，不再弹窗 =====
+  // Prompts = 组件名称 + 组件描述 + 参数字段（Signature）拼在一起，就是模型看到的组件协议
+  const promptsPane = (() => {
+    const pane = document.createElement('div'); pane.id = 'step-prompts'; pane.hidden = true;
+    pane.innerHTML = `<section class="form-sec"><div class="form-sec-head"><h3>组件 Prompts</h3><button type="button" class="btn s" id="btn-copy-prompts2">复制</button></div>
+      <p class="card-sub">组件名称、组件描述和参数字段（Signature）拼在一起，就是这个组件进入候选时交给模型的完整说明。前面几步改了，这里跟着变。</p>
+      <pre class="pr-full" id="prompts-full"></pre></section>`;
+    $('step-style').after(pane);
+    pane.querySelector('#btn-copy-prompts2').onclick = async () => { try { await navigator.clipboard.writeText($('prompts-full').textContent); window.SiaEdit?.toast?.('已复制'); } catch { window.SiaEdit?.toast?.('复制失败，手动选中复制', { error: true }); } };
+    return pane;
+  })();
+  stepPanes.prompts = promptsPane;
+
   function getSteps() {
     return [
       { id: 'basic', title: '基本信息', sub: '起点 · 身份定位' },
@@ -1492,7 +1562,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       { id: 'data', title: '参数字段', sub: '字段 · AI 权限 · 交互' },
       state.source === 'custom'
         ? { id: 'code', title: '代码与样式', sub: 'HTML · CSS · JS' }
-        : { id: 'style', title: '样式', sub: '外观 · AI 权限' }
+        : { id: 'style', title: '样式', sub: '外观 · AI 权限' },
+      { id: 'prompts', title: '组件 Prompts', sub: '名称 · 描述 · 参数字段' }
     ];
   }
 
@@ -1806,6 +1877,14 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     else if (outs && !outs.isConnected) { outs.hidden = true; rb.after(outs); }
     if (outs) outs.hidden = !ret;
     document.querySelectorAll('#link-seg [data-link]').forEach(b => b.classList.toggle('on', b.dataset.link === state.link.type));
+    document.querySelectorAll('#link-seg [data-link]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.link === state.link.type)));
+    // 群体决策回显：是 / 否，背后还是原来的勾选框
+    const echoCk = $('d-echo-on');
+    document.querySelectorAll('#echo-seg [data-echo]').forEach(b => {
+      b.classList.toggle('on', (b.dataset.echo === 'yes') === !!echoCk?.checked);
+      b.disabled = !!echoCk?.disabled; b.title = echoCk?.title || '';
+      b.onclick = () => { if (!echoCk || echoCk.disabled) return; echoCk.checked = b.dataset.echo === 'yes'; echoCk.dispatchEvent(new Event('change', { bubbles: true })); renderInteract(); };
+    });
     $('link-box').hidden = state.link.type !== 'jump';
     $('fn-box').hidden = state.link.type !== 'fn';
     $('utter-box').hidden = state.link.type !== 'chat';
@@ -1814,15 +1893,17 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
   // 组件 Prompts（组件协议）：组件描述 + 参数字段 + 交互
   function buildPromptsText() {
-    const lines = [`# ${$('f-name').value.trim() || '未命名组件'}`, '', $('f-prompt').value.trim(), '', '## 参数字段'];
+    const lines = [`# ${$('f-name').value.trim() || '未命名组件'}（${$('f-id').value.trim() ? 'cmp-' + $('f-id').value.trim() : '未填标识'}）`, '', $('f-prompt').value.trim(), '', '## 参数字段（Signature）'];
     if (isFixedMode()) lines.push('内容固化：不传参数，只决定何时调用。');
     else {
       const open = state.fields.filter(f => f.name.trim() && ['allow', 'restrict'].includes(effPerm(f)));
       if (!open.length) lines.push('没有交给模型填的字段。');
       for (const f of open) {
         const rng = effPerm(f) === 'restrict' ? (rkOf(f) === 'vals' ? '，可选值 ' + splitList(f.vals).join(' | ') : rkOf(f) === 'fmt' ? '，' + f.fmt : (f.min || f.max) ? `，范围 ${f.min || ''}–${f.max || ''}` : '') : '';
-        lines.push(`- \`${f.name.trim()}\`（${f.req ? '必填' : '可选'}）${String(f.desc || '').split('：')[0]}${rng}`);
+        lines.push(`- \`${f.name.trim()}\`: ${f.type}（${f.req ? '必填' : '可选'}，${effPerm(f) === 'restrict' ? '限定范围' : 'AI 生成'}）${String(f.desc || '').split('：')[0]}${rng}`);
       }
+      const fixed = state.fields.filter(f => f.name.trim() && effPerm(f) === 'fixed' && String(f.def ?? '').trim());
+      if (fixed.length) { lines.push('', '固定内容（模型不用填）：'); for (const f of fixed) lines.push(`- \`${f.name.trim()}\` = ${String(f.def).trim()}`); }
     }
     lines.push('', '## 交互');
     const outs = state.actMode === 'display' ? [] : state.outputs.filter(o => o.name.trim()).map(o => o.name.trim());
@@ -1842,7 +1923,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const tbl = $('tbl-fields');
     const anyFixed = state.fields.some(f => effPerm(f) === 'fixed');
     // 「默认值」列：AI 权限是固定内容的行填的是值，必填；内容固化时整列都是值
-    const valHead = fixedAll ? '值' : anyFixed ? '默认值 / 值' : '默认值';
+    const valHead = '预设值'; // 2026-12-10 用户定：AI 生成、限定范围不用填；固定内容必须填预设值
     // 基于内置：字段名、类型是只读文字，叠在一列里，整张表不用横向滚动。空白自定义列多，表可横向滚动，删除列贴右
     tbl.style.minWidth = builtin ? '620px' : '920px';
     // 2026-12-10 用户定：每个参数可以勾「事件回传」，勾上就成为回传数据（Signature 后段），并在 Prompt 里写明会回传
@@ -1893,24 +1974,25 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       const bad = rangeOk(f) ? '' : ' err';
       if (kind === 'fmt') return `<span class="mono xs muted" title="内置组件规定">${esc(f.fmt)}</span>`;
       if (kind === 'vals') {
-        return `<input class="in mono${bad}" data-i="${idx}" data-k="vals" data-rng="1" value="${esc(f.vals)}" placeholder="可选值，逗号分隔" aria-label="可选值">`;
+        return `<input class="in mono${bad}" data-i="${idx}" data-k="vals" data-rng="1" value="${esc(f.vals)}" placeholder="例如 A, B, C" aria-label="可选值，逗号分隔">`;
       }
       const unit = kind === 'items' ? '项' : kind === 'len' ? '字' : '';
       const [loLabel, hiLabel] = kind === 'items' ? ['最少项数', '最多项数'] : kind === 'len' ? ['最少字数', '最多字数'] : ['最小值', '最大值'];
+      const [loEx, hiEx] = kind === 'items' ? ['例如 2', '8'] : kind === 'len' ? ['例如 1', '40'] : ['例如 3', '50'];
       return `<div class="rng">
-          <input class="in mono${bad}" inputmode="decimal" data-i="${idx}" data-k="min" data-rng="1" value="${esc(f.min)}" placeholder="最小" aria-label="${loLabel}">
+          <input class="in mono${bad}" inputmode="decimal" data-i="${idx}" data-k="min" data-rng="1" value="${esc(f.min)}" placeholder="${loEx}" aria-label="${loLabel}">
           <span class="muted">–</span>
-          <input class="in mono${bad}" inputmode="decimal" data-i="${idx}" data-k="max" data-rng="1" value="${esc(f.max)}" placeholder="最大" aria-label="${hiLabel}">
+          <input class="in mono${bad}" inputmode="decimal" data-i="${idx}" data-k="max" data-rng="1" value="${esc(f.max)}" placeholder="${hiEx}" aria-label="${hiLabel}">
           ${unit ? `<span class="xs muted">${unit}</span>` : ''}
         </div>`;
     };
     const valCell = (f, idx) => {
       const eff = effPerm(f);
-      if (eff === 'runtime') return '<span class="muted">—</span>';
-      const need = eff === 'fixed' && !!f.req;
+      // AI 生成、限定范围：模型来填，不用预设值；固定内容：必须填预设值
+      if (eff !== 'fixed') return `<span class="muted" title="${eff === 'runtime' ? '运行时由接入方传入' : '由模型填写'}">—</span>`;
       const empty = !String(f.def ?? '').trim();
-      const ph = need ? (f.type === 'array' ? '必填，逗号分隔' : '必填') : eff === 'fixed' ? '不填就不传' : '—';
-      return `<input class="in mono${need && empty ? ' err' : ''}" data-i="${idx}" data-k="def" value="${esc(f.def)}" placeholder="${ph}" aria-label="${need ? '值' : '默认值'}">`;
+      const ph = f.type === 'array' ? '必填，逗号分隔' : f.type === 'boolean' ? '必填，true 或 false' : '必填';
+      return `<input class="in mono${empty ? ' err' : ''}" data-i="${idx}" data-k="def" value="${esc(f.def)}" placeholder="${ph}" aria-label="预设值" aria-required="true">`;
     };
 
     const tbody = tbl.querySelector('tbody');
@@ -1984,13 +2066,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         <td><input class="in mono" data-oi="${idx}" data-ok="name" value="${esc(o.name)}" aria-label="字段名"></td>
         <td><select class="in mono" data-oi="${idx}" data-ok="type" aria-label="类型">${['string','number','boolean','object','array'].map(t => `<option value="${t}" ${o.type===t?'selected':''}>${t}</option>`).join('')}</select></td>
         <td><input type="checkbox" data-oi="${idx}" data-ok="req" aria-label="必填" ${o.req ? 'checked' : ''}></td>
-        <td><select class="in" data-oi="${idx}" data-ok="from" aria-label="选项来源">
-          <option value="" ${!o.from ? 'selected' : ''}>自由填写</option>
-          <option value="yesno" ${o.from === 'yesno' ? 'selected' : ''}>是 / 否</option>
-          ${params.map(n => `<option value="param:${esc(n)}" ${o.from === 'param:' + n ? 'selected' : ''}>参数 ${esc(n)}</option>`).join('')}
-        </select></td>
-        <td><input class="in" data-oi="${idx}" data-ok="desc" value="${esc(o.desc)}" aria-label="说明"></td>
-        <td><button type="button" class="btn g s" data-odel="${idx}" title="删除">✕</button></td>
+        <td style="text-align:right"><button type="button" class="btn g s" data-odel="${idx}" title="删除">✕</button></td>
       </tr>
     `).join('');
     tbody.querySelectorAll('[data-oi]').forEach(el => {
@@ -2344,7 +2420,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   async function pvRenderBuiltin(slot, entry) {
     if (!slot) return;
     const my = ++pvSeq;
-    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-135').catch(() => null);
+    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-148').catch(() => null);
     const mod = await pvBt;
     if (my !== pvSeq || !slot.isConnected || !mod?.renderBuiltinCard) return;
     let node = null;
@@ -2354,6 +2430,86 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     if (node) wrap.append(node); else wrap.innerHTML = '<div class="xs muted">这个组件暂时画不出预览</div>';
     slot.replaceChildren(wrap);
     requestAnimationFrame(() => { if (slot.isConnected) { pvBtH = Math.max(40, slot.offsetHeight); slot.style.minHeight = ''; } });
+  }
+
+  // ===== 主题视觉 · 自定义覆盖：按组件结构逐个部位设置样式（2026-12-10 用户定） =====
+  // 左边是组件的结构树（容器、标题、正文、选项、输入框、按钮、提示），有状态的部位下面再分状态；
+  // 右边设这个部位的字号、字重、颜色、背景、边框粗细和颜色、圆角、内边距、间距。
+  // 设置会生成只作用于这张卡片的 CSS：预览实时生效，保存时随组件存成 tpl_css，对话里的卡片同样生效。
+  const SX_PROPS = {
+    fs: ['字号', 'num', 'font-size', 'px', 10, 32], fw: ['字重', 'sel', 'font-weight', '', [['400', '常规'], ['500', '中等'], ['600', '半粗'], ['700', '粗']]],
+    lh: ['行高', 'num', 'line-height', '', 1, 3, 0.1], color: ['文字颜色', 'color', 'color'], bg: ['背景', 'color', 'background'],
+    bw: ['边框粗细', 'num', 'border-width', 'px', 0, 6], bc: ['边框颜色', 'color', 'border-color'], radius: ['圆角', 'num', 'border-radius', 'px', 0, 32],
+    pad: ['内边距', 'num', 'padding', 'px', 0, 40], px: ['左右内边距', 'num', 'padding-inline', 'px', 0, 40], py: ['上下内边距', 'num', 'padding-block', 'px', 0, 24],
+    h: ['高度', 'num', 'min-height', 'px', 20, 64], gap: ['与下一项间距', 'num', 'margin-bottom', 'px', 0, 32],
+    shadow: ['阴影', 'sel', 'box-shadow', '', [['none', '无'], ['0 1px 2px rgba(16,24,40,.08)', '轻'], ['0 6px 18px -4px rgba(16,24,40,.14)', '中'], ['0 16px 36px -8px rgba(16,24,40,.22)', '重']]]
+  };
+  const SX_TREE = [
+    { k: 'card', n: '卡片容器', sel: '', props: ['bg', 'bw', 'bc', 'radius', 'pad', 'shadow'] },
+    { k: 'title', n: '标题', sel: ':is(h1,h2,h3,h4,strong,.demo-title,.demo-label,legend)', props: ['fs', 'fw', 'color', 'gap'] },
+    { k: 'text', n: '正文与说明', sel: ':is(p,.demo-text,.demo-caption,small)', props: ['fs', 'fw', 'color', 'lh'] },
+    { k: 'opt', n: '选项', sel: ':is(.demo-option,label:has(> input[type=radio]),label:has(> input[type=checkbox]))', props: ['fs', 'color', 'bg', 'bw', 'bc', 'radius', 'pad', 'gap'],
+      states: [['', '默认'], [':hover', '悬停'], [':has(input:checked)', '选中'], [':has(input:disabled)', '禁用']] },
+    { k: 'input', n: '输入框', sel: ':is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea)', props: ['fs', 'color', 'bg', 'bw', 'bc', 'radius', 'px', 'h'],
+      states: [['', '默认'], [':focus', '聚焦'], [':disabled', '禁用']] },
+    { k: 'btn', n: '主按钮', sel: ':is(button.btn.p,button[class*=primary],button[data-p-variant=primary],.bt-ft .btn.p)', props: ['fs', 'fw', 'color', 'bg', 'bw', 'bc', 'radius', 'px', 'h'],
+      states: [['', '可点击'], [':hover:not(:disabled)', '悬停'], [':disabled', '禁用'], ['.button-demo-done', '已提交'], ['.button-demo-failed', '失败']] },
+    { k: 'btn2', n: '次按钮', sel: ':is(button.btn:not(.p),button.btn.g,button[data-p-variant=default])', props: ['fs', 'fw', 'color', 'bg', 'bw', 'bc', 'radius', 'px', 'h'],
+      states: [['', '可点击'], [':hover:not(:disabled)', '悬停'], [':disabled', '禁用']] },
+    { k: 'hint', n: '提示与报错', sel: ':is([role=alert],.err,.demo-alert,.button-demo-err)', props: ['fs', 'color', 'bg', 'radius', 'pad'] }
+  ];
+  state.sx = state.sx || {};
+  state.sxSel = state.sxSel || 'card|';
+  // root：预览里是 #pv-canvas .demo-surface；存进组件时用 &（对话卡片外层 .inst 会包一层）
+  function sxCss(root) {
+    const out = [];
+    for (const part of SX_TREE) for (const [st] of (part.states || [['', '']])) {
+      const v = state.sx[part.k + '|' + st]; if (!v || !Object.keys(v).length) continue;
+      const decl = Object.entries(v).map(([p, val]) => { const d = SX_PROPS[p]; if (!d) return ''; const css = d[2], unit = d[3] || ''; return `${css}:${val}${typeof val === 'number' ? unit : ''} !important;` + (p === 'bw' ? 'border-style:solid !important;' : ''); }).join('');
+      const sel = part.sel ? `${root} ${part.sel}${st}` : `${root}${st}`;
+      out.push(`${sel}{${decl}}`);
+    }
+    return out.join('\n');
+  }
+  function sxApply() {
+    let el = document.getElementById('sx-live'); if (!el) { el = document.createElement('style'); el.id = 'sx-live'; document.head.append(el); }
+    el.textContent = state.styleMode === 'custom' ? sxCss('#pv-canvas .demo-surface') : '';
+  }
+  function renderSxTree() {
+    const host = $('sx-tree'); if (!host) return;
+    host.hidden = state.styleMode !== 'custom';
+    if (host.hidden) { sxApply(); return; }
+    const [pk, ps] = state.sxSel.split('|');
+    const part = SX_TREE.find(p => p.k === pk) || SX_TREE[0];
+    const key = part.k + '|' + ps, cur = state.sx[key] || {};
+    const count = k => Object.keys(state.sx[k] || {}).length;
+    const tree = SX_TREE.map(p => {
+      const sts = p.states || [['', '']];
+      const n = sts.reduce((a, [st]) => a + count(p.k + '|' + st), 0);
+      return `<div class="sx-node"><button type="button" class="sx-part ${p.k === pk && (!p.states || ps === '') ? 'on' : ''}" data-sxk="${p.k}|"><span>${p.n}</span>${n ? `<em>${n}</em>` : ''}</button>${p.states ? `<div class="sx-sts">${p.states.slice(1).map(([st, t]) => `<button type="button" class="sx-st ${p.k === pk && ps === st ? 'on' : ''}" data-sxk="${p.k}|${esc(st)}">${t}${count(p.k + '|' + st) ? `<em>${count(p.k + '|' + st)}</em>` : ''}</button>`).join('')}</div>` : ''}</div>`;
+    }).join('');
+    const stName = (part.states || []).find(([st]) => st === ps)?.[1] || '默认';
+    const rows = part.props.map(p => {
+      const [label, kind, , unit, a, b, step] = SX_PROPS[p]; const v = cur[p];
+      const reset = v != null ? `<button type="button" class="sx-x" data-sxreset="${p}" title="恢复跟随主题" aria-label="${label}恢复跟随主题">×</button>` : '<span class="sx-follow">跟随主题</span>';
+      let ctl = '';
+      if (kind === 'num') ctl = `<input type="number" class="in mono" data-sxp="${p}" min="${a}" max="${b}" step="${step || 1}" value="${v ?? ''}" placeholder="跟随" aria-label="${label}">${unit ? `<span class="xs muted">${unit}</span>` : ''}`;
+      else if (kind === 'color') ctl = `<input type="color" data-sxp="${p}" value="${/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#000000'}" aria-label="${label}"><code class="xs muted">${v || '—'}</code>`;
+      else ctl = `<select class="in" data-sxp="${p}" aria-label="${label}"><option value="">跟随</option>${a.map(([val, t]) => `<option value="${esc(val)}" ${String(v) === val ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+      return `<div class="sx-prop"><span class="nm">${label}</span><span class="ctl">${ctl}</span>${reset}</div>`;
+    }).join('');
+    host.innerHTML = `<div class="sx-l" role="tree" aria-label="组件结构">${tree}</div>
+      <div class="sx-r"><div class="sx-h"><b>${part.n}</b>${part.states ? `<span class="tag">${stName}</span>` : ''}<span class="sp"></span><button type="button" class="btn g s" id="sx-clear-part" ${Object.keys(cur).length ? '' : 'disabled'}>清空这一项</button></div>${rows}</div>`;
+    host.querySelectorAll('[data-sxk]').forEach(b => { b.onclick = () => { state.sxSel = b.dataset.sxk; renderSxTree(); }; });
+    const set = (p, val) => { const o = (state.sx[key] ||= {}); if (val === '' || val == null || Number.isNaN(val)) delete o[p]; else o[p] = val; if (!Object.keys(o).length) delete state.sx[key]; sxApply(); };
+    host.querySelectorAll('[data-sxp]').forEach(el => {
+      const p = el.dataset.sxp, kind = SX_PROPS[p][1];
+      el.oninput = () => { set(p, kind === 'num' ? (el.value === '' ? '' : Number(el.value)) : el.value); if (kind === 'color') el.nextElementSibling.textContent = el.value; };
+      el.onchange = () => renderSxTree();
+    });
+    host.querySelectorAll('[data-sxreset]').forEach(b => { b.onclick = () => { set(b.dataset.sxreset, ''); renderSxTree(); }; });
+    $('sx-clear-part').onclick = () => { delete state.sx[key]; sxApply(); renderSxTree(); };
+    sxApply();
   }
 
   function renderTestChips() {
@@ -2411,7 +2567,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     // 2026-12-10：不再在这里绑定动作，回传与否由「是否数据回传」决定
     const b = budgetInfo();
     return [
-      { label: '步骤 1 · 基本信息（名称与标识）', ok: !!($('f-name').value.trim() && $('f-id').value.trim()) },
+      { label: '步骤 1 · 基本信息（名称与标识）', ok: !!($('f-name').value.trim() && $('f-id').value.trim() && !window.slugState?.msg) },
       { label: '步骤 2 · 组件描述', ok: $('f-prompt').value.trim().length >= 16 },
       { label: fixed ? '步骤 3 · 固定内容与交互' : '步骤 3 · 参数权限与交互', ok: !issues.length, detail: issues.join('；') },
       { label: state.source === 'custom' ? '步骤 4 · 代码与样式' : '步骤 4 · 样式', ok: true },
@@ -2419,6 +2575,12 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     ];
   }
 
+  function syncPublishBtn() {
+    const b = $('btn-publish-top') || $('btn-publish'); if (!b || window.SiaEdit?.active) return;
+    const failed = getChecks().filter(c => !c.ok);
+    b.disabled = failed.length > 0;
+    b.title = failed.length ? '还没填完：' + failed.map(c => c.label.replace(/^步骤 \d+ · /, '')).join('、') : '';
+  }
   function renderChecks() {
     const checks = getChecks();
     const pass = checks.filter(c => c.ok).length;
@@ -2581,6 +2743,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 
   function renderAll() {
+    try { $('prompts-full').textContent = buildPromptsText(); } catch {}
     try { renderInteract(); } catch {}
     try { tplPick.refresh(); } catch {}
     $('src-builtin').classList.toggle('on', state.source === 'builtin');
@@ -2611,6 +2774,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     updatePromptStats();
     renderSemanticStyles();
     renderCustomStyleProps();
+    try { renderSxTree(); } catch (e) { console.error(e); }
     renderTokenAuth();
     renderStepper();
     renderFieldsTable();
@@ -2647,8 +2811,11 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       $('f-cat').value = chosen.type;
       state.builtinId = chosen.id;
       state.tpl = chosen.preset;
+      const keepId = $('f-id').value; // 2026-12-10 用户定：切换内置组件不影响组件标识
       loadPreset(state.tpl, true);
       applyCatalogDefaults();
+      $('f-id').value = keepId;
+      window.slugState?.check?.();
       renderAll();
     }
   };
@@ -3217,6 +3384,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   async function createSave(publish) {
     const E = window.SiaEdit;
     if (creating || !E) return;
+    await window.slugState?.check?.();
+    if (window.slugState?.msg) { $('f-id').focus(); E.toast('组件标识' + (window.slugState?.msg.startsWith('已被') ? window.slugState?.msg : '格式不对'), { error: true }); return; }
     // 检查没过、或超出当前产品的 token 预算时不能上线
     if (publish) {
       const failed = getChecks().filter(c => !c.ok);
@@ -3242,6 +3411,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       // 基于内置组件：存成内置单组件模板 builtin，记下内置组件 ID 和绑定的动作
       const act = interactive ? currentAction() : null;
       const id = await E.createComponent(createForm(), {
+        slug: $('f-id').value.trim(),
+        ...(state.styleMode === 'custom' && Object.keys(state.sx || {}).length ? { tplCss: sxCss('& .cmp'), styleTree: JSON.parse(JSON.stringify(state.sx)) } : {}),
         renderer: isCode ? 'custom' : 'builtin',
         builtinId: 'basic.' + String(state.builtinId || state.tpl).replace(/-/g, ''),
         action: act ? { id: act.id, name: act.name, type: act.type, target: act.type === 'reply' ? ($('d-reply-text').value.trim() || act.target) : act.target, confirm: !!(act.confirm || $('d-confirm').checked) } : null,
@@ -3253,7 +3424,6 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         sample, fixedParams, publish,
         interaction: { onClick: state.link.type, link: state.link.type === 'jump' ? { url: state.link.url } : null, fn: state.link.type === 'fn' ? state.link.fn : null, userUtterance: state.link.type === 'chat' ? $('ix-utter').value.trim() : '' }
       });
-      sessionStorage.setItem('sia-show-prompts', id);
       location.href = E.detailUrl(id);
     } catch (err) {
       creating = false;
@@ -3264,6 +3434,55 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     }
   }
   $('head-acts').append($('btn-save-draft'), $('btn-publish'));
+  { const _rc = renderChecks; renderChecks = function () { _rc.apply(this, arguments); try { syncPublishBtn(); } catch {} }; }
+  $('btn-publish').textContent = '创建并启用'; // 2026-12-10 用户定：信息没填完时置灰
+  // ===== 第一步点「下一步」时校验名称、标识：必填、格式、和已有组件不重复（2026-12-10 用户定） =====
+  (() => {
+    if (window.SiaEdit?.active) return;
+    const nm = $('f-name'); if (!nm) return;
+    const nh = document.createElement('span'); nh.className = 'help'; nh.id = 'f-name-help'; nm.after(nh);
+    const setErr = (inp, help, msg) => { help.textContent = msg; help.classList.toggle('err', !!msg); inp.classList.toggle('err', !!msg); };
+    nm.addEventListener('input', () => setErr(nm, nh, ''));
+    let passing = false;
+    $('btn-next').addEventListener('click', async e => {
+      if (passing || state.step !== 'basic') return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      const name = nm.value.trim();
+      let bad = false;
+      if (!name) { setErr(nm, nh, '请填写组件名称'); bad = true; }
+      else { const hit = await window.SiaEdit?.nameTaken?.(name); if (hit) { setErr(nm, nh, `已有同名组件「${hit.name}」（${hit.id}），换一个名称`); bad = true; } }
+      await window.slugState?.check?.();
+      const idv = $('f-id').value.trim();
+      if (!idv) { $('f-id-help').textContent = '请填写组件标识'; $('f-id-help').classList.add('err'); $('f-id').classList.add('err'); bad = true; }
+      else if (window.slugState?.msg) bad = true;
+      if (bad) { (nh.textContent ? nm : $('f-id')).focus(); return; }
+      passing = true; $('btn-next').click(); passing = false;
+    }, true);
+  })();
+
+
+  // ===== 组件标识：格式 + 去重（2026-12-10 用户定） =====
+  // 发布后正式 ID 是 cmp-<标识>；和已有组件重复、格式不对时，标在输入框下面，基本信息这一步不算完成
+  window.slugState = { msg: '' };
+  (() => {
+    const inp = $('f-id'); if (!inp || window.SiaEdit?.active) return;
+    const help = document.createElement('span'); help.className = 'help'; help.id = 'f-id-help';
+    inp.after(help);
+    let t = 0, seq = 0;
+    const check = async () => {
+      const v = inp.value.trim(), my = ++seq;
+      let msg = '';
+      if (v && !/^[a-z][a-z0-9_]{1,39}$/.test(v)) msg = '用小写字母、数字或下划线，字母开头，2–40 个字符';
+      else if (v) { const hit = await window.SiaEdit?.slugTaken?.(v); if (my !== seq) return; if (hit) msg = `已被「${hit.name}」使用，换一个标识`; }
+      window.slugState.msg = msg;
+      help.textContent = msg || (v ? `发布后组件 ID 为 cmp-${v}` : '');
+      help.classList.toggle('err', !!msg); inp.classList.toggle('err', !!msg);
+      try { renderChecks(); } catch {}
+    };
+    inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(check, 250); });
+    window.slugState.check = check;
+    setTimeout(check, 600);
+  })();
   $('btn-save-draft').onclick = () => createSave(false);
   $('btn-publish').onclick = () => createSave(true);
 
@@ -3476,7 +3695,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         const n = f.name.trim() || '未命名参数';
         const perm = effPerm(f);
         if (perm === 'restrict' && !rangeOk(f)) out.push(`${n} 缺取值范围`);
-        if (perm === 'fixed' && f.req && !String(f.def ?? '').trim()) out.push(`${n} 缺固定内容`);
+        if (perm === 'fixed' && !String(f.def ?? '').trim()) out.push(`${n} 缺预设值`);
       });
       return out;
     };
@@ -3568,7 +3787,6 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       try {
         const r = await E.save(comp, payload);
         guard.release();
-        sessionStorage.setItem('sia-show-prompts', r.id);
         location.href = E.detailUrl(r.id);
       } catch (err) {
         saving = false;
@@ -3619,13 +3837,23 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     toolbar: document.querySelector('#stage-preview .pv-toolbar'),
     getPrompt: () => $('f-prompt').value,
     getName: () => $('f-name').value.trim(),
-    getParams: () => { try { return JSON.parse($('mock-json').value) || {}; } catch { return {}; } }
+    getParams: () => { try { return JSON.parse($('mock-json').value) || {}; } catch { return {}; } },
+    // 测试弹窗里的卡片：基于内置组件时重新画一份能操作的；其余复制预览里的
+    renderCard: async () => {
+      const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
+      if (!entry) { const src = $('pv-canvas').querySelector('.demo-surface, .chat-bot > :last-child'); return src ? src.cloneNode(true) : null; }
+      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-148').catch(() => null);
+      const mod = await pvBt; if (!mod?.renderBuiltinCard) return null;
+      const node = await mod.renderBuiltinCard(entry.metadata.component_id, pvParams(), () => {});
+      const wrap = document.createElement('div'); wrap.className = 'builtin-page pv-btwrap demo-surface'; if (node) wrap.append(node);
+      return wrap;
+    }
   });
   if (window.SiaEdit?.active) startEdit();
   else {
     // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
     const before = JSON.stringify(state.fields);
-    fetch('../builtin-components/catalog.json?v=mx8rdqrp-135').then(r => (r.ok ? r.json() : null)).then(c => {
+    fetch('../builtin-components/catalog.json?v=mx8rdqrp-148').then(r => (r.ok ? r.json() : null)).then(c => {
       if (!c) return;
       CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
       builtinByType = builtinListFromCatalog(c);

@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-135', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-135', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-148', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-148', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -523,7 +523,9 @@
         actions: interactive ? ['submit'] : [], texts: interactive ? meta.texts || { submit: '提交', skip: '跳过' } : {},
         collect: interactive ? collect : [], scenario: '', tools_allowed: [...new Set((meta.actionIds || []).filter(Boolean))], group: meta.group || null,
         ...(meta.compose ? { compose: clone(meta.compose) } : {}),
-        ...(meta.interaction ? { interaction: clone(meta.interaction) } : {})
+        ...(meta.interaction ? { interaction: clone(meta.interaction) } : {}),
+        ...(meta.slug ? { slug: meta.slug } : {}), // 新建时填的组件标识，发布后正式 ID 为 cmp-<标识>
+        ...(meta.tplCss ? { tpl_css: meta.tplCss, style_tree: meta.styleTree || null } : {}) // 主题视觉 · 自定义覆盖：按结构树生成的样式
       };
       if (!interactive) def.values_schema = { type: 'object', properties: {} };
       const r = await api('/api/v2/components/compose/save', { body: { def, inputs: { shape: meta.shape, tpl: meta.tpl, label: meta.label }, notes: [] } });
@@ -833,65 +835,83 @@
       }
     };
   }
-  // ===== 预览测试：2026-12-10 用户定 =====
-  // 预览栏顶部「测试」：第一次配置测试模型（记在本人浏览器里，之后不用再改），
-  // 再由模型按组件描述生成几条问题，点一条，预览画布按这条问题出卡。原型没有后端，生成和判断都是模拟。
+  // ===== 预览测试（2026-12-10 用户定，弹窗版）=====
+  // 点「测试」拉起弹窗：上面选测试模型（配过就默认上次的，样式同对话里的路由选择）→「生成测试文案」出 3 个问题 →
+  // 点一个问题，弹窗里的预览按对话体验的节奏播一遍：用户气泡进来、思考、回答逐字出现、卡片出现，卡片可以直接操作。
+  // 原型没有后端，问题和判断都是模拟。
   const TEST_MODEL_KEY = 'sia-test-model';
   const TEST_CSS = `
-    .tst-btn.on { background: var(--blue-w); border-color: var(--blue-b); color: var(--blue-a); }
-    .tst-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-    .tst-bar[hidden] { display: none; }
-    .tst-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--t2); }
-    .tst-head b { color: var(--t1); font-weight: 600; }
-    .tst-head .tag { margin-left: auto; }
-    .tst-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tst-chip { border: 1px solid var(--line2); background: var(--panel); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12.5px; color: var(--t1); cursor: pointer; }
-    .tst-chip:hover { border-color: var(--blue-b); }
-    .tst-chip.on { border-color: var(--blue); background: var(--blue-w); color: var(--blue-a); }
-    .tst-skel { width: 120px; height: 26px; border-radius: 999px; background: var(--sunken); }
-    .tst-bar { height: 92px; box-sizing: border-box; }
-    .tst-chips { min-height: 28px; align-items: center; flex-wrap: nowrap; overflow: hidden; }
-    .tst-chip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    .tst-tip { font-size: 12px; color: var(--t3); }
-    .tst-head .ss-btn { width: 180px; height: 30px; font-size: 12.5px; flex: none; }
-    @keyframes tst-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-    .tst-in { animation: tst-in .45s ease both; }
-    @media (prefers-reduced-motion: reduce) { .tst-in { animation: none; } }
-    .tst-own { display: flex; gap: 6px; } .tst-own .in { flex: 1; height: 30px; font-size: 12.5px; }
-    .tst-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -2px 0 2px auto; max-width: 92%; font-size: 12px; color: var(--t3); }
-    .tst-strip b { color: var(--green); font-weight: 600; } .tst-strip b.no { color: var(--amber); }
-    .tst-strip details { width: 100%; } .tst-strip summary { cursor: pointer; color: var(--blue-a); }
-    .tst-strip pre { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: #F6F8FA; border: 1px solid #E3E7ED; font: 11.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; color: #1F2937; }
-    .tst-pick { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
-    .tst-pick label { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 13px; }
-    .tst-pick small { margin-left: auto; color: var(--t3); }
+    .pv-toolbar { justify-content:flex-start !important; gap:18px !important; }
+    .pv-toolbar .pv-grp { display:inline-flex; align-items:center; gap:8px; }
+    .pv-toolbar .pv-lbl { font-size:12px; color:var(--t3); }
+    .pv-toolbar .tst-btn { margin-left:auto; display:inline-flex; align-items:center; gap:6px; }
+    .tst-mask { position:fixed; inset:0; z-index:90; background:rgba(21,25,34,.36); display:grid; place-items:center; animation:tst-fade .18s ease; }
+    .tst-dlg { width:min(760px,94vw); height:min(680px,90vh); display:flex; flex-direction:column; background:var(--panel,#fff); border-radius:16px; box-shadow:0 20px 48px rgba(15,23,42,.22); overflow:hidden; animation:tst-pop .2s ease; }
+    .tst-hd { display:flex; align-items:center; gap:10px; padding:16px 20px 12px; }
+    .tst-hd b { font-size:15px; } .tst-hd span { font-size:12.5px; color:var(--t3); }
+    .tst-hd .x { margin-left:auto; width:30px; height:30px; border:0; border-radius:8px; background:none; font-size:18px; color:var(--t3); cursor:pointer; }
+    .tst-hd .x:hover { background:var(--hover,#F0F2F5); color:var(--t1); }
+    .tst-ctl { display:flex; align-items:center; gap:8px; padding:0 20px 10px; }
+    .tst-pick { position:relative; display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 10px 0 8px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--t1); font:inherit; font-size:13px; cursor:pointer; }
+    .tst-pick:hover, .tst-pick.open { background:var(--hover,#F0F2F5); }
+    .tst-pick svg { width:15px; height:15px; color:var(--t3); flex:none; }
+    .tst-pick .chev { width:12px; height:12px; }
+    .tst-menu { position:absolute; left:0; top:calc(100% + 4px); z-index:5; min-width:240px; max-height:300px; overflow:auto; padding:4px; background:var(--panel); border:1px solid var(--line2); border-radius:10px; box-shadow:0 10px 28px rgba(15,23,42,.14); text-align:left; }
+    .tst-menu button { display:flex; align-items:center; gap:8px; width:100%; padding:7px 10px; border:0; border-radius:6px; background:none; font:inherit; font-size:13px; color:var(--t1); cursor:pointer; }
+    .tst-menu button:hover, .tst-menu button:focus-visible { background:var(--hover,#F0F2F5); outline:0; }
+    .tst-menu button small { margin-left:auto; color:var(--t3); font-size:11.5px; }
+    .tst-menu button.on { color:var(--blue-a); font-weight:600; }
+    .tst-ctl .tst-gen { margin-left:auto; }
+    .tst-chips { display:flex; gap:6px; padding:0 20px 12px; min-height:30px; align-items:center; flex-wrap:nowrap; overflow:hidden; }
+    .tst-chip { flex:0 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border:1px solid var(--line2); background:var(--panel); border-radius:999px; padding:5px 12px; font:inherit; font-size:12.5px; color:var(--t1); cursor:pointer; }
+    .tst-chip:hover { border-color:var(--blue-b); }
+    .tst-chip.on { border-color:var(--blue); background:var(--blue-w); color:var(--blue-a); }
+    .tst-skel { width:150px; height:28px; border-radius:999px; background:var(--sunken,#F2F4F7); animation:tst-pulse 1s ease infinite alternate; }
+    .tst-tip { font-size:12.5px; color:var(--t3); }
+    .tst-chat { flex:1; min-height:0; overflow:auto; margin:0 20px 20px; padding:18px; border-radius:12px; background:var(--soft,#FAFBFC); border:1px solid var(--line); display:flex; flex-direction:column; gap:12px; }
+    .tst-empty { margin:auto; font-size:13px; color:var(--t3); text-align:center; }
+    .tst-u { align-self:flex-end; max-width:78%; padding:9px 13px; border-radius:14px 14px 4px 14px; background:var(--blue); color:#fff; font-size:13.5px; line-height:1.55; animation:tst-in .28s ease both; }
+    .tst-a { align-self:stretch; display:flex; flex-direction:column; gap:8px; animation:tst-in .28s ease both; }
+    .tst-think { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--t3); }
+    .tst-think i { width:5px; height:5px; border-radius:50%; background:currentColor; animation:tst-dot 1s infinite; }
+    .tst-think i:nth-child(2) { animation-delay:.15s; } .tst-think i:nth-child(3) { animation-delay:.3s; }
+    .tst-txt { font-size:13.5px; line-height:1.65; color:var(--t1); }
+    .tst-card { max-width:520px; animation:tst-in .35s ease both; }
+    .tst-meta { font-size:11.5px; color:var(--t3); }
+    .tst-meta b { color:var(--green,#16a34a); font-weight:600; }
+    @keyframes tst-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+    @keyframes tst-pop { from { opacity:0; transform:scale(.98); } to { opacity:1; transform:none; } }
+    @keyframes tst-fade { from { opacity:0; } to { opacity:1; } }
+    @keyframes tst-dot { 0%, 80%, 100% { opacity:.25; } 40% { opacity:1; } }
+    @keyframes tst-pulse { from { opacity:.55; } to { opacity:1; } }
+    @media (prefers-reduced-motion: reduce) { .tst-u, .tst-a, .tst-card, .tst-dlg, .tst-mask { animation:none; } }
   `;
-  function mountTester({ canvas, toolbar, getPrompt, getName, getParams }) {
+  const ICON_MODEL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2"/><path d="M6 1.5v1.5M10 1.5v1.5M6 13v1.5M10 13v1.5M1.5 6H3M1.5 10H3M13 6h1.5M13 10h1.5"/></svg>';
+  const ICON_CHEV = '<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>';
+  function mountTester({ canvas, toolbar, getPrompt, getName, getParams, renderCard }) {
     if (!document.getElementById('tst-css')) { const st = document.createElement('style'); st.id = 'tst-css'; st.textContent = TEST_CSS; document.head.append(st); }
     const h = (tag, attrs = {}, kids = []) => {
       const [name, ...cls] = tag.split('.'); const n = document.createElement(name || 'div');
       if (cls.length) n.className = cls.join(' ');
-      for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) n[k] = v; else if (v === true) n.setAttribute(k, ''); else if (v !== false && v != null) n.setAttribute(k, v); }
+      for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) n[k] = v; else if (k === 'html') n.innerHTML = v; else if (v === true) n.setAttribute(k, ''); else if (v !== false && v != null) n.setAttribute(k, v); }
       for (const c of [].concat(kids)) if (c != null && c !== false) n.append(c);
       return n;
     };
-    // 2026-12-10 用户定的流程：选测试模型（配过就默认上次的）→ 点「生成测试 Query」出 3 个不同的问题 → 点一个，
-    // 预览里先打出这个问题，再流式出卡片，卡片可以直接操作。测试栏高度固定，预览大小不变，不整块重画。
-    const st = { on: false, model: null, models: null, queries: null, active: null, sig: '', busy: false, round: 0 };
-    try { st.model = JSON.parse(localStorage.getItem(TEST_MODEL_KEY) || 'null'); } catch {}
-    const btn = h('button.btn.s.tst-btn', { type: 'button', title: '用测试模型按组件描述生成问题，看组件会不会被选中、出什么卡' }, '测试');
-    const bar = h('div.tst-bar', { hidden: true });
+    // 预览工具栏：状态、主题各带一个小标签，「测试」靠右，三组拉开
+    const LBL = { '组件状态': '状态', '明暗模式': '主题' };
+    toolbar.querySelectorAll(':scope > .seg').forEach(sg => { const g = h('span.pv-grp', {}, [h('span.pv-lbl', {}, LBL[sg.getAttribute('aria-label')] || '')]); sg.before(g); g.append(sg); });
+    const btn = h('button.btn.s.p.tst-btn', { type: 'button', title: '用测试模型按组件描述生成问题，看组件在对话里怎么出现' }, '测试');
     toolbar.append(btn);
-    toolbar.after(bar);
+    const st = { model: null, models: null, queries: null, round: 0, seq: 0 };
+    try { st.model = JSON.parse(localStorage.getItem(TEST_MODEL_KEY) || 'null'); } catch {}
     const BANK = [
       [/选|候选|方案|挑/, ['这几个方案你帮我挑一个', '哪个更适合我，我直接选', '给我几个选项对比一下', '预算有限，推荐哪一档', '我该选基础版还是专业版']],
       [/表单|填写|录入|登记|输入|收集/, ['我要登记一下信息', '帮我把这个申请填了', '我想报名，要填什么', '帮我查一下订单，单号我来填', '我要改收货信息']],
       [/确认|提交|退款|取消|删除/, ['帮我把这单取消了', '确认没问题就提交吧', '我要申请退款', '把刚下的订单撤回', '这笔可以确认付款了']],
-      [/图表|统计|数据|趋势|表格|列表/, ['把上个月的数据列出来看看', '按月对比一下变化', '哪一项最多', '最近三个月的趋势怎么样', '给我一张汇总表']],
+      [/图表|统计|数据|趋势|表格|列表|记录/, ['把上个月的数据列出来看看', '按月对比一下变化', '哪一项最多', '最近三个月的趋势怎么样', '给我一张汇总表']],
       [/日期|时间|预约|日程/, ['帮我约下周二下午', '这周哪天有空位', '改到周五上午可以吗']],
       [/上传|文件|图片/, ['我要上传一份合同', '帮我传几张照片', '发票怎么提交']],
     ];
-    // 模型生成问题（模拟）：组件描述里「用户可能这样问」的条目 + 按组件用途补的常见问法，每次点生成换一批
     function genQueries() {
       const text = getPrompt() || '';
       const ask = text.split(/用户可能这样问[:：]?/)[1] || '';
@@ -901,76 +921,74 @@
       const pool = [...new Set([...asked, ...bank])], off = (st.round++ * 3) % pool.length;
       return [...pool.slice(off), ...pool.slice(0, off)].slice(0, 3);
     }
-    const sigOf = () => (getPrompt() || '') + '|' + (getName() || '');
     const saveModel = m => { st.model = m; localStorage.setItem(TEST_MODEL_KEY, JSON.stringify(m)); };
     async function loadModels() {
       if (st.models) return;
       let list = [];
       try { list = (await api('/v1/models')).models || []; } catch {}
       st.models = list.filter(m => m.status !== 'disabled' && m.available !== false).map(m => ({ id: m.model_id, name: m.display_name || m.model_id }));
-      if (st.models.length && !st.models.some(m => m.id === st.model?.id)) saveModel(st.models[0]); // 没配过：先用第一个，可以再换
+      if (st.models.length && !st.models.some(m => m.id === st.model?.id)) saveModel(st.models[0]);
     }
-    async function generate() {
-      st.busy = true; draw();
-      await new Promise(r => setTimeout(r, 700));
-      st.queries = genQueries(); st.sig = sigOf(); st.busy = false; draw();
-    }
-    function draw() {
-      btn.classList.toggle('on', st.on);
-      bar.hidden = !st.on;
-      if (!st.on) return;
-      const sel = h('select.in', { 'aria-label': '测试模型', style: 'width:180px;height:30px;font-size:12.5px', onchange: e => { const m = st.models.find(x => x.id === e.target.value); if (m) saveModel(m); } },
-        (st.models || []).map(m => h('option', { value: m.id, selected: m.id === st.model?.id }, m.name)));
-      const stale = st.queries && st.sig !== sigOf();
-      bar.replaceChildren(
-        h('div.tst-head', {}, [h('span', {}, '测试模型'), st.models?.length ? sel : h('span', { style: 'color:var(--t3)' }, st.models ? '还没有可用的模型，先到「模型管理」接入' : '读取中…'),
-          h('button.btn.s' + (st.queries ? '' : '.p'), { type: 'button', disabled: st.busy || !st.model, onclick: generate }, st.busy ? '生成中…' : st.queries ? '换一批' : '生成测试 Query'),
-          h('span.tag', { title: '原型没有后端：问题和判断由页面模拟' }, '模拟')]),
-        h('div.tst-chips', {}, st.busy ? [h('span.tst-skel'), h('span.tst-skel'), h('span.tst-skel')]
-          : st.queries ? st.queries.map(q => h('button.tst-chip' + (st.active?.q === q ? '.on' : ''), { type: 'button', onclick: () => run(q) }, q))
-          : h('span.tst-tip', {}, stale ? '' : '点「生成测试 Query」，按组件描述出 3 个不同的问题')),
-      );
-    }
-    // 点一个问题：预览里先逐字打出问题，再让卡片流式出现。只改已有节点，不整块重画
-    let busyDeco = false, timer = 0;
-    function run(q) {
-      st.active = { q, typed: false };
-      bar.querySelectorAll('.tst-chip').forEach(b => b.classList.toggle('on', b.textContent === q));
-      const user = canvas.querySelector('.chat-user'); if (!user) return;
-      clearInterval(timer);
-      const rest = [...canvas.children].filter(n => n !== user && !n.classList.contains('tst-strip'));
-      busyDeco = true;
-      canvas.querySelector('.tst-strip')?.remove();
-      rest.forEach(n => { n.classList.remove('tst-in'); n.style.visibility = 'hidden'; });
-      user.textContent = ''; let i = 0;
-      requestAnimationFrame(() => { busyDeco = false; });
-      timer = setInterval(() => {
-        busyDeco = true; user.textContent = q.slice(0, ++i); requestAnimationFrame(() => { busyDeco = false; });
-        if (i < q.length) return;
-        clearInterval(timer); st.active.typed = true;
-        setTimeout(() => { busyDeco = true; rest.forEach((n, k) => { if (!n.isConnected) return; n.style.visibility = ''; n.style.animationDelay = k * 180 + 'ms'; n.classList.add('tst-in'); }); strip(user); requestAnimationFrame(() => { busyDeco = false; }); }, 450);
-      }, 28);
-    }
-    function strip(user) {
-      canvas.querySelector('.tst-strip')?.remove();
-      user.after(h('div.tst-strip', {}, [h('b', {}, '选用了本组件'), st.model?.name || '']));
-    }
-    // 预览被页面重画后（比如在卡片上点了选项），把问题和结果补回去，不再重放动画
-    function decorate() {
-      if (!st.on || !st.active?.typed || busyDeco) return;
-      const user = canvas.querySelector('.chat-user'); if (!user) return;
-      busyDeco = true;
-      if (user.textContent !== st.active.q) user.textContent = st.active.q;
-      if (!canvas.querySelector('.tst-strip')) strip(user);
-      requestAnimationFrame(() => { busyDeco = false; });
-    }
-    new MutationObserver(() => { if (!busyDeco) decorate(); }).observe(canvas, { childList: true });
-    btn.onclick = async () => {
-      if (st.on) { st.on = false; st.active = null; clearInterval(timer); draw(); canvas.querySelector('.tst-strip')?.remove(); [...canvas.children].forEach(n => { n.style.visibility = ''; }); return; }
-      st.on = true; draw();
-      await loadModels(); draw();
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const defaultCard = async () => {
+      const src = canvas.querySelector('.chat-bot > :last-child, .chat-bot');
+      return src ? src.cloneNode(true) : h('div.tst-tip', {}, '这个组件暂时画不出预览');
     };
-    return { decorate };
+    btn.onclick = async () => {
+      await loadModels();
+      const close = () => { st.seq++; mask.remove(); document.removeEventListener('keydown', onKey); btn.focus(); };
+      const onKey = e => { if (e.key === 'Escape') close(); };
+      // 模型选择：和对话里路由选择一样的样式（图标 + 名称 + 下拉箭头）
+      const pickLbl = h('span', {}, st.model?.name || (st.models.length ? '选择模型' : '还没有可用模型'));
+      const pick = h('button.tst-pick', { type: 'button', 'aria-haspopup': 'listbox', 'aria-label': '测试模型', html: ICON_MODEL }, []);
+      pick.append(pickLbl); pick.insertAdjacentHTML('beforeend', ICON_CHEV);
+      let menu = null;
+      const closeMenu = () => { menu?.remove(); menu = null; pick.classList.remove('open'); };
+      pick.onclick = e => {
+        e.stopPropagation(); if (menu) return closeMenu();
+        menu = h('div.tst-menu', { role: 'listbox' }, st.models.map(m => h('button' + (m.id === st.model?.id ? '.on' : ''), { type: 'button', role: 'option', onclick: ev => { ev.stopPropagation(); saveModel(m); pickLbl.textContent = m.name; closeMenu(); } }, [m.name, h('small', {}, m.id)])));
+        pick.classList.add('open'); pick.append(menu);
+        (menu.querySelector('.on') || menu.querySelector('button'))?.focus();
+      };
+      const chips = h('div.tst-chips', {}, h('span.tst-tip', {}, '点「生成测试文案」，按组件描述出 3 个不同的问题'));
+      const chat = h('div.tst-chat', {}, h('div.tst-empty', {}, '点一个测试问题，这里按对话的样子出卡片'));
+      const gen = h('button.btn.p.s.tst-gen', { type: 'button', disabled: !st.model }, '生成测试文案');
+      gen.onclick = async () => {
+        gen.disabled = true; chips.replaceChildren(h('span.tst-skel'), h('span.tst-skel'), h('span.tst-skel'));
+        await sleep(650);
+        st.queries = genQueries(); gen.disabled = false; gen.textContent = '换一批';
+        chips.replaceChildren(...st.queries.map(q => h('button.tst-chip', { type: 'button', title: q, onclick: e => run(q, e.currentTarget) }, q)));
+      };
+      async function run(q, chipEl) {
+        const my = ++st.seq;
+        chips.querySelectorAll('.tst-chip').forEach(c => c.classList.toggle('on', c === chipEl));
+        chat.replaceChildren(h('div.tst-u', {}, q));
+        await sleep(350); if (my !== st.seq) return;
+        const think = h('div.tst-think', {}, ['正在思考', h('i'), h('i'), h('i')]);
+        const a = h('div.tst-a', {}, think); chat.append(a);
+        const t0 = performance.now();
+        await sleep(800); if (my !== st.seq) return;
+        think.replaceWith(h('div.tst-meta', {}, [h('b', {}, '选用了本组件'), ` · ${st.model?.name || ''} · 已思考 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`]));
+        const txt = h('div.tst-txt'); a.append(txt);
+        const line = `好的，${(getName() || '这个组件').trim()}可以帮你处理，看下面：`;
+        for (let i = 1; i <= line.length; i++) { if (my !== st.seq) return; txt.textContent = line.slice(0, i); await sleep(24); }
+        let node = null;
+        try { node = await (renderCard || defaultCard)(); } catch {}
+        if (my !== st.seq) return;
+        a.append(h('div.tst-card', {}, node || h('div.tst-tip', {}, '这个组件暂时画不出预览')));
+        chat.scrollTop = chat.scrollHeight;
+      }
+      const dlg = h('div.tst-dlg', { role: 'dialog', 'aria-modal': 'true', 'aria-label': '测试组件' }, [
+        h('div.tst-hd', {}, [h('b', {}, '测试组件'), h('span', {}, getName() || ''), h('button.x', { type: 'button', 'aria-label': '关闭', onclick: () => close() }, '×')]),
+        h('div.tst-ctl', {}, [pick, h('span.tst-tip', {}, '原型里的问题和判断是模拟的'), gen]),
+        chips, chat
+      ]);
+      const mask = h('div.tst-mask', { onclick: e => { if (e.target === mask) close(); else closeMenu(); } }, dlg);
+      document.body.append(mask);
+      document.addEventListener('keydown', onKey);
+      (st.model ? gen : pick).focus();
+    };
+    return { open: () => btn.click() };
   }
   // ===== 下拉框：产品样式（2026-12-10 用户定，不用系统下拉） =====
   // 页面里的 <select> 仍是数据来源，这里只换展示：一个按钮 + 浮层菜单，选中后回写 select 并触发 change。
@@ -995,7 +1013,7 @@
     let pop = null, owner = null;
     const close = () => { pop?.remove(); pop = null; owner?.setAttribute('aria-expanded', 'false'); owner = null; };
     const label = sel => sel.selectedOptions[0]?.textContent.trim() || '';
-    const sync = sel => { const b = sel._ssBtn; if (!b) return; const t = label(sel); if (b.firstChild.textContent !== t) b.firstChild.textContent = t; if (b.disabled !== sel.disabled) b.disabled = sel.disabled; if (b.title !== (sel.title || '')) b.title = sel.title || ''; };
+    const sync = sel => { const b = sel._ssBtn; if (!b) return; if (sel.classList.contains('sel-native')) { b.remove(); sel._ssBtn = null; sel.removeAttribute('data-ss'); sel.dataset.native = ''; return; } /* 页面自己的下拉美化接手了，就不再叠一层 */ const t = label(sel); if (b.firstChild.textContent !== t) b.firstChild.textContent = t; if (b.disabled !== sel.disabled) b.disabled = sel.disabled; if (b.title !== (sel.title || '')) b.title = sel.title || ''; };
     function open(sel, btn) {
       close(); owner = btn; btn.setAttribute('aria-expanded', 'true');
       pop = document.createElement('div'); pop.className = 'ss-pop'; pop.setAttribute('role', 'listbox');
@@ -1018,7 +1036,7 @@
       });
     }
     function enhance(sel) {
-      if (sel.dataset.ss || sel.multiple || sel.hidden || sel.dataset.native != null) return;
+      if (sel.dataset.ss || sel.multiple || sel.hidden || sel.dataset.native != null || sel.classList.contains('sel-native')) return;
       sel.dataset.ss = '1';
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = sel.className + ' ss-btn'; btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
       if (sel.getAttribute('aria-label')) btn.setAttribute('aria-label', sel.getAttribute('aria-label'));
@@ -1039,6 +1057,22 @@
     scan();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => mountSelects()); else mountSelects();
+  // 组件标识去重（2026-12-10）：和已有组件的正式 ID（cmp-<标识>）、草稿上记下的标识比，大小写不敏感
+  let slugSet = null;
+  async function slugTaken(v, selfId = null) {
+    const k = String(v || '').trim().toLowerCase();
+    if (!k) return null;
+    if (!slugSet) {
+      try { const list = (await api('/api/v2/components')).components || []; slugSet = list.filter(c => !['deleted', 'deprecated'].includes(c.status)); } catch { slugSet = []; }
+    }
+    return slugSet.find(c => c.id !== selfId && (String(c.id).toLowerCase() === 'cmp-' + k || String(c.id).toLowerCase() === k || String(c.slug || '').toLowerCase() === k)) || null;
+  }
+  async function nameTaken(v, selfId = null) {
+    const k = String(v || '').trim().toLowerCase();
+    if (!k) return null;
+    await slugTaken('__warm__');
+    return (slugSet || []).find(c => c.id !== selfId && String(c.name || '').trim().toLowerCase() === k) || null;
+  }
   function missing() {
     const grid = document.querySelector('.wb-grid');
     if (grid) {
@@ -1106,6 +1140,6 @@
     parsePrompt, editorPrompt, intentOf, splitCode, joinCode,
     buildBody, changedKeys, changeNote, LABELS, same, clone,
     createComponent, publishDraft, currentGroup, fitSample, TEMPLATE_OF_TYPE, TEMPLATE_OF_COMPOSITE,
-    header, notice, blockedLink, missing, toast, footer, guardLeave, ready, hide, mountTester
+    header, notice, blockedLink, missing, toast, footer, guardLeave, ready, hide, mountTester, slugTaken, nameTaken
   };
 })();

@@ -1,9 +1,9 @@
 // 智能对话（2026-12-04 用户定）：把用户端的对话助手放进配置端，开发可以像 playground 一样边配边试。
 // 三栏：配置端导航｜对话历史｜对话流（复用用户端的对话页）；对话流标题栏右上角列出这段对话里的文件（上传的、生成的）。
-import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-135';
-import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-135';
+import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-148';
+import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-148';
 import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-6';
-import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-135';
+import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-148';
 
 let q = '', convs = [];
 
@@ -101,7 +101,7 @@ export async function trial(view, params) {
   const MODE_KEY = 'sia-try-mode';
   let mode = MODES[localStorage.getItem(MODE_KEY)] ? localStorage.getItem(MODE_KEY) : 'ix';
   const wrap = el('div.try-wrap'), segBox = el('span.try-mode');
-  const drawMode = () => { wrap.dataset.mode = mode; clear(segBox, seg(Object.entries(MODES).map(([k, m]) => [k, m.name]), mode, v => setMode(v), { small: true })); };
+  const drawMode = () => { wrap.dataset.mode = mode; const t = bar?.querySelector('.try-mtag'); if (t) t.textContent = MODES[mode].name + '模式'; };
   async function setMode(v, fresh = false) {
     if (v !== mode) { mode = v; localStorage.setItem(MODE_KEY, v); }
     drawMode();
@@ -118,17 +118,19 @@ export async function trial(view, params) {
     const ok = await dialog({ title: '选择体验场景', okText: '开始对话', body: cards, onOk: async () => true });
     if (ok) await setMode(pick, true);
   }
-  const bar = el('div.try-bar', {}, [el('div.try-t', {}, [el('b', {}, '对话体验'), segBox]), el('button.btn.s', { type: 'button', onclick: pickScene }, [I('plus'), '新建对话'])]);
+  const bar = el('div.try-bar', {}, [el('div.try-t', {}, [el('b', {}, '对话体验'), el('span.try-mtag', {}, '')]), el('button.btn.s', { type: 'button', onclick: pickScene }, [I('plus'), '新建对话'])]); // 2026-12-10 用户定：模式切换挪进输入框
   clear(view, el('div.pg.pg-one', {}, [Object.assign(wrap, {}), null]));
   wrap.append(bar, main); drawMode();
-  Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: pickScene, topActs: null, hero: () => MODES[mode], noCards: () => mode === 'route',
+  const SWAP = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5h10l-2.5-2.5M13.5 10.5h-10l2.5 2.5"/></svg>';
+  const composerLead = () => { const other = mode === 'ix' ? 'route' : 'ix'; const b = el('button.try-modesw', { type: 'button', 'aria-label': `当前${MODES[mode].name}模式，点击切换到${MODES[other].name}`, 'data-tip': `切换到${MODES[other].name}`, onclick: () => setMode(other) }); b.innerHTML = SWAP; b.append(el('span', {}, MODES[mode].name)); return b; };
+  Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: pickScene, topActs: null, hero: () => MODES[mode], noCards: () => mode === 'route', composerLead,
     cardExtra: (inst, node) => { if (!inst.component_id) return; node.classList.add('try-card'); node.append(el('button.try-info', { type: 'button', 'aria-label': `查看「${inst.component_name}」的组件详情`, onclick: e => { e.stopPropagation(); compDrawer(inst.component_id, inst); } }, [I('info'), '组件详情'])); } }); // v2.16 L-1633：把这张卡片实例传进去，组件样式按实例上的样式快照
   // v2.16 U-1645：后退回到已结束的体验对话（离开时已删掉）：换成空白体验页，不显示「对话不存在」
   if (id) { const ok = await api('/api/v2/conversations/' + encodeURIComponent(id)).then(d => !!d.conversation?.trial, e => (e.status === 404 ? false : true)); if (!ok) { history.replaceState(null, '', '#/try'); toast('上一轮体验已结束，已为你新开一轮'); return trial(view, []); } }
   if (!id) await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); // 回到空白页 = 新开一轮，上一轮体验对话删掉
   let stop = id ? await conversation(main, [id]) : await newChat(main);
   async function reset() { if (typeof stop === 'function') stop(); await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); clear(main); stop = await newChat(main); }
-  return () => { Object.assign(chatHooks, { newBody: null, openConv: null, goNew: null, topActs: null, cardExtra: null, hero: null, noCards: null }); if (typeof stop === 'function') stop(); darkShell(null); document.body.style.backgroundColor = ''; document.body.style.colorScheme = '';
+  return () => { Object.assign(chatHooks, { newBody: null, openConv: null, goNew: null, topActs: null, cardExtra: null, hero: null, noCards: null, composerLead: null }); if (typeof stop === 'function') stop(); darkShell(null); document.body.style.backgroundColor = ''; document.body.style.colorScheme = '';
     if (!/^#\/try(\/|$)/.test(location.hash)) api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); }; // 离开对话体验就不留这轮对话
 }
 

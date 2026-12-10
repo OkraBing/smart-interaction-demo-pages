@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-135';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-135';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-148';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-148';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -1824,10 +1824,7 @@ function createButtonStyleCanvas(preview, theme) {
   const element = applyStyle(el('div.button-style-board', {}, [
     el('div.button-canvas-toolbar', {}, [modes, el('div.button-canvas-tools', {}, [hosts.controls, themes])]),
     surface,
-    el('div.button-canvas-footer', {}, [
-      el('p.button-canvas-hint', {}, ['最近事件', el('span', {}, '点击可用按钮，查看 onClick 载荷')]),
-      hosts.events
-    ])
+    el('div.button-canvas-footer', {hidden: true, style: 'display:none'}, [hosts.events]) // 2026-12-10 用户定：预览下方不再展示最近事件
   ]), theme?.tokens);
   preview.onUpdate(sync);
   sync();
@@ -2748,9 +2745,9 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .preview-call pre { max-height:36vh; overflow:auto }
 .builtin-page .event-examples details + details { margin-top:8px }
 .builtin-page .panels { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start }
-.builtin-page .style-canvas { inline-size:100%; min-width:0; container:builtin-preview / inline-size }
+.builtin-page .style-canvas { position:relative; inline-size:100%; min-width:0; container:builtin-preview / inline-size }
 @container builtin-work (min-width:700px) {
-  .builtin-page .panels { grid-template-columns:minmax(340px,42%) minmax(0,1fr) }
+  .builtin-page .panels { grid-template-columns:minmax(0,42fr) minmax(0,58fr) }
   .builtin-page .style-canvas { position:sticky; top:12px; max-height:calc(100dvh - 80px); overflow:auto }
 }
 .builtin-page .panels > .card { padding:16px; min-width:0 }
@@ -2894,7 +2891,6 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .button-canvas-hint { display:flex; flex-wrap:wrap; gap:8px; margin:0; font-weight:600 }
 .builtin-page .button-canvas-hint > span { font-weight:400 }
 .builtin-page .button-canvas-footer:has(.button-canvas-events > section:not([hidden])) > .button-canvas-hint { display:none }
-.builtin-page .style-canvas { position:relative }
 .builtin-page .style-canvas .preview-actions { position:absolute; right:0; top:0; margin:0; z-index:1 }
 .builtin-page .style-canvas .preview-actions .btn.s { height:28px; padding:0 10px; font-size:var(--fs-12) }
 .builtin-page #builtin-canvas-pane { position:relative }
@@ -3105,7 +3101,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-135');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-148');
 let catalogCache = null;
 let lastSelectedId = null;
 

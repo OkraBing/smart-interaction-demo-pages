@@ -78,3 +78,13 @@ body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
 .try-scene span:last-child{font-size:var(--fs-12);color:var(--t3);line-height:1.5}
 .try-scene-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--blue-w);color:var(--blue)}
 .try-scene-ic .i{width:16px;height:16px}
+
+/* 2026-12-10 对话体验：模式切换在输入框里；智能交互用蓝色，模型路由用蓝紫色，标题和输入框焦点跟着变 */
+.try-wrap{--mode:var(--blue);--mode-w:var(--blue-w);--mode-b:var(--blue-b);--mode-t:var(--blue-a)}
+.try-wrap[data-mode=route]{--mode:var(--violet);--mode-w:var(--violet-w);--mode-b:var(--violet-b);--mode-t:var(--violet-t)}
+.try-modesw{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px 0 8px;border:1px solid var(--mode-b);border-radius:999px;background:var(--mode-w);color:var(--mode-t);font:inherit;font-size:var(--fs-12);font-weight:500;cursor:pointer;transition:background var(--d1),border-color var(--d1),color var(--d1)}
+.try-modesw:hover{border-color:var(--mode)}
+.try-modesw svg{flex:none}
+.try-wrap .hero h1{color:var(--mode-t);transition:color var(--d2,.2s)}
+.try-wrap .composer:focus-within{border-color:var(--mode-b);box-shadow:0 0 0 3px color-mix(in srgb,var(--mode) 14%,transparent)}
+.try-mtag{font-size:var(--fs-12);padding:1px 8px;border-radius:999px;background:var(--mode-w);color:var(--mode-t)}
