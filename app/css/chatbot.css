@@ -26,3 +26,5 @@ body.guest .view{flex:1;min-height:0}
 
 /* 顶栏不单独成色块，跟随对话画布 */
 .chat-top,.gbar,.cb-mtop{background:transparent;border-bottom-color:transparent}
+
+.picks{display:inline-flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;justify-content:flex-end}.pick.dd{border:1px solid var(--line);padding:0 8px 0 10px}.pick.dd:hover{border-color:var(--line2)}.pick.dd>.lbl-txt{max-width:140px}.pick.dd.set{border-color:var(--blue-b)}

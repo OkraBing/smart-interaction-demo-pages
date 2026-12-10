@@ -510,7 +510,6 @@
       <div><b>智能交互助手</b><small>配置端</small></div>
     </div>
     <div class="tp">智能对话</div>
-    <a class="nav-row" href="../#/chat">新建对话</a>
     <a class="nav-row" href="../#/history">对话体验</a>
     <div class="tp">智能交互</div>
     <a class="nav-row" href="../#/library" aria-current="page">组件库</a>
@@ -1027,7 +1026,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
             <div class="config-foot-r">
               <button type="button" class="btn" id="btn-prev" hidden>上一步</button>
               <button type="button" class="btn" id="btn-save-draft">保存草稿</button>
-              <button type="button" class="btn p" id="btn-next">下一步：AI使用说明</button>
+              <button type="button" class="btn p" id="btn-next">下一步</button>
               <button type="button" class="btn p" id="btn-publish" hidden>创建并上线</button>
             </div>
           </footer>
@@ -1113,7 +1112,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
 </div>
 
 <script src="../shared/actions.js"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-30"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-33"></script>
 <script>
 (() => {
   const presets = {
@@ -1510,7 +1509,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const isLast = curIdx === steps.length - 1;
     $('btn-next').hidden = isLast;
     $('btn-publish').hidden = !isLast;
-    if (!isLast) $('btn-next').textContent = `下一步：${steps[curIdx + 1].title}`;
+    if (!isLast) $('btn-next').textContent = "下一步";
   }
 
   function renderFieldsTable() {
@@ -3000,6 +2999,12 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     $('st-radius-range').value = parseInt(state.radius, 10) || 0;
     document.querySelectorAll('[data-stgroup="radius"] .st-pill').forEach(p => p.classList.toggle('on', p.dataset.val === state.radius));
     const loadedStyle = { accent: state.accent, radius: state.radius };
+    // 样式面板：容器、文字、各交互状态逐项覆盖（SiaEdit.mountStyle）
+    const sx = await E.mountStyle({
+      comp,
+      onChange: () => renderPreview(),
+      setPreviewState: k => { state.pvState = k; renderPreview(); }
+    });
     // 数据里没有的设置不显示：外观参数档位、主强调色限范围、样式参数授权、高级设置
     E.hide($('sem-style-list').closest('.form-sec'));
     E.hide(document.querySelector('[data-tokenmode="accent"]'));
@@ -3046,7 +3051,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         ? state.outputs.map(o => ({ name: o.name, orig: o.orig, type: o.type, loadedType: o.loadedType, req: !!o.req, desc: o.desc }))
         : null,
       code: isCode ? E.joinCode({ css: $('c-css-editor').value, html: $('f-code-html').value, js: $('f-code').value }) : null,
-      style: { mode: state.styleMode, accent: state.accent, radius: state.radius },
+      style: { mode: state.styleMode, accent: state.accent, radius: state.radius, tokens: sx.sty },
       loadedStyle
     });
     const currentBody = () => E.buildBody(comp, formOf());
@@ -3105,7 +3110,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         const params = isFixedMode() ? { ...body.sample, ...(body.echo?.params || {}) } : body.sample;
         E.preview(canvas, comp, {
           name: body.name, params, texts: body.texts || comp.texts, style: body.style, code: body.code,
-          question: (comp.examples || [])[0], readonly: state.pvState === 'disabled'
+          question: (comp.examples || [])[0], readonly: state.pvState === 'disabled', pv: state.pvState
         });
       }
       updateConfirm();

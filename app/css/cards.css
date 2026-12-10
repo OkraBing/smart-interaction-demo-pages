@@ -3,3 +3,5 @@
 /* 选项点选时宽度不变：不加勾、不加粗，靠描边和底色区分 */
 .cmp .opts .opt.on:before{content:none}
 .cmp .opt.on,.cmp .opt.on:hover:not([disabled]){font-weight:inherit}
+
+.cmp{border-width:var(--cmp-bw,1px)}.cmp .ct{font-weight:var(--cmp-tw,600)}.cmp .opt,.cmp .optrow{color:var(--opt-fg,var(--t1))}.cmp .opt.on,.cmp .opt.on:hover:not([disabled]){border-color:var(--sel-bd,var(--blue));box-shadow:inset 0 0 0 1px var(--sel-bd,var(--blue));color:var(--sel-fg,var(--blue-a))}.cmp .opt.on[disabled]{color:var(--sel-fg,var(--blue-a))}.cmp .optrow.on:not([disabled]),.cmp .optrow.on:hover:not([disabled]),.cmp .plan.on:not([disabled]){border-color:var(--sel-bd,var(--blue));box-shadow:inset 0 0 0 1px var(--sel-bd,var(--blue))}.cmp .optrow.on{color:var(--sel-fg,var(--opt-fg,var(--t1)))}

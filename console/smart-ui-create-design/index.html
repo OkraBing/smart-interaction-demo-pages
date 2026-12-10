@@ -614,7 +614,6 @@
       <div><b>智能交互助手</b><small>配置端</small></div>
     </div>
     <div class="tp">智能对话</div>
-    <a class="nav-row" href="../#/chat">新建对话</a>
     <a class="nav-row" href="../#/history">对话体验</a>
     <div class="tp">智能交互</div>
     <a class="nav-row" href="../#/library" aria-current="page">组件库</a>
@@ -1601,7 +1600,7 @@ CMP.resize();</textarea>
 
     const curIdx = tabs.findIndex(t => t.id === state.tab);
     $('btn-prev').hidden = curIdx === 0;
-    $('btn-next').textContent = curIdx === tabs.length - 1 ? '完成并预览' : `下一步：${tabs[curIdx + 1].label}`;
+    $('btn-next').textContent = curIdx === tabs.length - 1 ? '完成并预览' : "下一步";
     $('step-hint').textContent = `第 ${curIdx + 1} / ${tabs.length} 步 · ${tabs[curIdx].label}`;
   }
 

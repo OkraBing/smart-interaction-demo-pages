@@ -1,8 +1,8 @@
 // 对话：新建对话（落地页）、对话页、对话历史。所有内容来自后端，思考过程来自真实调用记录（trace）。
-import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-30';
-import { renderInstance } from '../cards.js?v=mx8rdqrp-30';
+import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-33';
+import { renderInstance } from '../cards.js?v=mx8rdqrp-33';
 import { utter } from '../utter.js?v=mx8rdqrp-6';
-import { markdown, plainText } from '../md.js?v=mx8rdqrp-30';
+import { markdown, plainText } from '../md.js?v=mx8rdqrp-33';
 import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-6';
 
 const TASK = { coding: '代码', creative: '写作', judgment: '学术写作', chat: '对话聊天', knowledge: '知识问答', data: '数据分析', planning: '多步规划' };
@@ -201,23 +201,28 @@ function thinkToggle(get, set) {
 // 2026-12-08 用户定：切到手动路由后，接着弹出「回答模型」让用户选（策略切换会重建「更多」按钮，新按钮挂上后再打开）
 let openNext = null;
 function moreCtl(rows) {
+  // 2026-12-10 用户定：不再收进「更多」，每一项直接是输入框右侧的一个下拉框，上面写当前值
   rows = rows.filter(Boolean);
   if (!rows.length) return null;
-  const dot = el('i.more-dot', { hidden: true });
-  const btn = el('button.pick.more', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, [I('sliders'), el('span.lbl-txt', {}, '更多'), dot]);
-  const draw = () => {
-    const ch = rows.filter(r => r.changed());
-    dot.hidden = !ch.length; btn.classList.toggle('set', !!ch.length);
-    btn.dataset.tip = rows.map(r => r.label).join('、');
-    btn.setAttribute('aria-label', ch.length ? `更多，已修改${ch.map(r => r.label).join('、')}` : '更多');
-  };
-  btn.onclick = () => {
-    const mm = menu(btn, rows.flatMap((r, i) => [r.sep && i ? '-' : null, { icon: r.icon, label: r.label, hint: r.value(), onClick: () => r.open(btn, draw) }]).filter(Boolean), { align: 'right' });
-    const bs = mm.m.querySelectorAll('button'); rows.forEach((r, i) => bs[i]?.classList.toggle('chg', !!r.changed()));
-  };
-  btn.refresh = draw; draw();
-  if (openNext) { const want = openNext; openNext = null; const r = rows.find(x => x.label === want); if (r) setTimeout(() => { if (btn.isConnected) r.open(btn, draw); }, 0); }
-  return btn;
+  const box = el('span.picks');
+  const btns = rows.map(r => {
+    const val = el('span.lbl-txt');
+    const b = el('button.pick.dd', { type: 'button', 'aria-haspopup': 'menu' }, [I(r.icon), val, I('down', 'chev')]);
+    b.onclick = () => r.open(b, draw);
+    return { r, b, val };
+  });
+  function draw() {
+    for (const { r, b, val } of btns) {
+      val.textContent = r.value();
+      b.classList.toggle('set', !!r.changed());
+      b.dataset.tip = r.label;
+      b.setAttribute('aria-label', `${r.label}：${r.value()}`);
+    }
+  }
+  box.append(...btns.map(x => x.b));
+  box.refresh = draw; draw();
+  if (openNext) { const want = openNext; openNext = null; const x = btns.find(y => y.r.label === want); if (x) setTimeout(() => { if (x.b.isConnected) x.r.open(x.b, draw); }, 0); }
+  return box;
 }
 // 路由策略：policies、current、def 都是函数（身份切换、改策略后会变）
 function policyRow({ policies, current, def, onPick, busy: isBusy }) {

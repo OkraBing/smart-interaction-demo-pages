@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-30', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-30', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-33', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-33', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -356,6 +356,7 @@
   }
   function buildStyle(comp, s, loaded) {
     if (s.mode === 'theme') return {};
+    if (s.tokens) return clone(s.tokens);
     const st = clone(comp.style || {});
     if (s.accent !== loaded.accent || 'primary' in st) st.primary = s.accent;
     const r = parseInt(s.radius, 10);
@@ -539,7 +540,7 @@
         params: o.params, texts: o.texts || {}, state: comp.kind === 'display' ? 'shown' : 'interactive', values: null,
         code: o.code ?? comp.code, values_schema: comp.values_schema, style: o.style && Object.keys(o.style).length ? o.style : null,
         builtin_id: comp.builtin_id, builtin_action: comp.builtin_action || null
-      }, { readonly: !!o.readonly });
+      }, { readonly: !!o.readonly, onAction: o.pv === 'failed' ? async () => { throw new Error('提交失败，请稍后重试'); } : undefined });
     } catch (err) {
       el = document.createElement('div');
       el.className = 'xs muted';
@@ -547,7 +548,170 @@
     }
     bot.append(el);
     canvas.replaceChildren(user, bot);
+    // 点击后、失败：在真实卡片上点一下第一个选项（失败时再点主按钮，提交会被拒绝）
+    if (o.pv === 'selected' || o.pv === 'failed') {
+      const pick = el.querySelector?.('.opt:not([disabled]), .optrow:not([disabled]), .plan:not([disabled])');
+      const main = el.querySelector?.('.cft .btn.p');
+      if (pick) pick.click();
+      if (o.pv === 'failed' && main) setTimeout(() => { if (main.isConnected && !main.disabled) main.click(); }, 0);
+      if (!pick && !(o.pv === 'failed' && main)) {
+        const note = document.createElement('p');
+        note.className = 'sx-pvnote';
+        note.textContent = '这个组件只展示内容，没有这个状态。';
+        bot.append(note);
+      }
+    }
     return true;
+  }
+
+  // ===== 样式面板：容器、文字、各交互状态逐项覆盖，没改的项跟随风格主题 =====
+  const SX_FALLBACK = { opt_fg: 'text', sel_bd: 'primary', sel_fg: 'primary', btn_bg: 'primary', ring: 'primary', opt_bg: 'surface', accent: 'opt_bc' };
+  const SX_BASE = { primary: '#3E63DD', surface: '#FFFFFF', subtle: '#FAFBFC', border: '#DFE3EA', opt_bc: '#C5CCD7', text: '#151922', text_2: '#3D4656', text_3: '#5D6679', btn_fg: '#FFFFFF', primary_weak: '#EEF2FD', success: '#1A7F4B', warning: '#B25E09', danger: '#C8372D', radius: 12, shadow: 1, pad: 16, font: 'pingfang', weight: 400, font_size: 14, border_w: 1, title_weight: 600 };
+  const SX_STATES = [
+    ['idle', '待点击', '选项和按钮还没被点的样子', [
+      ['opt_bg', '选项底色'], ['opt_bc', '选项边框'], ['opt_fg', '选项文字'],
+      ['btn_bg', '按钮底色'], ['btn_fg', '按钮文字'], ['subtle', '输入框底色']]],
+    ['hover', '悬停与聚焦', '鼠标移上去、输入框获得焦点时', [
+      ['accent', '悬停边框'], ['ring', '聚焦描边']]],
+    ['selected', '点击后', '选项被选中、卡片提交之后', [
+      ['sel_bd', '选中边框'], ['primary_weak', '选中底色'], ['sel_fg', '选中文字'], ['success', '已提交标记']]],
+    ['failed', '失败', '校验不通过、提交失败时', [
+      ['danger', '错误文字和描边'], ['warning', '警告提示']]]
+  ];
+  const SX_CSS = `
+    .sx { display: flex; flex-direction: column; gap: 22px; margin-top: 6px; }
+    .sx-sec > h4 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--t1); display: flex; align-items: center; gap: 8px; }
+    .sx-sec > h4 small { font-weight: 400; font-size: 12px; color: var(--t3); }
+    .sx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+    .sx-row { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel, #fff); }
+    .sx-row.wide { grid-column: 1 / -1; }
+    .sx-row input[type="color"] { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line2); border-radius: 6px; background: none; cursor: pointer; flex: none; }
+    .sx-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+    .sx-row input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 3px; }
+    .sx-row .nm { font-size: 13px; color: var(--t1); white-space: nowrap; }
+    .sx-row .nm:first-child { padding-left: 6px; }
+    .sx-row .hex { margin-left: auto; font: 12px ui-monospace, Menlo, monospace; color: var(--t3); }
+    .sx-row .ctl { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .sx-row input[type="range"] { width: 120px; accent-color: var(--blue); cursor: pointer; }
+    .sx .sx-row .sel-trig { height: 28px; padding: 0 6px 0 8px; border: 1px solid var(--line2); border-radius: 6px; background: var(--panel, #fff); color: var(--t1); font-size: 12.5px; }
+    .sx .sx-row select { appearance: none; -webkit-appearance: none; height: 28px; border: 1px solid var(--line2); border-radius: 6px; background: var(--panel, #fff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 6px center/13px; font: inherit; font-size: 12.5px; color: var(--t1); padding: 0 24px 0 8px; cursor: pointer; }
+    .sx-val { font: 12px ui-monospace, Menlo, monospace; color: var(--t2); min-width: 34px; text-align: right; }
+    .sx-follow { font-size: 11.5px; color: var(--t3); white-space: nowrap; }
+    .sx-x { flex: none; width: 22px; height: 22px; border: 0; border-radius: 5px; background: transparent; color: var(--t3); cursor: pointer; font-size: 14px; line-height: 1; }
+    .sx-x:hover { background: var(--soft, #f2f4f7); color: var(--t1); }
+    .sx-pills { display: inline-flex; background: #E7EAF0; padding: 2px; border-radius: 8px; gap: 2px; }
+    .sx-pills button { border: 0; background: transparent; height: 24px; padding: 0 9px; border-radius: 6px; font-size: 12px; color: var(--t2); cursor: pointer; white-space: nowrap; }
+    .sx-pills button.on { background: #fff; color: var(--t1); font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,.08); }
+    .sx-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+    .sx-tabs button { border: 0; background: none; padding: 7px 10px; font-size: 13px; color: var(--t2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 6px; }
+    .sx-tabs button.on { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+    .sx-tabs i { font-style: normal; font-size: 11px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--blue-w, #EEF2FD); color: var(--blue); display: inline-grid; place-items: center; font-weight: 600; }
+    .sx-hint { margin: 0 0 10px; font-size: 12px; color: var(--t3); }
+    .sx-foot { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--t3); }
+    .sx-pvnote { margin: 8px 2px 0; font-size: 12px; color: var(--t3); }
+    @media (max-width: 1180px) { .sx-grid { grid-template-columns: 1fr; } }
+  `;
+  // host：放面板的容器；style：组件现在的覆盖项；theme：产品默认主题的取值，用来显示没改的项
+  function styleEditor(host, { style = {}, theme = {}, onChange = () => {}, onState = () => {} } = {}) {
+    if (!document.getElementById('sx-css')) { const st = document.createElement('style'); st.id = 'sx-css'; st.textContent = SX_CSS; document.head.append(st); }
+    const sty = clone(style) || {};
+    const base = { ...SX_BASE, ...theme };
+    const hexOk = v => /^#[0-9a-f]{6}$/i.test(String(v || ''));
+    const eff = k => (k in sty ? sty[k] : base[k] ?? (SX_FALLBACK[k] ? eff(SX_FALLBACK[k]) : undefined));
+    const h = (tag, attrs = {}, kids = []) => {
+      const [name, ...cls] = tag.split('.');
+      const n = document.createElement(name || 'div');
+      if (cls.length) n.className = cls.join(' ');
+      for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) n[k] = v; else if (v === true) n.setAttribute(k, ''); else if (v !== false && v != null) n.setAttribute(k, v); }
+      for (const c of [].concat(kids)) if (c != null && c !== false) n.append(c);
+      return n;
+    };
+    let cur = 'idle';
+    const fonts = cardsMod?.FONT_LIST || [['pingfang', '苹方', '', [[400, '常规'], [500, '中等'], [600, '半粗']]]];
+    const shadows = (cardsMod?.SHADOW_STOPS || [['无'], ['轻'], ['中'], ['重']]).map(([l], i) => [i, l]);
+    const pads = cardsMod?.PAD_STOPS || [[13, '紧凑'], [16, '标准'], [20, '宽松']];
+    const tail = k => (k in sty
+      ? h('button.sx-x', { type: 'button', title: '恢复跟随风格主题', 'aria-label': '恢复跟随风格主题', onclick: () => { delete sty[k]; draw(); onChange(); } }, '×')
+      : h('span.sx-follow', {}, '跟随主题'));
+    const color = ([k, label]) => {
+      const v = eff(k);
+      const hex = h('span.hex', {}, hexOk(v) ? String(v).toUpperCase() : '自动');
+      const inp = h('input', { type: 'color', value: hexOk(v) ? v : '#000000', 'aria-label': label });
+      inp.oninput = () => { sty[k] = inp.value.toUpperCase(); hex.textContent = sty[k]; onChange(); };
+      inp.onchange = () => draw();
+      return h('div.sx-row', {}, [inp, h('span.nm', {}, label), hex, tail(k)]);
+    };
+    const pills = (k, label, opts) => h('div.sx-row', {}, [h('span.nm', {}, label), h('span.ctl', {}, [
+      h('span.sx-pills', { role: 'group', 'aria-label': label }, opts.map(([val, text]) => h('button' + (Number(eff(k)) === val ? '.on' : ''), { type: 'button', onclick: () => { sty[k] = val; draw(); onChange(); } }, text))), tail(k)])]);
+    const range = (k, label, min, max) => {
+      const val = h('span.sx-val', {}, `${eff(k)}px`);
+      const inp = h('input', { type: 'range', min, max, step: 1, value: eff(k), 'aria-label': label });
+      inp.oninput = () => { sty[k] = Number(inp.value); val.textContent = `${sty[k]}px`; onChange(); };
+      inp.onchange = () => draw();
+      return h('div.sx-row', {}, [h('span.nm', {}, label), h('span.ctl', {}, [inp, val, tail(k)])]);
+    };
+    const select = (k, label, opts, num) => {
+      const sel = h('select', { 'aria-label': label }, opts.map(([val, text]) => h('option', { value: val, selected: String(eff(k)) === String(val) }, text)));
+      sel.onchange = () => {
+        sty[k] = num ? Number(sel.value) : sel.value;
+        if (k === 'font') { const ws = (fonts.find(f => f[0] === sty.font)?.[3] || []).map(w => w[0]); if ('weight' in sty && !ws.includes(sty.weight)) delete sty.weight; }
+        draw(); onChange();
+      };
+      return h('div.sx-row', {}, [h('span.nm', {}, label), h('span.ctl', {}, [sel, tail(k)])]);
+    };
+    const sec = (title, sub, body) => h('section.sx-sec', {}, [h('h4', {}, [title, sub ? h('small', {}, sub) : null]), body]);
+    function draw() {
+      const font = fonts.find(f => f[0] === eff('font')) || fonts[0];
+      const st = SX_STATES.find(x => x[0] === cur);
+      const n = Object.keys(sty).length;
+      host.replaceChildren(h('div.sx', {}, [
+        sec('容器', '卡片的外框', h('div.sx-grid', {}, [
+          color(['primary', '主色']), color(['surface', '卡片底色']), color(['border', '边框颜色']),
+          pills('border_w', '边框粗细', [[0, '无'], [1, '1px'], [2, '2px']]),
+          range('radius', '圆角', 0, 28), pills('shadow', '阴影', shadows),
+          pills('pad', '内边距', pads.filter(([v]) => [13, 16, 20].includes(v)))])),
+        sec('文字', '字体、字号、颜色和字重', h('div.sx-grid', {}, [
+          select('font', '字体', fonts.map(f => [f[0], f[1]])), range('font_size', '字号', 12, 18),
+          color(['text', '标题文字']), pills('title_weight', '标题字重', [[500, '中等'], [600, '半粗'], [700, '加粗']]),
+          color(['text_2', '正文文字']), select('weight', '正文字重', font[3].map(([w, l]) => [w, `${l} ${w}`]), true),
+          color(['text_3', '辅助文字'])])),
+        sec('交互状态', '每个状态单独设置', h('div', {}, [
+          h('div.sx-tabs', { role: 'tablist' }, SX_STATES.map(([k, label, , items]) => {
+            const c = items.filter(([t]) => t in sty).length;
+            return h('button' + (k === cur ? '.on' : ''), { type: 'button', role: 'tab', 'aria-selected': String(k === cur), onclick: () => { cur = k; draw(); onState(k); } }, [label, c ? h('i', {}, String(c)) : null]);
+          })),
+          h('p.sx-hint', {}, st[2] + '。右侧预览会切到这个状态。'),
+          h('div.sx-grid', {}, st[3].map(color))])),
+        h('div.sx-foot', {}, [
+          h('span', {}, n ? `已改 ${n} 项，其余跟随风格主题` : '还没有改动，全部跟随风格主题'),
+          n ? h('button.btn.g.s', { type: 'button', style: 'margin-left:auto', onclick: () => { for (const k of Object.keys(sty)) delete sty[k]; draw(); onChange(); } }, '全部恢复跟随主题') : null])
+      ]));
+    }
+    draw();
+    return { sty, count: () => Object.keys(sty).length, setState: k => { if (SX_STATES.some(x => x[0] === k) && k !== cur) { cur = k; draw(); } }, redraw: draw };
+  }
+  // 编辑页接入：换掉原来只有主色和圆角的控件，预览栏补上「点击后」「失败」
+  async function mountStyle({ comp, getMode, onChange, setPreviewState }) {
+    let theme = {};
+    try { const r = await api('/api/v2/themes'); theme = (r.themes.find(t => t.is_default) || r.themes[0])?.tokens || {}; } catch {}
+    const box = document.getElementById('st-controls');
+    [...box.children].forEach(hide);
+    const host = document.createElement('div');
+    box.append(host);
+    const seg = document.querySelector('.pv-toolbar [data-state="default"]')?.parentElement;
+    const pvBtn = k => seg?.querySelector(`[data-state="${k}"]`);
+    if (seg && !pvBtn('selected')) {
+      pvBtn('default').textContent = '待点击';
+      const mk = (k, label) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.state = k; b.textContent = label; b.onclick = () => go(k, true); return b; };
+      pvBtn('default').after(mk('selected', '点击后'), mk('failed', '失败'));
+    }
+    const ed = styleEditor(host, { style: comp.style || {}, theme, onChange, onState: k => go(k === 'selected' || k === 'failed' ? k : 'default', false) });
+    function go(k, fromPreview) {
+      seg?.querySelectorAll('[data-state]').forEach(b => b.classList.toggle('on', b.dataset.state === k));
+      if (fromPreview) ed.setState(k === 'selected' || k === 'failed' ? k : 'idle');
+      setPreviewState(k);
+    }
+    return ed;
   }
 
   // ===== 页面外壳：页头、提示、底部按钮、离开提示 =====
@@ -687,7 +851,7 @@
   window.SiaEdit = {
     id: editId,
     active: !!editId,
-    api, load, save, preview, loadCards,
+    api, load, save, preview, loadCards, styleEditor, mountStyle,
     isComposite, sourceOf, echoSupported, pageUrl, detailUrl, libraryUrl,
     SPEC, rangeText, levelOf, typeOf, rangeOf, valueText, splitList,
     parsePrompt, editorPrompt, intentOf, splitCode, joinCode,
