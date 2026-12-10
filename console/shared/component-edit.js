@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-80', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-80', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-88', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-88', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -122,6 +122,7 @@
 
   // ===== AI 使用说明：组件的 prompt 拆成段落，拆不了就整段放进编辑框 =====
   const SECTION_OF = {
+    组件是什么: 'pre', 适用场景: 'when', 调用规则: 'guide', // 2026-12-10 新模板：组件描述三段
     何时使用: 'when', 何时调用: 'when',
     何时不用: 'not', 不适用: 'not', 不要调用: 'not',
     相似组件区分: 'similar', 与单组件区分: 'similar',
@@ -504,7 +505,8 @@
         ...(meta.renderer === 'builtin' ? { builtin_id: meta.builtinId, builtin_action: meta.action || null } : {}),
         actions: interactive ? ['submit'] : [], texts: interactive ? meta.texts || { submit: '提交', skip: '跳过' } : {},
         collect: interactive ? collect : [], scenario: '', tools_allowed: [...new Set((meta.actionIds || []).filter(Boolean))], group: meta.group || null,
-        ...(meta.compose ? { compose: clone(meta.compose) } : {})
+        ...(meta.compose ? { compose: clone(meta.compose) } : {}),
+        ...(meta.interaction ? { interaction: clone(meta.interaction) } : {})
       };
       if (!interactive) def.values_schema = { type: 'object', properties: {} };
       const r = await api('/api/v2/components/compose/save', { body: { def, inputs: { shape: meta.shape, tpl: meta.tpl, label: meta.label }, notes: [] } });

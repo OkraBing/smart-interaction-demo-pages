@@ -166,7 +166,10 @@
     .config-foot-r { display: flex; align-items: center; gap: 8px; }
 
     /* ===== 右大卡片：预览 / 测试栏 ===== */
+    /* 2026-12-10：右侧预览固定在视口里，内容在栏内滚动，不随左侧配置拉长 */
     .wb-stage {
+      position: sticky; top: 16px; align-self: start;
+      height: calc(100vh - 32px);
       min-width: 0;
       display: flex;
       flex-direction: column;
@@ -416,7 +419,7 @@
     /* ===== 右侧预览画布 ===== */
     .pv-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .pv-canvas {
-      flex: 1 1 auto; padding: 16px; min-height: 280px;
+      flex: 1 0 auto; /* 内容多时撑高，由外层预览栏滚动 */ padding: 16px; min-height: 280px;
       background: #f5f7fb; border: 1px solid var(--line);
       display: flex; flex-direction: column; gap: 12px; border-radius: var(--r-md);
       transition: background .15s, border-color .15s;
@@ -1156,8 +1159,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-80"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-80"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-88"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-88"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -3899,7 +3902,7 @@
   renderAll();
   if (window.SiaEdit?.active) startEdit();
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
-  fetch('../builtin-components/catalog.json?v=mx8rdqrp-80').then(r => (r.ok ? r.json() : null)).then(c => {
+  fetch('../builtin-components/catalog.json?v=mx8rdqrp-88').then(r => (r.ok ? r.json() : null)).then(c => {
     if (!c) return;
     CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
     renderChildrenTable();

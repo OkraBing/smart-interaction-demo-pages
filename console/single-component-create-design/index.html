@@ -166,7 +166,10 @@
     .config-foot-r { display: flex; align-items: center; gap: 8px; }
 
     /* ===== 右大卡片：预览 / 测试栏（与左卡片等高平铺） ===== */
+    /* 2026-12-10：右侧预览固定在视口里，内容在栏内滚动，不随左侧配置拉长 */
     .wb-stage {
+      position: sticky; top: 16px; align-self: start;
+      height: calc(100vh - 32px);
       min-width: 0;
       display: flex;
       flex-direction: column;
@@ -385,7 +388,7 @@
     /* 预览画布：嵌入右大卡片内的浅灰对话舞台 */
     .pv-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .pv-canvas {
-      flex: 1 1 auto; padding: 16px; min-height: 280px;
+      flex: 1 0 auto; /* 内容多时撑高，由外层预览栏滚动 */ padding: 16px; min-height: 280px;
       background: #f5f7fb; border: 1px solid var(--line);
       display: flex; flex-direction: column; gap: 12px; border-radius: var(--r-md);
       transition: background .15s, border-color .15s;
@@ -519,6 +522,20 @@
     .fixed-grid .fx .in.err { border-color: var(--red, #C8372D); }
     .fixed-ck { display: flex; align-items: center; gap: 8px; height: 32px; font-size: 13px; }
     .fixed-empty { font-size: 12px; color: var(--t3); }
+
+    /* 交互这一步 */
+    .ix-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border-top:1px solid var(--line); }
+    .ix-row:first-of-type { border-top:0; }
+    .ix-row b { display:block; font-size:13.5px; color:var(--t1); }
+    .ix-row small { font-size:12px; color:var(--t3); }
+    .ix-row .seg { width:160px; display:grid; grid-template-columns:1fr 1fr; flex:none; }
+    .ix-chips { display:flex; flex-wrap:wrap; gap:6px; }
+    .ix-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid var(--line); border-radius:8px; background:var(--soft); font-size:12.5px; }
+    .ix-chip code { font-size:12px; color:var(--t2); }
+    .ix-chip small { color:var(--t3); }
+    .ix-empty { font-size:12.5px; color:var(--t3); }
+    #ix-ret-box .ix-pick { display:flex; flex-wrap:wrap; gap:8px 16px; margin:4px 0 12px; }
+    #ix-ret-box .ix-pick label { display:inline-flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -640,22 +657,20 @@
             <!-- 步骤 2：AI 使用说明（单一 Prompt 编辑器） -->
             <div id="step-ai" hidden>
               <section class="form-sec">
-                <div class="form-sec-head"><h3>AI 使用说明（Prompt）</h3><span class="tag blue">写入模型上下文</span></div>
-                <p class="card-sub">统一以 Prompt 结构定义选用时机、禁用边界、相似组件区分与示例问法，右侧「测试」实时按此规则验证。</p>
+                <div class="form-sec-head"><h3>组件描述</h3></div>
+                <p class="card-sub">写清楚组件是什么、适用场景和调用规则。系统会把这段描述和参数字段拼成给模型的 Prompts，右侧「模型协议」可以看到。</p>
                 <div class="prompt-box">
                   <div class="prompt-bar">
                     <div class="prompt-pills">
-                      <button type="button" class="prompt-pill" data-ins="## 何时使用\n">+ 何时使用</button>
-                      <button type="button" class="prompt-pill" data-ins="## 何时不用\n">+ 何时不用</button>
-                      <button type="button" class="prompt-pill" data-ins="## 相似组件区分\n">+ 相似组件区分</button>
-                      <button type="button" class="prompt-pill" data-ins="## 示例问法\n- ">+ 示例问法</button>
-                      <button type="button" class="prompt-pill" id="pill-fill" data-ins="## 填参要求\n- ">+ 填参要求</button>
+                      <button type="button" class="prompt-pill" data-ins="## 组件是什么\n">+ 组件是什么</button>
+                      <button type="button" class="prompt-pill" data-ins="## 适用场景\n">+ 适用场景</button>
+                      <button type="button" class="prompt-pill" id="pill-fill" data-ins="## 调用规则\n- ">+ 调用规则</button>
                     </div>
                     <span class="xs muted mono" id="prompt-count">0 字</span>
                   </div>
-                  <textarea id="f-prompt" class="prompt-ta" spellcheck="false" aria-label="AI 使用说明 Prompt"></textarea>
+                  <textarea id="f-prompt" class="prompt-ta" spellcheck="false" aria-label="组件描述"></textarea>
                   <div class="prompt-foot">
-                    <span id="prompt-note">支持 Markdown 段落标题，单轮约束与边界均可在正文中说明</span>
+                    <span id="prompt-note">按三段写：组件是什么、适用场景、调用规则</span>
                     <span class="mono" id="prompt-tokens">~0 tokens</span>
                   </div>
                   <div class="prompt-foot" id="budget-row">
@@ -820,9 +835,14 @@
               <!-- 2. 交互与回传（按交互类型动态展开） -->
               <section class="form-sec">
                 <div class="form-sec-head">
-                  <h3>交互与回传</h3>
+                  <h3>是否数据回传</h3>
                 </div>
-                <div class="st-row" style="margin-bottom:14px;">
+                <p class="card-sub">选「是」时，用户提交后把回传字段交给回答模型；参数表里勾「事件回传」的字段会加进回传字段。</p>
+                <div class="seg" role="group" aria-label="是否数据回传" id="ret-seg" style="width:240px;display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px;">
+                  <button type="button" data-ret="yes">是</button>
+                  <button type="button" data-ret="no">否</button>
+                </div>
+                <div class="st-row" style="margin-bottom:14px;" hidden>
                   <div class="st-row-head"><label>用户操作后做什么</label></div>
                   <div class="st-pills" id="act-mode-pills">
                     <button type="button" class="st-pill" data-actmode="display">纯展示（无交互）</button>
@@ -833,7 +853,7 @@
                 </div>
 
                 <!-- 回写对话 / 调用业务接口 / 页面跳转：动作只能从授权动作清单里选 -->
-                <div id="act-target-wrap" class="f-grid2">
+                <div id="act-target-wrap" class="f-grid2" style="display:none">
                   <div class="field">
                     <label class="req" for="d-target">绑定动作</label>
                     <div style="display:flex;align-items:center;gap:8px;">
@@ -892,12 +912,12 @@
                 </div>
               </section>
 
-              <!-- 3. 高级设置（默认折叠） -->
-              <section class="form-sec">
+              <!-- 3. 高级设置（默认折叠）。2026-12-10 用户定：缺参降级、提交后锁定都不再给选项，整块隐藏 -->
+              <section class="form-sec" hidden>
                 <details>
                   <summary style="cursor:pointer;font-size:13.5px;font-weight:600;color:var(--t1);display:flex;align-items:center;justify-content:space-between;list-style:none;">
                     <span>高级设置</span>
-                    <span class="xs muted" style="font-weight:400;">缺参降级 · 提交后锁定 ▾</span>
+                    <span class="xs muted" style="font-weight:400;">缺参降级 ▾</span>
                   </summary>
                   <div class="f-grid2" style="margin-top:14px;">
                     <div class="field">
@@ -909,8 +929,8 @@
                       </select>
                     </div>
                     <div class="toggle-row" style="border-top:0;padding-top:2px;">
-                      <div><b>提交后锁定为只读</b><small>防止在历史对话中重复触发</small></div>
-                      <label class="row xs" style="gap:6px;cursor:pointer;"><input type="checkbox" id="d-lock" checked> <span>开启</span></label>
+                      <div hidden><b>提交后锁定为只读</b><small>防止在历史对话中重复触发</small></div>
+                      <label class="row xs" style="display:none"><input type="checkbox" id="d-lock" checked disabled> <span>开启</span></label>
                     </div>
                   </div>
                 </details>
@@ -918,6 +938,37 @@
             </div>
 
             <!-- 步骤 4：代码与样式（HTML / CSS / JS 标签切换，大视野单编辑区） -->
+            <!-- 步骤 4：交互（2026-12-10 用户定：参数字段之后单独一步） -->
+            <div id="step-interact" hidden>
+              <section class="form-sec">
+                <div class="form-sec-head"><h3>会产生交互的字段</h3></div>
+                <p class="card-sub">这个组件里，用户能操作、会触发事件的字段。下面的动作都绑在这些交互上。</p>
+                <div id="ix-fields"></div>
+              </section>
+              <section class="form-sec" id="ix-bind">
+                <div class="form-sec-head"><h3>绑定动作</h3></div>
+                <div class="ix-row">
+                  <div><b>数据回传</b><small>用户提交后，把选中的字段交给回答模型</small></div>
+                  <div class="seg" role="group" aria-label="数据回传" id="ret-seg2"><button type="button" data-ret2="yes">是</button><button type="button" data-ret2="no">否</button></div>
+                </div>
+                <div id="ix-ret-box"></div>
+                <div class="ix-row">
+                  <div><b>跳转链接</b><small>卡片上放一个链接按钮，点击后新窗口打开</small></div>
+                  <div class="seg" role="group" aria-label="跳转链接" id="link-seg"><button type="button" data-link="yes">是</button><button type="button" data-link="no">否</button></div>
+                </div>
+                <div id="link-box" class="f-grid2" hidden>
+                  <div class="field"><label class="req" for="link-label">按钮文字</label><input id="link-label" class="in" maxlength="12" value="查看详情"></div>
+                  <div class="field"><label class="req" for="link-url">链接地址</label><input id="link-url" class="in mono" placeholder="https://"><span class="help" id="link-err"></span></div>
+                </div>
+                <div id="ix-echo-slot"></div>
+                <div class="field" style="margin-top:14px">
+                  <label for="ix-utter">交互之后，用户在对话里说的话</label>
+                  <input id="ix-utter" class="in" value="已选择「{选项}」">
+                  <span class="help">用户操作卡片后，对话里以用户身份显示这句话，再由回答模型接着回答。<code>{选项}</code> 会换成用户选的内容</span>
+                </div>
+              </section>
+            </div>
+
             <div id="step-code" hidden>
               <!-- 1. 平台主题变量（自动从配置端「风格主题」识别） -->
               <section class="form-sec">
@@ -1060,7 +1111,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
             <div class="stage-tabs" role="tablist" aria-label="预览与测试切换">
               <button type="button" class="on" data-stage="preview" role="tab" aria-selected="true">预览</button>
               <button type="button" data-stage="test" role="tab" aria-selected="false">测试 <span class="tag blue" id="check-badge" style="padding:0 5px;font-size:10px;">5/5</span></button>
-              <button type="button" data-stage="schema" role="tab" aria-selected="false">模型协议</button>
+              <button type="button" data-stage="schema" role="tab" aria-selected="false">组件 Prompts</button>
             </div>
           </div>
 
@@ -1116,10 +1167,14 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
           <!-- 视图 3：模型协议 -->
           <div class="stage-body" id="stage-schema" hidden>
             <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span class="xs muted">自动编译给大模型的 Tool Schema</span>
-              <button type="button" class="btn s" id="btn-copy-schema">复制 JSON</button>
+              <span class="xs muted">组件描述、参数字段和交互拼成的完整 Prompts，也就是组件协议</span>
+              <button type="button" class="btn s" id="btn-copy-prompts">复制</button>
             </div>
-            <pre class="schema-pre" id="schema-output"></pre>
+            <pre class="schema-pre" id="prompts-output" style="white-space:pre-wrap"></pre>
+            <details style="margin-top:4px"><summary class="xs muted" style="cursor:pointer">查看 JSON</summary>
+              <div style="display:flex;justify-content:flex-end;margin:6px 0"><button type="button" class="btn s" id="btn-copy-schema">复制 JSON</button></div>
+              <pre class="schema-pre" id="schema-output"></pre>
+            </details>
           </div>
 
           <!-- 右栏底部常驻事件回传条 -->
@@ -1133,8 +1188,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-80"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-80"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-88"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-88"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1142,7 +1197,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const ai = document.querySelector('[data-aimode]')?.closest('.field');
     const data = document.getElementById('step-data');
     if (ai && data) { const sec = document.createElement('section'); sec.className = 'form-sec'; sec.append(ai); data.prepend(sec); }
-    for (const el of [document.querySelector('[aria-label="适用范围"]'), document.getElementById('f-tags')]) {
+    // 「是否数据回传」挪到「交互」这一步，参数字段里不再显示
+    const rs = document.getElementById('ret-seg')?.closest('.form-sec'); if (rs) rs.style.display = 'none';
+    for (const el of [document.querySelector('[aria-label="适用范围"]'), document.getElementById('f-tags'), document.getElementById('f-cat'), document.getElementById('f-desc')]) {
       const f = el?.closest('.field'); if (f) f.style.display = 'none';
     }
   })();
@@ -1394,14 +1451,16 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     ai: $('step-ai'),
     style: $('step-style'),
     data: $('step-data'),
+    interact: $('step-interact'),
     code: $('step-code')
   };
 
   function getSteps() {
     return [
       { id: 'basic', title: '基本信息', sub: '起点 · 身份定位' },
-      { id: 'ai', title: 'AI使用说明', sub: 'Prompt 规则' },
-      { id: 'data', title: '数据', sub: '参数 · 交互' },
+      { id: 'ai', title: '组件描述', sub: '是什么 · 场景 · 规则' },
+      { id: 'data', title: '参数字段', sub: '字段 · AI 权限' },
+      { id: 'interact', title: '交互', sub: '动作 · 回传 · 回显' },
       state.source === 'custom'
         ? { id: 'code', title: '代码与样式', sub: 'HTML · CSS · JS' }
         : { id: 'style', title: '样式', sub: '外观 · AI 权限' }
@@ -1410,7 +1469,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
 
   function formatPrompt(p) {
     const ex = p.examples.split('\n').filter(Boolean).map(line => `- ${line}`).join('\n');
-    return `## 何时使用\n${p.when}\n\n## 何时不用\n${p.not}\n\n## 相似组件区分\n单轮对话最多调用 1 次；如需多方案选择或表单录入，优先选用对应组件。\n\n## 示例问法\n${ex}`;
+    // 2026-12-10 用户定：用户只写组件描述（是什么、适用场景、调用规则），系统再结合参数字段生成给模型的 Prompts
+    return `## 组件是什么\n${p.desc}\n\n## 适用场景\n${p.when}\n\n## 调用规则\n- 不要用的情况：${p.not}\n- 单轮对话最多调用 1 次；需要多方案选择或表单录入时，优先用对应组件。\n- 用户可能这样问：\n${ex.replace(/^- /gm, '  - ')}`;
   }
 
   const promptTokens = () => Math.max(1, Math.round($('f-prompt').value.trim().length * 0.7));
@@ -1497,11 +1557,15 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     ]
   };
 
+  // 2026-12-10 用户定：去掉「类型」下拉，内置组件一个下拉里按类型分组列全；类型跟着选中的组件走
+  const builtinAll = () => Object.entries(builtinByType).flatMap(([t, list]) => list.map(item => ({ ...item, type: t })));
   function populateBuiltinOptions(cat, selectId) {
-    const list = builtinByType[cat] || builtinByType['确认'];
-    $('f-tpl').innerHTML = list.map(item => `<option value="${item.id}">${item.label}</option>`).join('');
-    const chosen = list.find(i => i.id === selectId) || list[0];
+    $('f-tpl').innerHTML = Object.entries(builtinByType).filter(([, list]) => list.length)
+      .map(([t, list]) => `<optgroup label="${t}">${list.map(item => `<option value="${item.id}">${item.label}</option>`).join('')}</optgroup>`).join('');
+    const all = builtinAll();
+    const chosen = all.find(i => i.id === selectId) || all.find(i => i.type === cat) || all[0];
     $('f-tpl').value = chosen.id;
+    $('f-cat').value = chosen.type;
     state.builtinId = chosen.id;
     state.tpl = chosen.preset;
   }
@@ -1575,7 +1639,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     $('f-desc').value = p.desc;
     $('f-prompt').value = formatPrompt(p);
     updatePromptStats();
-    state.actMode = p.action || 'api';
+    // 展示类默认不回传，其余默认回传（是否数据回传可以再改）
+    state.actMode = p.cat === '展示' ? 'display' : 'reply';
     renderActMode(p.target);
     $('mock-json').value = JSON.stringify(p.mock, null, 2);
     state.mockLabelOverride = '';
@@ -1626,7 +1691,68 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const names = state.actMode === 'display' ? [] : state.outputs.filter(o => o.name.trim()).map(o => o.desc ? `${o.desc}（${o.name.trim()}）` : o.name.trim());
     return names.length ? `用户的选项会被回传：${names.join('、')}。提交后交给回答模型，据此继续回答。` : '';
   }
+  // ===== 交互这一步 =====
+  state.link = { on: false, label: '查看详情', url: '' };
+  // 会产生交互的字段：内置组件里交互分组的可定义字段；再列出这个组件会触发的事件
+  function interactionFields() {
+    const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
+    if (!entry) return { fields: state.fields.filter(f => f.name.trim() && /action|value|checked|selected|option/i.test(f.name)).map(f => ({ name: f.name.trim(), label: String(f.desc || '').split('：')[0] })), events: [] };
+    // 交互发生在哪些字段上：用户点选、输入、提交时取值或触发动作的字段（选项、取值、数据行、动作、链接等）
+    const byName = Object.fromEntries(Object.values(entry.props_schema || {}).flatMap(g => Object.values(g || {})).map(p => [p.name, p]));
+    const IX = /^(options|value|defaultValue|checked|defaultChecked|items|dataSource|treeData|targetKeys|selectedKeys|fileList|fields|actionId|href|rowActions|toolbarActions|rowSelection|selection|count|min|max|step)$/;
+    const ix = (entry.definable_fields || []).filter(n => IX.test(n) && byName[n]).map(n => byName[n]);
+    return {
+      fields: ix.map(p => ({ name: p.name, label: p.label })),
+      events: (entry.event_schema?.events || []).map(e => ({ name: e.name, label: e.trigger || '' }))
+    };
+  }
+  function renderInteract() {
+    const box = $('ix-fields');
+    if (!box) return;
+    const { fields, events } = interactionFields();
+    box.innerHTML = (fields.length || events.length)
+      ? `${fields.length ? `<div class="xs muted" style="margin-bottom:6px">交互字段</div><div class="ix-chips">${fields.map(f => `<span class="ix-chip"><code>${esc(f.name)}</code>${esc(f.label || '')}</span>`).join('')}</div>` : ''}
+         ${events.length ? `<div class="xs muted" style="margin:10px 0 6px">会触发的事件</div><div class="ix-chips">${events.map(e => `<span class="ix-chip"><code>${esc(e.name)}</code><small>${esc(e.label)}</small></span>`).join('')}</div>` : ''}`
+      : '<div class="ix-empty">这个组件没有交互字段，只做展示。</div>';
+    const ret = state.actMode !== 'display';
+    document.querySelectorAll('#ret-seg2 [data-ret2]').forEach(b => b.classList.toggle('on', (b.dataset.ret2 === 'yes') === ret));
+    // 数据回传选「是」：勾选要回传的参数字段，下面是回传字段表和群体决策回显
+    const rb = $('ix-ret-box');
+    rb.innerHTML = ret ? `<div class="xs muted">回传哪些字段</div><div class="ix-pick">${state.fields.filter(f => f.name.trim()).map((f, i) => `<label><input type="checkbox" data-rpick="${i}" ${isReturned(f) ? 'checked' : ''}> <code class="mono">${esc(f.name)}</code></label>`).join('')}</div>` : '';
+    rb.querySelectorAll('[data-rpick]').forEach(el => { el.onchange = () => { setReturned(state.fields.filter(f => f.name.trim())[Number(el.dataset.rpick)], el.checked); renderOutputsTable(); renderPreview(); }; });
+    const outs = $('act-outputs-wrap');
+    if (outs && outs.parentElement !== rb && ret) rb.append(outs);
+    if (outs) outs.hidden = !ret;
+    document.querySelectorAll('#link-seg [data-link]').forEach(b => b.classList.toggle('on', (b.dataset.link === 'yes') === state.link.on));
+    $('link-box').hidden = !state.link.on;
+    const urlOk = /^https:\/\/\S+$/.test(state.link.url);
+    $('link-err').textContent = state.link.on && state.link.url && !urlOk ? '要以 https:// 开头' : '';
+  }
+  // 组件 Prompts（组件协议）：组件描述 + 参数字段 + 交互
+  function buildPromptsText() {
+    const lines = [`# ${$('f-name').value.trim() || '未命名组件'}`, '', $('f-prompt').value.trim(), '', '## 参数字段'];
+    if (isFixedMode()) lines.push('内容固化：不传参数，只决定何时调用。');
+    else {
+      const open = state.fields.filter(f => f.name.trim() && ['allow', 'restrict'].includes(effPerm(f)));
+      if (!open.length) lines.push('没有交给模型填的字段。');
+      for (const f of open) {
+        const rng = effPerm(f) === 'restrict' ? (rkOf(f) === 'vals' ? '，可选值 ' + splitList(f.vals).join(' | ') : rkOf(f) === 'fmt' ? '，' + f.fmt : (f.min || f.max) ? `，范围 ${f.min || ''}–${f.max || ''}` : '') : '';
+        lines.push(`- \`${f.name.trim()}\`（${f.req ? '必填' : '可选'}）${String(f.desc || '').split('：')[0]}${rng}`);
+      }
+    }
+    lines.push('', '## 交互');
+    const outs = state.actMode === 'display' ? [] : state.outputs.filter(o => o.name.trim()).map(o => o.name.trim());
+    lines.push('- 数据回传：' + (outs.length ? '是，用户的选项会被回传：' + outs.join('、') : '否'));
+    lines.push('- 跳转链接：' + (state.link.on ? `是，按钮「${state.link.label || '查看详情'}」打开 ${state.link.url || '（未填）'}` : '否'));
+    lines.push('- 群体决策回显：' + ($('d-echo-on')?.checked ? '开启，提交后显示大家的选择占比' : '关闭'));
+    lines.push(`- 交互之后，用户在对话里说：「${$('ix-utter')?.value.trim() || '已选择「{选项}」'}」`);
+    return lines.join('\n');
+  }
+  function renderRetSeg() {
+    document.querySelectorAll('#ret-seg [data-ret]').forEach(b => b.classList.toggle('on', (b.dataset.ret === 'yes') === (state.actMode !== 'display')));
+  }
   function renderFieldsTable() {
+    renderRetSeg();
     const builtin = state.source === 'builtin';
     const fixedAll = isFixedMode();
     const tbl = $('tbl-fields');
@@ -1636,7 +1762,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     // 基于内置：字段名、类型是只读文字，叠在一列里，整张表不用横向滚动。空白自定义列多，表可横向滚动，删除列贴右
     tbl.style.minWidth = builtin ? '620px' : '920px';
     // 2026-12-10 用户定：每个参数可以勾「事件回传」，勾上就成为回传数据（Signature 后段），并在 Prompt 里写明会回传
-    const retCol = state.actMode !== 'display';
+    const retCol = false; // 回传改到「交互」这一步里选
     tbl.querySelector('thead').innerHTML = `
       <tr>
         ${builtin
@@ -2167,14 +2293,11 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     // 空白自定义 + 内容固化时不用参数表，固定值在固化数据 JSON 或代码里
     issues.push(...fieldIssues());
     if (!fixed && !state.fields.some(f => { const p = effPerm(f); return p === 'allow' || p === 'restrict'; })) issues.push('没有交给模型填的参数');
-    if (state.actMode !== 'display') {
-      if (!currentAction()) issues.push('未绑定动作');
-      else if (state.actMode === 'reply' && !$('d-reply-text').value.trim()) issues.push('缺回写文案');
-    }
+    // 2026-12-10：不再在这里绑定动作，回传与否由「是否数据回传」决定
     const b = budgetInfo();
     return [
       { label: '步骤 1 · 基本信息（名称与标识）', ok: !!($('f-name').value.trim() && $('f-id').value.trim()) },
-      { label: '步骤 2 · AI 使用说明（Prompt）', ok: $('f-prompt').value.trim().length >= 16 },
+      { label: '步骤 2 · 组件描述', ok: $('f-prompt').value.trim().length >= 16 },
       { label: fixed ? '步骤 3 · 固定值与交互' : '步骤 3 · 参数权限与交互', ok: !issues.length, detail: issues.join('；') },
       { label: state.source === 'custom' ? '步骤 4 · 代码与样式' : '步骤 4 · 样式', ok: true },
       { label: '候选 token 预算', ok: !b.over, bad: '超出预算', detail: b.over ? `上线后约 ${fmtNum(b.total)} / ${fmtNum(b.budget)} tokens，超出 ${fmtNum(b.total - b.budget)}` : '' }
@@ -2234,6 +2357,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 
   function renderSchema() {
+    try { $('prompts-output').textContent = buildPromptsText(); } catch {}
     const fixed = isFixedMode();
     // 固定值不给模型，写进组件定义。空白自定义 + 内容固化时取固化数据 JSON
     const fixedParams = {};
@@ -2254,7 +2378,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       ai_selectable: $('f-routing').checked,
       name: $('f-name').value.trim(),
       keywords: splitList($('f-tags').value),
-      prompt: [$('f-prompt').value.trim(), returnNote()].filter(Boolean).join('\n\n'),
+      prompt: buildPromptsText(),
+      interaction: { return_data: state.actMode !== 'display', link: state.link.on ? { label: state.link.label, url: state.link.url } : null, echo: !!$('d-echo-on')?.checked, user_utterance: $('ix-utter')?.value.trim() || '' },
       tool_parameters: buildToolParams(),
       ...(fixed || Object.keys(fixedParams).length ? { fixed_params: fixedParams } : {}),
       ...(runtimeParams.length ? { runtime_params: runtimeParams } : {}),
@@ -2333,6 +2458,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 
   function renderAll() {
+    try { renderInteract(); } catch {}
     $('src-builtin').classList.toggle('on', state.source === 'builtin');
     $('src-custom').classList.toggle('on', state.source === 'custom');
     $('field-tpl').hidden = state.source !== 'builtin';
@@ -2392,9 +2518,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     renderAll();
   };
   $('f-tpl').onchange = e => {
-    const list = builtinByType[$('f-cat').value] || [];
-    const chosen = list.find(i => i.id === e.target.value) || list[0];
+    const chosen = builtinAll().find(i => i.id === e.target.value);
     if (chosen) {
+      $('f-cat').value = chosen.type;
       state.builtinId = chosen.id;
       state.tpl = chosen.preset;
       loadPreset(state.tpl, true);
@@ -2999,7 +3125,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         texts: interactive ? { submit: (!isCode && presets[state.tpl]?.actionLabel) || '提交', skip: '跳过' } : null,
         group: await E.currentGroup(state.scope),
         shape: 'single', tpl: isCode ? 'custom' : state.builtinId || state.tpl, label: isCode ? '空白自定义' : builtin?.label || '',
-        sample, fixedParams, publish
+        sample, fixedParams, publish,
+        interaction: { link: state.link.on ? { label: state.link.label, url: state.link.url } : null, userUtterance: $('ix-utter').value.trim() }
       });
       location.href = E.detailUrl(id);
     } catch (err) {
@@ -3244,7 +3371,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       const b = budgetInfo();
       return [
         { label: '步骤 1 · 基本信息（名称）', ok: !!name && name.length <= 20, detail: name ? '名称最多 20 字' : '请填写组件名称' },
-        { label: '步骤 2 · AI 使用说明（Prompt）', ok: intent.length >= 6, detail: '「何时使用」至少 6 个字' },
+        { label: '步骤 2 · 组件描述', ok: intent.length >= 6, detail: '「组件是什么」「适用场景」至少 6 个字' },
         { label: fixed ? '步骤 3 · 固定值' : '步骤 3 · 参数权限', ok: !issues.length, detail: issues.join('；') },
         { label: isCode ? '步骤 4 · 代码' : '步骤 4 · 样式', ok: isCode ? codeOk() : true, detail: '代码有语法错误' },
         { label: '候选 token 预算', ok: !b.over, bad: '超出预算', detail: b.over ? `上线后约 ${fmtNum(b.total)} / ${fmtNum(b.budget)} tokens，超出 ${fmtNum(b.total - b.budget)}` : '' }
@@ -3331,6 +3458,28 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     E.ready();
   }
 
+  // 基本信息里的「组件描述」不再单独填，取第 2 步「组件是什么」那一段
+  const syncDesc = () => {
+    const m = $('f-prompt').value.match(/##\s*组件是什么\s*\n([\s\S]*?)(?:\n##|$)/);
+    if (m) $('f-desc').value = m[1].trim().slice(0, 200);
+  };
+  $('f-prompt').addEventListener('input', syncDesc);
+  document.querySelectorAll('#ret-seg2 [data-ret2]').forEach(b => {
+    b.onclick = () => { state.actMode = b.dataset.ret2 === 'yes' ? 'reply' : 'display'; if (state.actMode === 'display') state.outputs = []; renderAll(); };
+  });
+  document.querySelectorAll('#link-seg [data-link]').forEach(b => { b.onclick = () => { state.link.on = b.dataset.link === 'yes'; renderAll(); }; });
+  $('link-label').oninput = e => { state.link.label = e.target.value; renderSchema(); renderPreview(); };
+  $('link-url').oninput = e => { state.link.url = e.target.value.trim(); renderInteract(); renderSchema(); };
+  $('ix-utter').oninput = () => renderSchema();
+  $('btn-copy-prompts').onclick = () => { navigator.clipboard?.writeText($('prompts-output').textContent); };
+  document.querySelectorAll('#ret-seg [data-ret]').forEach(b => {
+    b.onclick = () => {
+      state.actMode = b.dataset.ret === 'yes' ? 'reply' : 'display';
+      if (state.actMode === 'display') state.outputs = [];
+      $('act-outputs-wrap').hidden = state.actMode === 'display';
+      renderAll();
+    };
+  });
   const initTpl = new URLSearchParams(location.search).get('tpl');
   // ?builtin=basic.xxx：从内置组件库「基于当前组件新建组件」进来，直接选中这个内置组件
   const initBuiltin = new URLSearchParams(location.search).get('builtin');
@@ -3340,7 +3489,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   else {
     // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
     const before = JSON.stringify(state.fields);
-    fetch('../builtin-components/catalog.json?v=mx8rdqrp-80').then(r => (r.ok ? r.json() : null)).then(c => {
+    fetch('../builtin-components/catalog.json?v=mx8rdqrp-88').then(r => (r.ok ? r.json() : null)).then(c => {
       if (!c) return;
       CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
       builtinByType = builtinListFromCatalog(c);
