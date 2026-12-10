@@ -708,7 +708,7 @@
                     <div class="source-row" role="radiogroup" aria-label="AI 使用方式" style="margin-bottom:0">
                       <button type="button" class="source-btn on" data-aimode="ai_fill" role="radio" aria-checked="true">
                         <b>AI 填写内容</b>
-                        <small>模型决定何时调用，并按档位填写对外参数</small>
+                        <small>模型决定何时调用，并按 AI 权限填写对外参数</small>
                       </button>
                       <button type="button" class="source-btn" data-aimode="fixed" role="radio" aria-checked="false">
                         <b>内容固化</b>
@@ -855,7 +855,7 @@
                         <tr>
                           <th style="width:112px">字段名</th>
                           <th style="width:96px">类型</th>
-                          <th style="width:102px">档位</th>
+                          <th style="width:102px">AI 权限</th>
                           <th style="width:44px">必填</th>
                           <th id="th-param-range">取值范围</th>
                           <th style="width:98px" id="th-param-def">默认值</th>
@@ -1156,8 +1156,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-65"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-65"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-77"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-77"></script>
 <script>
 (() => {
   // 授权动作清单（console/shared/actions.js）。脚本没加载到时按空清单处理，页面不报错。
@@ -1592,7 +1592,7 @@
     };
   }
 
-  // 档位变成固定值时，「值」为空就先带出默认值或示例值，免得预览一片空白
+  // AI 权限变成固定值时，「值」为空就先带出默认值或示例值，免得预览一片空白
   function ensureFixedVals() {
     state.params.forEach(f => {
       if (effPerm(f) !== 'fixed' || String(f.val).trim()) return;
@@ -1628,7 +1628,7 @@
     return false;
   }
 
-  // 沿用内置结构时档位只能收紧：内置是固定值、仅运行时的不能放开
+  // 沿用内置结构时AI 权限只能收紧：内置是固定值、仅运行时的不能放开
   function permOptionAllowed(f, v) {
     if (isFixedMode()) return v === 'fixed' || v === 'runtime'; // 内容固化：模型不传参
     if (v === 'restrict' && !rkOf(f)) return false;
@@ -1804,7 +1804,7 @@
   const childRepeat = c => (c.repeat && arrayParamNames().includes(c.repeat.param) ? c.repeat : null);
 
   // 2026-12-10：子组件逐属性对齐内置组件库。每个子组件可以展开它在内置组件库里的全部官方属性（core 层），
-  // 档位默认取目录里的档位，只能收紧；固定值可以填值。设置记在子组件的 propCfg 上。
+  // AI 权限默认取目录里的 AI 权限，只能收紧；固定值可以填值。设置记在子组件的 propCfg 上。
   let CHILD_CATALOG = null;
   const CHILD_PERM = { Allow: 'allow', Restricted: 'restrict', Deny: 'fixed', 'Runtime Only': 'runtime' };
   const CHILD_PERM_LABEL = { allow: 'AI 自由', restrict: '限范围', fixed: '固定值', runtime: '仅运行时' };
@@ -1812,14 +1812,16 @@
   const childProps = comp => {
     const entry = CHILD_CATALOG?.[comp];
     if (!entry) return [];
-    return Object.values(entry.props_schema || {}).flatMap(g => Object.values(g || {})).filter(p => p.tier === 'core')
+    // 和新增单组件一样，只列目录里的可定义字段（definable_fields），顺序、AI 权限都取目录
+    const byName = Object.fromEntries(Object.values(entry.props_schema || {}).flatMap(g => Object.values(g || {})).map(p => [p.name, p]));
+    return (entry.definable_fields || []).filter(n => byName[n]).map(n => byName[n])
       .map(p => ({ name: p.name, label: p.label, type: p.type, base: CHILD_PERM[p.ai_access?.access] || 'fixed', vals: p.enum || null, def: p.default }));
   };
   function childPropsHtml(c, locked) {
     const list = childProps(c.comp);
     if (!list.length) return '<div class="xs muted" style="padding:6px 0;">内置组件库里没有这个组件的属性定义。</div>';
     const cfg = c.propCfg || {};
-    return `<table class="spec-tbl child-props"><thead><tr><th style="width:150px">属性</th><th>说明</th><th style="width:84px">类型</th><th style="width:108px">档位</th><th style="width:140px">值</th></tr></thead><tbody>${list.map(p => {
+    return `<table class="spec-tbl child-props"><thead><tr><th style="width:150px">属性</th><th>说明</th><th style="width:84px">类型</th><th style="width:108px">AI 权限</th><th style="width:140px">值</th></tr></thead><tbody>${list.map(p => {
       const cur = cfg[p.name]?.perm || p.base;
       const val = cfg[p.name]?.def ?? (p.def == null ? '' : typeof p.def === 'object' ? JSON.stringify(p.def) : String(p.def));
       const opts = CHILD_TIGHTER[p.base].map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${CHILD_PERM_LABEL[k]}</option>`).join('');
@@ -1827,7 +1829,7 @@
         : p.vals ? `<select class="in mono" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="def" aria-label="${esc(p.label)}的值" ${locked ? 'disabled' : ''}><option value="">默认</option>${p.vals.map(v => `<option value="${esc(v)}" ${String(v) === val ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`
         : `<input class="in mono" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="def" value="${esc(val)}" placeholder="不填用默认" aria-label="${esc(p.label)}的值" ${locked ? 'disabled' : ''}>`;
       return `<tr><td><code class="mono">${esc(p.name)}</code></td><td>${esc(p.label)}</td><td class="mono xs muted">${esc(p.type)}</td>
-        <td><select class="in" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="perm" aria-label="${esc(p.label)}的档位" ${locked || CHILD_TIGHTER[p.base].length < 2 ? 'disabled' : ''}>${opts}</select></td><td>${valCell}</td></tr>`;
+        <td><select class="in" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="perm" aria-label="${esc(p.label)}的 AI 权限" ${locked || CHILD_TIGHTER[p.base].length < 2 ? 'disabled' : ''}>${opts}</select></td><td>${valCell}</td></tr>`;
     }).join('')}</tbody></table>`;
   }
 
@@ -2175,7 +2177,7 @@
     $('param-sub').textContent = fixedMode
       ? '内容固化时模型不传参数，全部字段使用固定值。'
       : locked
-        ? '字段来自内置组合组件，不能增删，档位只能收紧。只有「AI 自由」「限范围」的字段交给模型填写。'
+        ? '字段来自内置组合组件，不能增删，AI 权限只能收紧。只有「AI 自由」「限范围」的字段交给模型填写。'
         : '只有「AI 自由」「限范围」的字段交给模型填写。';
 
     const perms = state.params.map(effPerm);
@@ -2198,7 +2200,7 @@
         <tr class="row-main">
           <td><input class="in mono" data-pi="${idx}" data-pk="name" aria-label="字段名" value="${esc(f.name)}" ${locked ? 'disabled' : ''}></td>
           <td><select class="in mono" data-pi="${idx}" data-pk="type" aria-label="类型" ${locked ? 'disabled' : ''}>${typeOpts}</select></td>
-          <td><select class="in" data-pi="${idx}" data-pk="perm" aria-label="档位" title="${fixedMode ? '内容固化：模型不传参，可选固定值或仅运行时' : ''}">${permOpts}</select></td>
+          <td><select class="in" data-pi="${idx}" data-pk="perm" aria-label="AI 权限" title="${fixedMode ? '内容固化：模型不传参，可选固定值或仅运行时' : ''}">${permOpts}</select></td>
           <td style="text-align:center;"><input type="checkbox" data-pi="${idx}" data-pk="req" aria-label="必填" ${f.req ? 'checked' : ''}></td>
           <td>${rangeCellHtml(f, idx, perm)}</td>
           <td>${valueCell}</td>
@@ -3473,7 +3475,7 @@
         sample: JSON.parse(JSON.stringify(state.mockContext || {})), publish,
         // 绑定的授权动作记在组件上：动作清单的「被引用」和对话里点按钮都按它算
         actionIds: state.events.map(ev => ev.actionId).filter(id => id && Actions.get(id)),
-        // 子组件结构和每个子组件的属性档位：存进组件，编辑时能接着改（沿用内置结构的只作记录）
+        // 子组件结构和每个子组件的属性的 AI 权限：存进组件，编辑时能接着改（沿用内置结构的只作记录）
         compose: { mode: isBuiltin ? state.deriveMode : 'blank', children: composeChildren(primary, secondary) }
       });
       location.href = E.detailUrl(id);
@@ -3587,7 +3589,7 @@
       addKid(slot, key, ATOM_NAMES[key] || key, key === 'Typography' ? (slot === 'header' ? 'title' : 'body') : 'default');
     }
     // 2026-12-10 用户定：编辑存的都是待上线的版本，字段和结构都放开——参数能增删改名改类型，回传字段能增删，
-    // 子组件能增删、调顺序、设属性档位。组件自己存过结构（compose）的用存的那份，没存过的从内置组合的构成开始改。
+    // 子组件能增删、调顺序、设属性的 AI 权限。组件自己存过结构（compose）的用存的那份，没存过的从内置组合的构成开始改。
     if (Array.isArray(comp.compose?.children) && comp.compose.children.length) {
       kids.length = 0;
       for (const c of E.clone(comp.compose.children)) {
@@ -3600,7 +3602,7 @@
     const kids0 = JSON.stringify(composeChildren(null, null));
     state.bindings = [];
 
-    // ----- 对外参数：从参数定义生成，档位和取值范围按组件详情的推导 -----
+    // ----- 对外参数：从参数定义生成，AI 权限和取值范围按组件详情的推导 -----
     const props = comp.params_schema?.properties || {};
     const required = new Set(comp.params_schema?.required || []);
     const baseProps = ctx.base?.params_schema?.properties || {};
@@ -3887,7 +3889,7 @@
   renderAll();
   if (window.SiaEdit?.active) startEdit();
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
-  fetch('../builtin-components/catalog.json?v=mx8rdqrp-65').then(r => (r.ok ? r.json() : null)).then(c => {
+  fetch('../builtin-components/catalog.json?v=mx8rdqrp-77').then(r => (r.ok ? r.json() : null)).then(c => {
     if (!c) return;
     CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
     renderChildrenTable();

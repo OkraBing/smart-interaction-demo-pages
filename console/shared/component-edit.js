@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-65', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-65', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-77', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-77', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -57,7 +57,7 @@
   const detailUrl = id => new URL(`#/library/c/${enc(id)}`, CONSOLE).href;
   const libraryUrl = () => new URL('#/library', CONSOLE).href;
 
-  // ===== 取值范围、档位（和组件详情的推导一致） =====
+  // ===== 取值范围、AI 权限（和组件详情的推导一致） =====
   function rangeText(def = {}) {
     const span = (min, max, unit) =>
       min != null && max != null ? (min === max ? `${min}${unit}` : `${min}–${max}${unit}`) : max != null ? `≤ ${max}${unit}` : min != null ? `≥ ${min}${unit}` : '';
@@ -70,7 +70,7 @@
     ].filter(Boolean).join('，');
   }
   const LEVELS = ['allow', 'restrict', 'fixed', 'runtime'];
-  // 档位：存过的用存的；没存过的有取值限制是「限范围」，没有是「AI 自由」
+  // AI 权限：存过的用存的；没存过的有取值限制是「限范围」，没有是「AI 自由」
   const levelOf = def => (LEVELS.includes(def?.['x-ai-access']) ? def['x-ai-access'] : rangeText(def) ? 'restrict' : 'allow');
   const typeOf = def => (def?.enum ? 'enum' : def?.type === 'integer' ? 'number' : ['string', 'number', 'boolean', 'array', 'object'].includes(def?.type) ? def.type : 'string');
   // 页面上能填的取值范围：可选值 / 字数 / 数值区间 / 项数
@@ -220,7 +220,7 @@
     if (c.status !== 'active' || (a.disabled || []).includes(c.id)) return false;
     return s.kind === 'assistant' ? !c.group : c.group === s.id || !!a.auto_new || (a.known || []).includes(c.id);
   }
-  // 档位只能收紧：比的是内置组件里的档位
+  // AI 权限只能收紧：比的是内置组件里的 AI 权限
   function baseOf(comp, all, depth = 0) {
     if (sourceOf(comp) === '内置' || depth > 4) return comp;
     const ref = comp.edit_of || comp.generated?.edit_of || comp.generated?.copy_of || comp.generated?.from_component || (String(comp.id).includes('--') ? String(comp.id).split('--')[0] : null);

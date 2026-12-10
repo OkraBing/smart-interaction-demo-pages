@@ -1,5 +1,5 @@
-import {api, clear, copyText, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-65';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-65';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-77';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-77';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -137,7 +137,7 @@ function aiUsage(component) {
   return aiUsageLabels[mode] ?? (Object.values(componentProperties(component)).some(aiCanSet) ? aiUsageLabels.generate : aiUsageLabels.hidden);
 }
 
-// catalog.json 里的 Allow / Restricted / Deny / Runtime Only 只在显示时换成四个档位。
+// catalog.json 里的 Allow / Restricted / Deny / Runtime Only 只在显示时换成四种 AI 权限。
 const accessMeta = {
   Allow: ['AI 自由', 'tag-allow'],
   Restricted: ['限范围', 'tag-restricted'],
@@ -1003,12 +1003,23 @@ const renderers = {
 
 function renderDemo(name, props, emit, defaultComposition = {}) {
   const rendered = renderers[name]?.(props, emit, defaultComposition) ?? null;
-  return rendered ? applyFreeStyles(applyDemoAppearance(rendered, props), props) : null;
+  return rendered ? applyFreeStyles(applyDemoAppearance(rendered, props, name), props) : null;
 }
   return { applyFreeStyles, renderDemo };
 })();
 
-function applyDemoAppearance(node, props) {
+// 2026-12-10：示例渲染只画了组件的骨架，很多参数切换后看不出区别。这里把常用的外观参数写到根节点的 data-p-* 上，
+// 由下面 DEMO_PARAM_CSS 按参数画出差异（形态变体、占满宽度、方向、颜色、对齐、方位、状态类型等）
+const DEMO_PARAMS = ['variant', 'block', 'orientation', 'color', 'trendTone', 'align', 'ellipsis', 'strong', 'listType', 'layout', 'colon',
+  'fit', 'mode', 'showTime', 'showLine', 'showIcon', 'expandIconPlacement', 'dotPlacement', 'fullscreen', 'imageType', 'arrow', 'placement',
+  'mask', 'type', 'status', 'confirmDanger', 'centered', 'shape', 'active', 'gap', 'split', 'sticky'];
+function applyDemoAppearance(node, props, name) {
+  if (name) node.dataset.demo = name;
+  for (const key of DEMO_PARAMS) {
+    const v = props?.[key];
+    if (v == null || typeof v === 'object') continue;
+    node.setAttribute('data-p-' + key.replace(/[A-Z]/g, c => '-' + c.toLowerCase()), String(v));
+  }
   if (['small', 'medium', 'large'].includes(props.size)) node.dataset.demoSize = props.size;
   if (props.bordered === false) node.classList.add('demo-unbordered');
   return node;
@@ -1557,7 +1568,9 @@ function buttonPreview(component, onConfigurationChange) {
   const stage = el('div.stage.button-stage');
   let syncCanvas;
   const stateControls = el('div.seg.s.button-preview-states', {role: 'group', 'aria-label': '预览状态'},
-    [['ready', '可用'], ['loading', '加载中'], ['disabled', '禁用']].map(([value, text]) => el('button', {
+    // 2026-12-10 用户定：状态是可点击、禁用、加载中、已提交、失败
+    // 过程态（加载中）不单独展示
+    [['ready', '可点击'], ['disabled', '禁用'], ['submitted', '已提交'], ['failed', '失败']].map(([value, text]) => el('button', {
       type: 'button', 'data-state': value,
       onclick: () => {
         configuration.state = value;
@@ -1586,7 +1599,20 @@ function buttonPreview(component, onConfigurationChange) {
     const button = createButton(toLegacyProps('basic.button', props), {
       onAction: payload => output.emit('onClick', payload)
     });
-    button.setState(state);
+    button.setState(['submitted', 'failed'].includes(state) ? 'ready' : state);
+    if (props.color) button.element.setAttribute('data-p-color', props.color); // 按钮颜色：default / primary / danger
+    if (state === 'submitted') {
+      // 已提交：按钮不能再点，文字前加对勾
+      button.element.disabled = true;
+      button.element.classList.add('button-demo-done');
+      button.element.prepend(el('span.button-demo-check', {'aria-hidden': 'true'}, '✓'));
+    }
+    if (state === 'failed') {
+      // 失败：按钮还能再点，下方给出失败原因
+      const wrap = el('span.button-demo-failwrap', {}, [button.element, el('span.button-demo-err', {role: 'alert'}, '提交失败，请重试')]);
+      button.element.classList.add('button-demo-failed');
+      return wrap;
+    }
     if (['navigate', 'submit', 'reset'].includes(actionType)) {
       button.element.addEventListener('click', event => {
         event.preventDefault();
@@ -1687,9 +1713,9 @@ function renderCardSample(component, params = {}, emit = () => {}) {
 })();
 const { modulesFor, renderDefinition, createButtonStyleCanvas, buildGeneratedPrompt } = (() => {
 // 2026-12-10 用户定：组件名称（页头）→ 组件描述（给用户看）→ 组件 Prompts（给模型）→ 参数字段（Signature）→ 事件与回传
+// 2026-12-10 用户再定：组件 Prompts 和组件描述合并，组件描述只放何时使用、不适用场景；完整 Prompts 在页头按钮里看
 const baseModules = [
   ['overview', '组件描述'],
-  ['ai_usage', '组件 Prompts'],
   ['props', '参数字段'],
   ['events', '事件与回传']
 ];
@@ -1760,7 +1786,10 @@ function createButtonStyleCanvas(preview, theme) {
   ]));
   const hosts = {controls: el('div'), stage: el('div'), events: el('div.button-canvas-events')};
   const contextTitle = el('p.button-context-title');
-  const context = el('div.button-canvas-context', {hidden: true}, [contextTitle, hosts.stage]);
+  // 与其他组件组合：放进一张确认卡片，和说明文字、取消按钮一起出现
+  const comboDesc = el('p.button-combo-desc', {}, '保存后对团队所有成员生效。');
+  const comboCancel = el('button.btn.button-combo-cancel', {type: 'button', tabindex: -1}, '取消');
+  const context = el('div.button-canvas-context', {hidden: true}, [contextTitle, comboDesc, el('div.button-combo-row', {}, [comboCancel, hosts.stage])]);
   const surface = el('div.button-canvas-surface', {}, [matrix, context]);
 
   function segmented(label, options, initial, onSelect) {
@@ -1780,12 +1809,17 @@ function createButtonStyleCanvas(preview, theme) {
     return controls;
   }
 
-  const modes = segmented('展示方式', [['chat', '对话中'], ['all', '全部样式'], ['container', '放入容器']], 'all', mode => {
-    matrix.hidden = mode !== 'all';
-    context.hidden = mode === 'all';
-    context.dataset.mode = mode;
-    contextTitle.textContent = mode === 'chat' ? '设置已修改。确认保存吗？' : '设置';
+  // 2026-12-10 用户定：组件都出现在对话流里，只分单个组件、和其他组件组合两种
+  const modes = segmented('展示方式', [['single', '单个组件'], ['combo', '与其他组件组合']], 'single', mode => {
+    matrix.hidden = true;
+    context.hidden = false;
+    context.dataset.mode = mode === 'single' ? 'chat' : 'container';
+    contextTitle.textContent = mode === 'single' ? '设置已修改。确认保存吗？' : '确认保存设置';
   });
+  matrix.hidden = true;
+  context.hidden = false;
+  context.dataset.mode = 'chat';
+  contextTitle.textContent = '设置已修改。确认保存吗？';
   const themes = segmented('预览主题', [['light', '浅色'], ['dark', '深色']], 'light', mode => {
     surface.classList.toggle('button-canvas-dark', mode === 'dark');
   });
@@ -1812,7 +1846,9 @@ function createButtonStyleCanvas(preview, theme) {
     for (const {cell, props} of samples) {
       const button = preview.renderInteractive({
         ...preview.configuration, variant: 'primary', size: 'medium', shape: 'default', danger: false,
-        block: false, icon: '', autoInsertSpace: false, ...props
+        block: false, icon: '', autoInsertSpace: false, ...props,
+        // 目录用官方名 type，试用参数里的 type 会盖掉 variant，这里两个名字一起给
+        type: props.variant || 'primary'
       });
       if (props.shape === 'circle') button.setAttribute('aria-label', '圆形按钮');
       if (props.danger) button.setAttribute('aria-label', buttonStyleLabels.variant[props.variant] + '：删除');
@@ -1950,44 +1986,17 @@ function compositionRows(schema) {
   return [];
 }
 
-function overviewTab(component, {selectionSections, byId, parents}) {
-  const info = component.metadata;
-  const schema = component.composition_schema;
-  const rules = component.runtime_schema.render_rules;
-  const composite = isComposite(component);
-  const selection = aiSelection(component);
+function overviewTab(component, {selectionSections}) {
+  const ai = component.ai_metadata;
+  const when = [...new Set([...(ai.use_cases || []), ai.selection_rules?.description].filter(Boolean))];
   const componentLink = ({id, name, selectable}) => el('span', {}, [
     el('a', {href: hrefFor(id)}, name), selectable ? null : '（仅作子组件）'
   ]);
-  const selectionFields = selectionSections.map(([label, items]) =>
-    [label, el('ul.catalog-bullets', {}, items.map(rule => el('li', {}, selectionRuleContent(rule, componentLink))))]);
-  const fields = componentOverviewFields(component).map(([label, value]) => [label, modelContent(value)]);
-  void selectionFields; // 不适用场景、相似组件区分是给模型的选择规则，放在「组件 Prompts」
-
-  const children = composite ? info.atomic_components || [] : childComponents(schema);
-  const slots = composite ? null : slotTable(schema, byId);
-  return el('div.component-overview', {}, [
-    el('section', {}, list(fields)),
-    el('section.section', {}, [
-      title('组合关系'),
-      list([
-        ['可放入的组件', parents.length
-          ? componentChips(parents.map(parent => parent.metadata.name), byId)
-          : missing(selection.selectable ? '直接出现在回答中' : '暂无')],
-        ...(schema.recommended_parents?.length ? [[
-          '常用位置', schema.recommended_parents.flatMap((parent, position) => [position ? '、' : null, code(parent)])
-        ]] : []),
-        ['可包含的子组件', children.length ? componentChips(children, byId)
-          : missing(schema.mode === 'none' ? '不含子组件' : '不限')],
-        ...(composite ? [] : compositionRows(schema)),
-        ...(defined(schema.usage) ? [['组合用法', modelContent(schema.usage)]] : [])
-      ]),
-      slots ? el('div.overview-slots', {}, [el('h3.panel-title', {}, '插槽定义'), slots]) : null,
-      !composite && defined(schema.default_composition)
-        ? el('details.builtin-disclosure.overview-default', {}, [el('summary', {}, '默认结构'), json(schema.default_composition)]) : null
-    ]),
-    // 2026-12-10：组件 ID、版本、是否可直接调用已在页头；渲染规则属于实现细节，不放在组件介绍里
-  ]);
+  const not = (selectionSections || []).find(([label]) => label === '不适用场景');
+  return el('div.component-overview', {}, el('section', {}, list([
+    ['何时使用', when.length ? modelContent(when.length === 1 ? when[0] : when) : missing()],
+    ['不适用场景', not ? el('ul.catalog-bullets', {}, not[1].map(rule => el('li', {}, selectionRuleContent(rule, componentLink)))) : missing()]
+  ])));
 }
 
 // ---- 属性与授权 ----
@@ -2055,7 +2064,7 @@ const propertyColumns = [
   column('type', '类型', field => code(field.type), '11%'),
   column('required', '必填', field => field.required && !field.visible_when ? '是' : '否', '6%'),
   column('default', '默认值', propertyDefault, '10%'),
-  column('tier', '档位', field => tierTag(tierKey(field)), '10%'),
+  column('tier', 'AI 权限', field => tierTag(tierKey(field)), '10%'),
   column('range', '取值范围', permissionScope, '22%')
 ];
 
@@ -2067,17 +2076,6 @@ function propertiesTab(component, catalogTypes) {
   const all = groups.flatMap(([, fields]) => fields);
   const schema = inputSchema(component, inputFields(component), catalogTypes);
   return el('div.prop-tables', {}, [
-    el('div.contract-heading', {}, [
-      el('div.tier-summary', {}, [
-        el('span', {}, '组件的调用签名（Signature），共 ' + all.length + ' 个字段'),
-        ...tierOrder.map(key => [key, all.filter(field => tierKey(field) === key).length])
-          .filter(([, total]) => total)
-          .map(([key, total]) => el('span.tier-count', {}, [tierTag(key), total + ' 个']))
-      ]),
-      el('button.btn.s', {
-        type: 'button', onclick: () => copyText(JSON.stringify(schema, null, 2))
-      }, '复制 Signature')
-    ]),
     ...groups.map(([group, fields]) => {
       const label = propGroupLabels[group] || group;
       const own = fields.filter(field => field.managed_by !== 'theme');
@@ -2086,9 +2084,12 @@ function propertiesTab(component, catalogTypes) {
         el('h3.panel-title', {}, [label, el('small', {}, fields.length + ' 项')]),
         !fields.length ? el('p.catalog-copy', {}, '没有这一类字段。') : null,
         own.length ? readableTable(propertyColumns, own, label) : null,
+        // 跟随风格主题的字段的 AI 权限、默认值都一样，展开后只列名称和说明，不再套一张表
         themed.length ? el('details.theme-fold', {}, [
-          el('summary', {}, (own.length ? '其余 ' : '') + themed.length + ' 项跟随风格主题'),
-          readableTable(propertyColumns, themed, label + '（跟随风格主题）')
+          el('summary', {}, (own.length ? '其余 ' : '') + themed.length + ' 项跟随风格主题，不交给模型'),
+          el('ul.theme-list', {}, themed.map(field => el('li', {}, [
+            el('code', {}, field.name), el('b', {}, field.label || ''), el('span', {}, field.description || '')
+          ])))
         ]) : null
       ]);
     })
@@ -2107,7 +2108,7 @@ function callLimits(component) {
   const runtime = fields.filter(field => field.ai_access?.access === 'Runtime Only');
   return [
     rules.scope && rules.scope !== rules.description ? sentence(rules.scope) : null,
-    '只填写档位为「AI 自由」「限范围」的 ' + open.length + ' 个字段。',
+    '只填写AI 权限为「AI 自由」「限范围」的 ' + open.length + ' 个字段。',
     ...restricted.map(field => '`' + field.name + '`：' + sentence(field.ai_access.constraints)),
     runtime.length ? runtime.map(field => '`' + field.name + '`').join('、') + ' 由运行时决定。' : null
   ].filter(Boolean);
@@ -2517,6 +2518,135 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .page.builtin-page { padding:0; overflow:hidden; display:flex; min-height:0 }
 .builtin-page .directory { width:248px; flex:none; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; overflow:hidden; padding:16px 10px 0 }
 .builtin-page .directory-head { padding:0 8px 12px; flex:none; border-bottom:1px solid var(--line) }
+/* ===== 示例渲染：按参数画出差异（data-p-*） ===== */
+.builtin-page [data-demo] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea) { max-width:280px }
+.builtin-page [data-p-block=true] :is(input,select,textarea,.btn) { max-width:none; width:100% }
+.builtin-page [data-p-variant=filled] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) { background:var(--sunken); border-color:transparent }
+.builtin-page [data-p-variant=underlined] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) { border-width:0 0 1px; border-radius:0; background:transparent }
+.builtin-page [data-p-variant=borderless] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) { border-color:transparent; background:transparent; box-shadow:none }
+.builtin-page [data-p-orientation=vertical] :is(.demo-options,.demo-row,.row,[role=radiogroup],[role=group]) { flex-direction:column; align-items:flex-start }
+.builtin-page [data-demo=Slider][data-p-orientation=vertical] input[type=range] { writing-mode:vertical-lr; direction:rtl; height:140px; width:auto }
+.builtin-page [data-p-color=primary],.builtin-page [data-p-trend-tone=primary] { --demo-tone:var(--blue) }
+.builtin-page [data-p-color=success],.builtin-page [data-p-trend-tone=success] { --demo-tone:var(--green) }
+.builtin-page [data-p-color=warning],.builtin-page [data-p-trend-tone=warning] { --demo-tone:var(--amber) }
+.builtin-page [data-p-color=danger],.builtin-page [data-p-trend-tone=danger] { --demo-tone:var(--red) }
+.builtin-page [data-p-color=default],.builtin-page [data-p-trend-tone=default] { --demo-tone:var(--t3) }
+.builtin-page [data-demo=Icon][data-p-color] { color:var(--demo-tone) }
+.builtin-page [data-demo=Statistic][data-p-trend-tone] :is(.demo-trend,small,.caption,span:last-child) { color:var(--demo-tone) }
+.builtin-page [data-demo=BorderBeam][data-p-color] { box-shadow:0 0 0 2px var(--demo-tone); border-radius:10px }
+.builtin-page [data-p-align=center] { text-align:center; align-items:center }
+.builtin-page [data-p-align=end] { text-align:right; align-items:flex-end }
+.builtin-page [data-demo=Typography][data-p-ellipsis=true] .demo-text { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px }
+.builtin-page [data-demo=Typography][data-p-strong=true] .demo-text { font-weight:700 }
+.builtin-page [data-demo=Typography][data-p-block=false] .demo-text { display:inline; background:var(--sunken); padding:0 4px; border-radius:4px }
+.builtin-page [data-demo=Upload]:is([data-p-list-type=picture-card],[data-p-list-type=picture-circle]) input[type=file] { width:104px; height:104px; border:1px dashed var(--line2); background:var(--soft); color:transparent; padding:0 }
+.builtin-page [data-demo=Upload][data-p-list-type=picture-circle] input[type=file] { border-radius:50% }
+.builtin-page [data-demo=Upload][data-p-list-type=picture] input[type=file] { padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--soft) }
+.builtin-page [data-demo=Form][data-p-layout=horizontal] :is(.field,.demo-field,label) { display:grid; grid-template-columns:88px minmax(0,1fr); align-items:center; gap:8px }
+.builtin-page [data-demo=Form][data-p-layout=inline] :is(form,.demo-stack) { display:flex; flex-direction:row; flex-wrap:wrap; align-items:flex-end; gap:12px }
+.builtin-page [data-demo=ProForm][data-p-layout=horizontal] :is(.field,.demo-field,label) { display:grid; grid-template-columns:88px minmax(0,1fr); align-items:center; gap:8px }
+.builtin-page [data-demo=ProForm][data-p-layout=inline] :is(form,.demo-stack) { display:flex; flex-direction:row; flex-wrap:wrap; gap:12px }
+.builtin-page [data-p-gap=none] { gap:0 } .builtin-page [data-p-gap=xs] { gap:4px } .builtin-page [data-p-gap=sm] { gap:8px } .builtin-page [data-p-gap=md] { gap:16px } .builtin-page [data-p-gap=lg] { gap:24px }
+.builtin-page [data-p-gap] > .demo-stack, .builtin-page [data-p-gap] .demo-scroll { gap:inherit; display:flex; flex-direction:column }
+.builtin-page [data-p-split=true] .demo-scroll > * { border-bottom:1px solid var(--line); padding-bottom:6px }
+.builtin-page [data-demo=Descriptions][data-p-colon=true] dt::after { content:'：' }
+.builtin-page [data-demo=Descriptions][data-p-layout=vertical] :is(dl,.demo-desc) { display:grid; grid-template-columns:1fr }
+.builtin-page [data-demo=Descriptions][data-p-layout=vertical] dt { color:var(--t3); font-size:12px }
+.builtin-page [data-demo=Image] img { width:180px; height:100px; background:var(--soft) }
+.builtin-page [data-demo=Image][data-p-fit=contain] img { object-fit:contain } .builtin-page [data-demo=Image][data-p-fit=cover] img { object-fit:cover }
+.builtin-page [data-demo=Image][data-p-fit=fill] img { object-fit:fill } .builtin-page [data-demo=Image][data-p-fit=scale-down] img { object-fit:scale-down }
+.builtin-page [data-demo=Timeline][data-p-mode=end] { text-align:right; align-items:flex-end }
+.builtin-page [data-demo=Timeline][data-p-mode=alternate] .demo-scroll > :nth-child(even), .builtin-page [data-demo=Timeline][data-p-mode=alternate] li:nth-child(even) { text-align:right; margin-left:40% }
+.builtin-page [data-demo=Timeline][data-p-show-time=true] { border-left:2px solid var(--line); padding-left:12px }
+.builtin-page [data-demo=Tree][data-p-show-line=true] ul { border-left:1px dashed var(--line3, #98A2B3); margin-left:6px; padding-left:12px }
+.builtin-page [data-demo=Tree][data-p-show-icon=true] li::before { content:''; display:inline-block; width:12px; height:10px; margin-right:6px; border:1.5px solid var(--t3); border-radius:2px; vertical-align:-1px }
+.builtin-page [data-demo=Collapse][data-p-expand-icon-placement=end] summary { list-style-position:inside; direction:rtl; text-align:left }
+.builtin-page [data-demo=Carousel] { display:flex; flex-direction:column; gap:8px }
+.builtin-page [data-demo=Carousel]::after { content:'• ○ ○'; letter-spacing:4px; color:var(--blue); text-align:center }
+.builtin-page [data-demo=Carousel][data-p-dot-placement=top] { flex-direction:column-reverse }
+.builtin-page [data-demo=Carousel]:is([data-p-dot-placement=start],[data-p-dot-placement=end]) { flex-direction:row; align-items:center }
+.builtin-page [data-demo=Carousel][data-p-dot-placement=start] { flex-direction:row-reverse }
+.builtin-page [data-demo=Carousel]:is([data-p-dot-placement=start],[data-p-dot-placement=end])::after { content:'•\A○\A○'; white-space:pre; line-height:1.1 }
+.builtin-page [data-demo=Calendar][data-p-mode=year]::after { content:'1月  2月  3月  4月  5月  6月  7月  8月  9月  10月  11月  12月'; display:block; margin-top:6px; font-size:12px; color:var(--t3); word-spacing:6px }
+.builtin-page [data-demo=Calendar][data-p-fullscreen=true] { border:1px solid var(--line); border-radius:10px; padding:16px; min-height:160px }
+.builtin-page [data-demo=Segmented][data-p-block=true] { display:flex; width:100% } .builtin-page [data-demo=Segmented][data-p-block=true] > * { flex:1 }
+.builtin-page [data-demo=Empty]::before { content:''; display:block; width:72px; height:48px; margin:0 auto 8px; border-radius:6px; background:linear-gradient(var(--line),var(--line)) center 70%/60% 4px no-repeat, var(--soft); border:1px solid var(--line) }
+.builtin-page [data-demo=Empty][data-p-image-type=simple]::before { width:40px; height:28px }
+.builtin-page [data-demo=Empty][data-p-image-type=none]::before { display:none }
+.builtin-page [data-demo=Empty] { text-align:center; align-items:center }
+.builtin-page [data-demo=Result]::before { content:'✓'; display:grid; place-items:center; width:44px; height:44px; margin:0 auto 8px; border-radius:50%; background:var(--green-w); color:var(--green); font-size:22px; font-weight:700 }
+.builtin-page [data-demo=Result] { text-align:center; align-items:center }
+.builtin-page [data-demo=Result][data-p-status=error]::before { content:'✕'; background:var(--red-w); color:var(--red) }
+.builtin-page [data-demo=Result][data-p-status=info]::before { content:'i'; background:var(--blue-w); color:var(--blue) }
+.builtin-page [data-demo=Result][data-p-status=warning]::before { content:'!'; background:var(--amber-w); color:var(--amber) }
+.builtin-page [data-demo=Result]:is([data-p-status="403"],[data-p-status="404"],[data-p-status="500"])::before { content:attr(data-p-status); width:auto; height:auto; padding:2px 12px; border-radius:8px; background:var(--soft); color:var(--t2); font-size:26px }
+.builtin-page [data-demo=Progress][data-p-type=circle] :is(progress,.demo-bar,.bar) , .builtin-page [data-demo=Progress][data-p-type=dashboard] :is(progress,.demo-bar,.bar) { display:none }
+.builtin-page [data-demo=Progress]:is([data-p-type=circle],[data-p-type=dashboard])::before { content:''; width:72px; height:72px; border-radius:50%; background:conic-gradient(var(--demo-tone, var(--blue)) 0 64%, var(--line) 0); -webkit-mask:radial-gradient(circle, transparent 26px, #000 27px); mask:radial-gradient(circle, transparent 26px, #000 27px) }
+.builtin-page [data-demo=Progress][data-p-type=dashboard]::before { background:conic-gradient(from 225deg, var(--demo-tone, var(--blue)) 0 46%, var(--line) 0 75%, transparent 0) }
+.builtin-page [data-demo=Progress][data-p-status=success] { --demo-tone:var(--green) } .builtin-page [data-demo=Progress][data-p-status=exception] { --demo-tone:var(--red) }
+.builtin-page [data-demo=Progress][data-p-status=active] { --demo-tone:var(--violet) }
+.builtin-page [data-demo=Progress] :is(progress,.demo-bar,.bar) { accent-color:var(--demo-tone, var(--blue)) }
+.builtin-page [data-demo=Progress] progress::-webkit-progress-value { background:var(--demo-tone, var(--blue)) }
+.builtin-page [data-demo=Skeleton][data-p-shape=card] { border:1px solid var(--line); border-radius:10px; padding:12px }
+.builtin-page [data-demo=Skeleton][data-p-shape=avatarText]::before { content:''; width:36px; height:36px; border-radius:50%; background:var(--line); float:left; margin-right:10px }
+.builtin-page [data-demo=Skeleton][data-p-shape=table] { display:grid; grid-template-columns:repeat(3,1fr); gap:6px }
+.builtin-page [data-demo=Skeleton][data-p-active=true] span { background:linear-gradient(90deg,var(--line) 25%,var(--soft) 50%,var(--line) 75%); background-size:200% 100%; animation:bt-shimmer 1.2s linear infinite }
+@keyframes bt-shimmer { from { background-position:200% 0 } to { background-position:-200% 0 } }
+.builtin-page [data-demo=Spin][data-p-fullscreen=true] { display:grid; place-items:center; min-height:120px; background:color-mix(in srgb, var(--t1) 8%, transparent); border-radius:10px }
+.builtin-page [data-demo=Modal][data-p-mask=true], .builtin-page [data-demo=Drawer][data-p-mask=true], .builtin-page [data-demo=Tour][data-p-mask=true] { background:color-mix(in srgb, var(--t1) 18%, transparent); padding:16px; border-radius:10px }
+.builtin-page [data-demo=Modal][data-p-centered=true] { display:flex; flex-direction:column; justify-content:center; min-height:200px }
+.builtin-page [data-demo=Modal][data-p-confirm-danger=true] .btn.p { background:var(--red); border-color:var(--red) }
+.builtin-page [data-demo=Drawer] { display:flex; min-height:160px }
+.builtin-page [data-demo=Drawer] > * { max-width:70% }
+.builtin-page [data-demo=Drawer][data-p-placement=right] { justify-content:flex-end } .builtin-page [data-demo=Drawer][data-p-placement=left] { justify-content:flex-start }
+.builtin-page [data-demo=Drawer][data-p-placement=top] { align-items:flex-start } .builtin-page [data-demo=Drawer][data-p-placement=bottom] { align-items:flex-end }
+.builtin-page [data-demo=Drawer]:is([data-p-placement=top],[data-p-placement=bottom]) > * { max-width:none; width:100% }
+.builtin-page :is([data-demo=Popover],[data-demo=Tooltip],[data-demo=Popconfirm],[data-demo=Tour]) { position:relative }
+.builtin-page :is([data-demo=Popover],[data-demo=Tooltip],[data-demo=Popconfirm],[data-demo=Tour])[data-p-placement]::after { content:attr(data-p-placement); position:absolute; top:-2px; right:0; font-size:11px; color:var(--t3) }
+.builtin-page :is([data-demo=Popover],[data-demo=Tooltip],[data-demo=Popconfirm])[data-p-placement^=bottom] { display:flex; flex-direction:column }
+.builtin-page :is([data-demo=Popover],[data-demo=Tooltip],[data-demo=Popconfirm])[data-p-placement^=top] { display:flex; flex-direction:column-reverse }
+.builtin-page :is([data-demo=Popover],[data-demo=Tooltip],[data-demo=Popconfirm])[data-p-placement^=left] { display:flex; flex-direction:row-reverse; align-items:center; gap:8px }
+.builtin-page :is([data-demo=Popover],[data-demo=Tooltip],[data-demo=Popconfirm])[data-p-placement^=right] { display:flex; flex-direction:row; align-items:center; gap:8px }
+.builtin-page [data-demo=Popover][data-p-arrow=true] > :not(summary) { position:relative }
+.builtin-page [data-demo=Popover][data-p-arrow=false]::before { content:'无箭头'; position:absolute; bottom:-2px; right:0; font-size:11px; color:var(--t3) }
+.builtin-page [data-demo=Tour][data-p-type=primary] { --t1:#fff; background:var(--blue); color:#fff; border-radius:10px; padding:10px }
+.builtin-page [data-demo=Notification] { max-width:300px }
+.builtin-page [data-demo=Notification][data-p-placement$=Right], .builtin-page [data-demo=Notification][data-p-placement=topRight] { margin-left:auto }
+.builtin-page [data-demo=Notification]:is([data-p-placement=top],[data-p-placement=bottom]) { margin-inline:auto }
+.builtin-page [data-demo=Notification][data-p-placement^=bottom] { margin-top:60px }
+.builtin-page [data-demo=FloatButton] { display:block; margin-left:auto }
+.builtin-page [data-demo=FloatButton][data-p-placement=bottomStart] { margin-left:0; margin-right:auto }
+.builtin-page [data-demo=FloatButton][data-p-placement=topEnd] { margin-bottom:60px }
+.builtin-page :is([data-demo=Table],[data-demo=ProTable])[data-p-sticky=true] thead th { position:sticky; top:0; background:var(--soft); box-shadow:0 1px 0 var(--line) }
+.builtin-page :is([data-demo=Table],[data-demo=ProTable])[data-p-sticky=true] :is(.tw,.demo-scroll,table) { max-height:120px; overflow:auto; display:block }
+.builtin-page .btn.button-demo[data-p-color=danger] { --button-accent:var(--red); color:var(--red); border-color:var(--red) }
+.builtin-page .btn.button-demo[data-p-color=danger][data-variant=primary] { color:#fff }
+.builtin-page .btn.button-demo[data-p-color=default][data-variant=primary] { --button-accent:var(--t1) }
+.builtin-page .btn.button-demo[data-p-color=primary]:not([data-variant=primary]) { color:var(--blue); border-color:var(--blue) }
+.builtin-page .button-demo-check { margin-right:4px; font-weight:700 }
+.builtin-page .btn.button-demo.button-demo-done { opacity:1; background:var(--green-w); border-color:transparent; color:var(--green); cursor:default; filter:none }
+.builtin-page .button-demo-failwrap { display:inline-flex; flex-direction:column; align-items:flex-start; gap:6px }
+.builtin-page .btn.button-demo.button-demo-failed { border-color:var(--red) }
+.builtin-page .button-demo-err { font-size:12px; color:var(--red) }
+.builtin-page .button-canvas-context .button-combo-desc, .builtin-page .button-canvas-context .button-combo-cancel { display:none }
+.builtin-page .button-combo-row { display:flex; align-items:flex-start; gap:8px }
+.builtin-page .button-combo-row > * { min-height:0 !important; height:auto !important; padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; display:flex; align-items:flex-start }
+.builtin-page .button-combo-row .stage, .builtin-page .button-canvas-context .stage { min-height:0 !important; padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; display:flex; justify-content:flex-start }
+.builtin-page .button-combo-row > .button-combo-cancel { padding:5px 14px !important; border:1px solid var(--line2) !important; background:var(--panel) !important; align-items:center }
+.builtin-page .button-canvas-context[data-mode=container] { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 18px; box-shadow:0 1px 2px rgba(16,24,40,.05) }
+.builtin-page .button-canvas-context[data-mode=container] .button-context-title { font-weight:600; color:var(--t1); margin:0 0 4px }
+.builtin-page .button-canvas-context[data-mode=container] .button-combo-desc { display:block; margin:0 0 14px; font-size:13px; color:var(--t3) }
+.builtin-page .button-canvas-context[data-mode=container] .button-combo-row { justify-content:flex-end; padding-top:12px; border-top:1px solid var(--line) }
+.builtin-page .button-canvas-context[data-mode=container] .button-combo-cancel { display:inline-flex }
+.builtin-page .detail-title .tag { font-size:12px; font-weight:500; vertical-align:middle }
+.builtin-page .detail-meta { display:block; margin-top:4px; font-size:12px; color:var(--t3) }
+.builtin-page .detail-meta code { font-size:12px; color:var(--t3) }
+.builtin-page .theme-list { list-style:none; margin:0; padding:4px 16px 10px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 24px }
+.builtin-page .theme-list li { display:flex; align-items:baseline; gap:8px; padding:6px 0; border-bottom:1px dashed var(--line); min-width:0; font-size:var(--fs-13) }
+.builtin-page .theme-list code { flex:none; font-size:12px; color:var(--t2) }
+.builtin-page .theme-list b { flex:none; font-weight:500; color:var(--t1) }
+.builtin-page .theme-list span { min-width:0; color:var(--t3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+@media (max-width:1100px) { .builtin-page .theme-list { grid-template-columns:1fr } }
 .builtin-page .directory-filters { display:flex; flex-direction:column; gap:8px; margin-top:10px }
 .builtin-page .directory-filter { min-width:0 }
 .builtin-page .directory-filter :is(select,.sel-trig) { width:100%; min-width:0 !important }
@@ -2524,9 +2654,11 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .directory-filter-label { display:block; margin:0 0 3px 2px; color:var(--t3); font-size:var(--fs-12) }
 .builtin-page .directory-kind-filter { display:flex; gap:2px; padding:2px; border-radius:var(--rc); background:var(--soft); border:1px solid var(--line) }
 .builtin-page .directory-kind-filter button span { margin-left:4px; font-weight:400; color:var(--t3) }
-.builtin-page .directory-filters .directory-kind-filter { display:grid; grid-template-columns:.7fr 1fr 1fr; gap:2px; padding:3px; background:var(--sunken); border:0; border-radius:10px }
-.builtin-page .directory-filters .directory-kind-filter button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-width:0; padding:5px 2px; border-radius:8px; font-size:12.5px; line-height:1.3; white-space:nowrap }
-.builtin-page .directory-filters .directory-kind-filter button span { margin-left:0; font-size:11px; font-variant-numeric:tabular-nums }
+.builtin-page .directory-filters .directory-kind-filter { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:0; background:none; border:0 }
+.builtin-page .directory-filters .directory-kind-filter button { display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; height:30px; padding:0 8px; border:1px solid var(--line2); border-radius:var(--rc); background:var(--panel); font-size:12.5px; color:var(--t2); white-space:nowrap; box-shadow:none }
+.builtin-page .directory-filters .directory-kind-filter button:hover { border-color:var(--line3, #98A2B3); color:var(--t1) }
+.builtin-page .directory-filters .directory-kind-filter button span { margin-left:0; font-size:12px; color:var(--t3); font-variant-numeric:tabular-nums }
+.builtin-page .directory-filters .directory-kind-filter button.on { border-color:var(--blue-b); background:var(--blue-w); color:var(--blue-a); font-weight:600; box-shadow:none }
 .builtin-page .directory-filters .directory-kind-filter button.on span { color:var(--blue-a) }
 .builtin-page .directory-kind-filter .directory-ai-toggle { flex:1; display:flex; align-items:center; gap:8px; height:32px; padding:0 10px; border:1px solid var(--line2); border-radius:var(--rc); background:var(--panel); font-size:var(--fs-13); color:var(--t1); text-align:left }
 .builtin-page .directory-ai-toggle i { width:14px; height:14px; flex:none; border:1.5px solid var(--line3, #98A2B3); border-radius:4px; background:var(--panel) }
@@ -2684,7 +2816,10 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .button-canvas-toolbar,.builtin-page .button-canvas-tools {
   display:flex; align-items:center; flex-wrap:wrap; gap:10px
 }
-.builtin-page .button-canvas-toolbar { justify-content:space-between; margin-bottom:12px }
+.builtin-page .button-canvas-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px; padding-right:64px }
+.builtin-page .button-canvas-toolbar .button-canvas-tools { display:contents }
+.builtin-page .button-canvas-toolbar .seg { height:28px; padding:2px; border-radius:8px }
+.builtin-page .button-canvas-toolbar .seg button { height:24px; padding:0 10px; font-size:var(--fs-12); border-radius:6px }
 .builtin-page .button-canvas-toolbar .button-preview-states { margin:0 }
 .builtin-page .button-canvas-surface {
   border:1px solid var(--line); border-radius:var(--r-md); padding:16px;
@@ -2730,7 +2865,12 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .button-canvas-hint { display:flex; flex-wrap:wrap; gap:8px; margin:0; font-weight:600 }
 .builtin-page .button-canvas-hint > span { font-weight:400 }
 .builtin-page .button-canvas-footer:has(.button-canvas-events > section:not([hidden])) > .button-canvas-hint { display:none }
-.builtin-page .style-canvas .preview-actions { justify-content:flex-end; margin-bottom:10px }
+.builtin-page .style-canvas { position:relative }
+.builtin-page .style-canvas .preview-actions { position:absolute; right:0; top:0; margin:0; z-index:1 }
+.builtin-page .style-canvas .preview-actions .btn.s { height:28px; padding:0 10px; font-size:var(--fs-12) }
+.builtin-page #builtin-canvas-pane { position:relative }
+.builtin-page #builtin-canvas-pane > .preview-actions { position:absolute; right:0; top:0; margin:0; z-index:1 }
+.builtin-page #builtin-canvas-pane > .preview-actions .btn.s { height:28px; padding:0 10px; font-size:var(--fs-12) }
 .builtin-page .style-canvas .stage {
   align-content:center; min-height:200px; padding:20px;
   background-color:var(--page-bg,var(--sunken)); color:var(--t1);
@@ -2936,7 +3076,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-65');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-77');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -2954,6 +3094,8 @@ const fixCatalogText = text => typeof text === 'string'
 function applyThemeOwnership(catalog) {
   // 2026-12-10 用户定：内置组件库只放基础组件，4 个内置组合组件不在这里展示（组合卡片在组件库里）
   delete catalog.groups['内置组合组件'];
+  // 2026-12-10 用户定：布局、导航、装饰与辅助类先不放
+  for (const g of ['布局', '导航', '装饰与辅助']) delete catalog.groups[g];
   for (const component of Object.values(catalog.groups).flat()) {
     for (const field of Object.values(componentProperties(component))) {
       if (field.tier === 'free_style' || field.name === 'customStyle') {
@@ -3117,12 +3259,13 @@ export async function builtin(container, params = []) {
           }, [label, el('span', {}, String(size))]);
         }));
         // 2026-12-10 用户定：一行分段按钮，全部 / 可直接调用 / 仅作子组件
-        aiFilterBar.replaceChildren(...[['all', '全部'], ['selectable', '可直接调用'], ['sub', '仅作子组件']].map(([key, label]) => {
+        // 再改：去掉「全部」，两段各占一半、数字和文字同一行；点已选中的那段回到全部
+        aiFilterBar.replaceChildren(...[['selectable', '可直接调用'], ['sub', '仅作子组件']].map(([key, label]) => {
           const on = aiFilter === key;
           return el('button' + (on ? '.on' : ''), {
             type: 'button', 'aria-pressed': String(on),
             title: key === 'selectable' ? 'AI 可以单独调用的组件' : key === 'sub' ? '只能放在其他组件里使用' : '',
-            onclick: () => { if (!on) { aiFilter = key; after(); } }
+            onclick: () => { aiFilter = on ? 'all' : key; after(); }
           }, [label, el('span', {}, String(entries.filter(entry => matchesFilters(entry, kindFilter, key)).length))]);
         }));
       }
@@ -3270,32 +3413,41 @@ export async function builtin(container, params = []) {
         const singleTplMap = {Button: 'button', Select: 'select', Rate: 'rate', Card: 'card'};
         const createHref = composite
           ? `./composite-component-create-design/?tpl=${encodeURIComponent(metadata.tpl_key || 'entity_detail_card')}`
-          : singleTplMap[metadata.name] ? `./single-component-create-design/?tpl=${singleTplMap[metadata.name]}` : null;
+          : selection.selectable ? `./single-component-create-design/?builtin=${encodeURIComponent(metadata.component_id)}` : null;
         // 进入候选时交给模型的就是「AI 使用说明」里的模型 Prompt，按它估算。
         const tokens = selection.selectable
           ? Math.max(10, Math.round(estimateTokens(buildGeneratedPrompt(component, selectionSections, tool)) / 10) * 10)
           : null;
+        const promptBtn = el('button.btn.s', {type: 'button', onclick: () => {
+                // 组件 Prompts = 组件描述 + 参数字段，拼成交给模型的完整说明
+                const text = buildGeneratedPrompt(component, selectionSections, tool);
+                dialog({
+                  title: '组件 Prompts · ' + metadata.display_name, wide: true, okText: '关闭', cancelText: '',
+                  body: el('div', {}, [
+                    el('div', {style: 'display:flex;align-items:center;gap:8px;margin-bottom:8px'}, [
+                      el('span', {style: 'font-size:12px;color:var(--t3)'}, '组件描述和参数字段拼在一起，进入候选时交给模型'),
+                      el('button.btn.s', {type: 'button', style: 'margin-left:auto', onclick: () => copyText(text)}, '复制')
+                    ]),
+                    el('pre.agent-prompt', {tabindex: 0, style: 'max-height:60vh;overflow:auto'}, el('code', {}, text))
+                  ])
+                });
+              }}, '组件 Prompts');
+        // 2026-12-10 用户定：页头只留名称、标签（英文名、版本、能否直接调用）和一句用途；分组在侧栏里已有，不再重复
         detailHeader.replaceChildren(el('div.detail-header', {}, [
           el('div.detail-head-top', {}, [
             el('h1.detail-title', {tabindex: -1}, [
-              metadata.name + ' ' + metadata.display_name,
-              el('span.tag.blue', {}, '内置 · ' + (composite ? '组合组件' : '基础组件') + ' · 只读'),
-              metadata.status && metadata.status !== '已发布' ? el('span.tag', {}, metadata.status) : null
+              metadata.display_name,
+              el('span.tag', {}, metadata.name),
+              el('span.tag', {}, metadata.version),
+              el('span.tag.' + (selection.selectable ? 'setting-tag.tag-allow' : 'setting-tag.tag-deny'), {
+                title: selection.selectable ? '模型可以单独调用' : selection.reason
+              }, selection.selectable ? '可直接调用' : '仅作子组件')
             ]),
-            createHref ? el('div.detail-actions', {}, el('a.btn.s.p', {href: createHref}, '基于当前组件新建组件')) : null
+            el('div.detail-actions', {}, [promptBtn, createHref ? el('a.btn.s.p', {href: createHref}, '基于当前组件新建组件') : null])
           ]),
-          el('p.detail-description', {}, [el('span.id', {}, identity)]),
-          el('p.detail-description.detail-purpose', {}, metadata.description),
-          el('div.detail-facts', {}, [
-            el('span.detail-fact', {}, [
-              el('span.detail-fact-key', {}, 'AI 可选用'),
-              el('span.tag.setting-tag.' + (selection.selectable ? 'tag-allow' : 'tag-deny'), {}, selection.selectable ? '是' : '否'),
-              selection.selectable ? null : el('span', {}, selection.reason)
-            ]),
-            tokens ? el('span.detail-fact', {title: '按模型 Prompt 的长度估算'}, [
-              el('span.detail-fact-key', {}, '进入候选占用'),
-              el('span', {}, '约 ' + tokens + ' tokens')
-            ]) : null
+          el('p.detail-description.detail-purpose', {}, [
+            metadata.description,
+            el('span.detail-meta', {}, [el('code', {}, metadata.component_id), tokens ? ' · 进入候选约 ' + tokens + ' tokens' : null])
           ])
         ]));
       }

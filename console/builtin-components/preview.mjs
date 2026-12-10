@@ -1,4 +1,4 @@
-import {copyText, el, I} from '../../app/js/core.js?v=mx8rdqrp-65';
+import {copyText, el, I} from '../../app/js/core.js?v=mx8rdqrp-77';
 
 import {buttonIsDisabled, renderButtonAppearance, validButtonHref} from './button.mjs';
 import {demoConfiguration} from './configuration.mjs';
