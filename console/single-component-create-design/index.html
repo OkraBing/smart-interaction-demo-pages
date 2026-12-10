@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>新增单组件 · 配置栏 + 预览/测试栏</title>
+  <title>新增单组件</title>
   <link rel="icon" href="../../app/img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../../app/img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="stylesheet" href="../../app/css/app.css?v=mx8rdqrp-12">
@@ -136,6 +136,9 @@
     .step-node.active .step-meta b { color: var(--blue-a); }
     .step-node.done .step-meta b { color: var(--t1); }
     .step-meta small { display: block; font-size: 11px; color: var(--t3); margin-top: 1px; }
+    /* 2026-12-10：步骤只留名称，副标题删掉，六步一行放得下 */
+    .step-meta small { display: none; }
+    .stepper { padding: 12px 20px; }
     .step-line { flex: 1 1 20px; height: 1.5px; background: var(--line); margin: 0 8px; min-width: 14px; }
     .step-line.done { background: var(--blue-b, #cdd8f6); }
 
@@ -186,6 +189,8 @@
       border-bottom: 1px solid var(--line);
       background: var(--panel);
     }
+    /* 2026-12-10：标签切换隐藏时，顶栏写「预览」，不留空条 */
+    .stage-top:has(> .stage-tabs[hidden])::before { content: "预览"; font-size: 14px; font-weight: 600; color: var(--t1); }
     .stage-tabs {
       display: inline-flex; padding: 3px; background: rgba(15, 23, 42, 0.05);
       border-radius: var(--r-md); gap: 2px;
@@ -516,6 +521,13 @@
     #tbl-fields th.stick-r { background: var(--soft); }
     #tbl-fields .grp-row td { padding: 6px 10px; background: var(--soft); font-size: 12px; font-weight: 600; color: var(--t2); }
     #tbl-fields .grp-row td span { margin-left: 8px; font-weight: 400; color: var(--t3); }
+    /* 2026-12-10 交互稿 K4：取值方式按颜色区分 */
+    #tbl-fields .perm-sel { font-weight: 500; }
+    #tbl-fields .perm-allow { background-color: #EEF2FD; color: #2E4CB0; border-color: #CDD8F6; }
+    #tbl-fields .perm-restrict { background-color: #F3EFFD; color: #6A4BC4; border-color: #DCD2F7; }
+    #tbl-fields .perm-fixed { background-color: #F1F3F7; color: #475164; }
+    #tbl-fields .perm-runtime { background-color: #FFF4E0; color: #B26B00; border-color: #F5DDB0; }
+    #tbl-fields td .rng { display: flex; align-items: center; gap: 6px; }
     .spec-tbl .rng { display: flex; align-items: center; gap: 4px; }
     .spec-tbl .rng input.in { flex: 1 1 0; width: 0; min-width: 0; }
     .prompt-foot.over { background: var(--amber-w, #fbf2e1); color: var(--amber, #7a5108); }
@@ -639,8 +651,7 @@
               <span class="tag blue">单组件</span>
               <span class="st rev">草稿</span>
             </div>
-            <p class="head-d">左侧分步配置，右侧实时预览和测试</p>
-          </div>
+                      </div>
           <div class="acts" style="padding-top:2px;">
             <span id="head-acts" style="display:flex;gap:8px"></span>
           </div>
@@ -710,7 +721,7 @@
                   <div class="field span-full"><label for="f-desc">组件描述</label><textarea id="f-desc" class="in" rows="2"></textarea></div>
                 </div>
                 <div class="toggle-row" style="margin-top:10px">
-                  <div><b>AI 可选用</b><small>开启后，上线即进入当前产品的候选组件</small></div>
+                  <div><b>AI 可选用</b><small>开启后，组件生效时进入当前产品的候选组件</small></div>
                   <label class="row xs" style="gap:6px;cursor:pointer;"><input type="checkbox" id="f-routing" checked> <span>启用</span></label>
                 </div>
               </section>
@@ -720,7 +731,7 @@
             <div id="step-ai" hidden>
               <section class="form-sec">
                 <div class="form-sec-head"><h3>组件描述</h3></div>
-                <p class="card-sub">写清楚组件是什么、适用场景和调用规则。系统会把这段描述和参数字段拼成给模型的 Prompts，提交后可以查看。</p>
+                <p class="card-sub">写清组件是什么、什么时候用、什么时候不用。</p>
                 <div class="prompt-box">
                   <div class="prompt-bar">
                     <div class="prompt-pills">
@@ -1250,8 +1261,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-148"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-148"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-167"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-167"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1547,7 +1558,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   const promptsPane = (() => {
     const pane = document.createElement('div'); pane.id = 'step-prompts'; pane.hidden = true;
     pane.innerHTML = `<section class="form-sec"><div class="form-sec-head"><h3>组件 Prompts</h3><button type="button" class="btn s" id="btn-copy-prompts2">复制</button></div>
-      <p class="card-sub">组件名称、组件描述和参数字段（Signature）拼在一起，就是这个组件进入候选时交给模型的完整说明。前面几步改了，这里跟着变。</p>
+      <p class="card-sub">由名称、描述和参数字段拼成，模型按这段说明决定何时调用、怎么填参数。</p>
       <pre class="pr-full" id="prompts-full"></pre></section>`;
     $('step-style').after(pane);
     pane.querySelector('#btn-copy-prompts2').onclick = async () => { try { await navigator.clipboard.writeText($('prompts-full').textContent); window.SiaEdit?.toast?.('已复制'); } catch { window.SiaEdit?.toast?.('复制失败，手动选中复制', { error: true }); } };
@@ -1771,7 +1782,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const m = entry.metadata, ai = entry.ai_metadata || {}, nameOf = id => CATALOG?.[id]?.metadata.display_name || id;
     const purpose = ai.semantic_description?.purpose || m.description || '';
     const when = [(ai.use_cases || []).join('；'), ai.selection_rules?.description || ''].filter(Boolean).join('。').replace(/。。/g, '。');
-    const not = (ai.not_use_cases || []).map(n => n.scenario + ((n.alternatives || []).length ? `（改用${n.alternatives.map(nameOf).join('、')}）` : '')).join('；');
+    const not = (ai.not_use_cases || []).map(n => typeof n === "string" ? n : (n.scenario || "") + ((n.alternatives || []).length ? `（改用${n.alternatives.map(nameOf).join('、')}）` : '')).join('；');
     const examples = (ai.examples || []).map(x => typeof x === 'string' ? x : x.query || x.text || '').filter(Boolean);
     $('f-name').value = m.display_name;
     $('f-id').value = m.name.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase() + '_card';
@@ -1933,10 +1944,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         ${builtin
           ? '<th style="width:30%">字段</th>'
           : '<th style="width:116px">字段名</th><th style="width:96px">类型</th>'}
-        <th style="width:98px">AI 权限</th>
-        <th style="width:40px">必填</th>
-        <th style="width:${fixedAll ? 72 : builtin ? 146 : 156}px">取值范围</th>
-        <th${builtin ? '' : ` style="width:${fixedAll ? 200 : 128}px"`}${fixedAll ? ' class="req"' : ''}>${valHead}</th>
+        <th style="width:112px">取值方式</th>
+        <th${builtin ? '' : ' style="width:200px"'}>取值</th>
+        <th style="width:44px">必填</th>
         ${retCol ? '<th style="width:64px" title="勾选后，用户在这个字段上的选择会在提交时回传">事件回传</th>' : ''}
         ${builtin ? '' : '<th>说明 / 约束</th>'}
         ${builtin ? '' : '<th class="stick-r" style="width:36px"></th>'}
@@ -1958,7 +1968,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         return `<option value="${v}" ${eff === v ? 'selected' : ''} ${off && eff !== v ? 'disabled' : ''}>${text}</option>`;
       };
       const why = lockedByBase ? '内置组件里不交给模型，不能放开' : '';
-      return `<select class="in" data-i="${idx}" data-k="perm" aria-label="AI 权限" ${!fixedAll && lockedByBase ? `disabled title="${why}"` : fixedAll ? 'title="内容固化：模型不传参，可选固定内容或仅运行时"' : ''}>
+      return `<select class="in perm-sel perm-${eff}" data-i="${idx}" data-k="perm" aria-label="取值方式" ${!fixedAll && lockedByBase ? `disabled title="${why}"` : fixedAll ? 'title="内容固化：模型不传参，可选固定内容或仅运行时"' : ''}>
           ${opt('allow', 'AI 生成')}${opt('restrict', '限定范围')}${opt('fixed', '固定内容')}${opt('runtime', '仅运行时')}
         </select>`;
     };
@@ -1995,18 +2005,25 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       return `<input class="in mono${empty ? ' err' : ''}" data-i="${idx}" data-k="def" value="${esc(f.def)}" placeholder="${ph}" aria-label="预设值" aria-required="true">`;
     };
 
+    // 2026-12-10 交互稿 K4：「取值范围」「预设值」合成一列「取值」，按取值方式显示对应的输入
+    const valueCell = (f, idx) => {
+      const eff = effPerm(f);
+      if (eff === 'restrict') return rangeCell(f, idx);
+      if (eff === 'fixed') return valCell(f, idx);
+      if (eff === 'runtime') return '<span class="muted xs">运行时由接入方传入</span>';
+      return '<span class="muted xs">由模型生成</span>';
+    };
     const tbody = tbl.querySelector('tbody');
     tbody.innerHTML = state.fields.map((f, idx) => `
-      ${builtin && f.grp && f.grp !== state.fields[idx - 1]?.grp ? `<tr class="grp-row"><td colspan="${retCol ? 6 : 5}">${esc(f.grp)}<span>${state.fields.filter(x => x.grp === f.grp).length} 个属性</span></td></tr>` : ''}
+      ${builtin && f.grp && f.grp !== state.fields[idx - 1]?.grp ? `<tr class="grp-row"><td colspan="${retCol ? 5 : 4}">${esc(f.grp)}<span>${state.fields.filter(x => x.grp === f.grp).length} 个属性</span></td></tr>` : ''}
       <tr>
         ${builtin
           ? `<td><div class="fd-name"><code class="mono">${esc(f.name)}</code><span class="mono muted">${esc(f.type)}</span></div>${f.desc ? `<div class="fd-desc" title="${esc(f.desc)}">${esc(f.desc)}</div>` : ''}</td>`
           : `<td><input class="in mono" data-i="${idx}" data-k="name" value="${esc(f.name)}" aria-label="字段名"></td>
         <td><select class="in mono" data-i="${idx}" data-k="type" aria-label="类型">${['string','number','boolean','enum','array','object'].map(t => `<option value="${t}" ${f.type===t?'selected':''}>${t}</option>`).join('')}</select></td>`}
         <td>${permCell(f, idx)}</td>
+        <td>${valueCell(f, idx)}</td>
         <td>${reqCell(f, idx)}</td>
-        <td>${rangeCell(f, idx)}</td>
-        <td>${valCell(f, idx)}</td>
         ${retCol ? `<td style="text-align:center"><input type="checkbox" data-ret="${idx}" aria-label="${esc(f.name)} 事件回传" ${isReturned(f) ? 'checked' : ''}></td>` : ''}
         ${builtin ? '' : `<td><input class="in" data-i="${idx}" data-k="desc" value="${esc(f.desc)}" aria-label="说明"></td>`}
         ${builtin ? '' : `<td class="stick-r"><button type="button" class="btn g s" data-del="${idx}" title="删除">✕</button></td>`}
@@ -2420,7 +2437,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   async function pvRenderBuiltin(slot, entry) {
     if (!slot) return;
     const my = ++pvSeq;
-    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-148').catch(() => null);
+    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-167').catch(() => null);
     const mod = await pvBt;
     if (my !== pvSeq || !slot.isConnected || !mod?.renderBuiltinCard) return;
     let node = null;
@@ -2761,7 +2778,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       ? '内容固化：模型不传参，AI 权限全部是固定内容，值在表里直接填。'
       : isCustomComp
         ? '参数通过 CMP.params 传入代码。只有「AI 生成」「限定范围」的参数进入给模型的参数定义。'
-        : '参数来自内置组件，不能增删，AI 权限只能收紧。只有「AI 生成」「限定范围」的参数进入给模型的参数定义。';
+        : '参数来自内置组件，不能增删。「固定内容」的参数不交给模型。';
     const isCustomStyle = state.styleMode === 'custom';
     $('st-theme-view').hidden = isCustomStyle;
     $('st-controls').hidden = !isCustomStyle;
@@ -2989,7 +3006,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const hintEl = $('sem-style-hint');
     if (hintEl) hintEl.textContent = fixedAll
       ? '内容固化时模型不传参，外观参数全部用这里选定的固定内容。'
-      : '外观参数各自定 AI 权限：固定内容不交给模型；限定范围时点选允许模型用的选项；AI 生成时模型在全部选项里选。语义色最多到限定范围，布局类只能是固定内容。';
+      : '语义色最多设为「限定范围」，宽度只能固定。';
     if (!listEl) return;
 
     listEl.innerHTML = keys.map(key => {
@@ -3842,7 +3859,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     renderCard: async () => {
       const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
       if (!entry) { const src = $('pv-canvas').querySelector('.demo-surface, .chat-bot > :last-child'); return src ? src.cloneNode(true) : null; }
-      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-148').catch(() => null);
+      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-167').catch(() => null);
       const mod = await pvBt; if (!mod?.renderBuiltinCard) return null;
       const node = await mod.renderBuiltinCard(entry.metadata.component_id, pvParams(), () => {});
       const wrap = document.createElement('div'); wrap.className = 'builtin-page pv-btwrap demo-surface'; if (node) wrap.append(node);
@@ -3853,7 +3870,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   else {
     // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
     const before = JSON.stringify(state.fields);
-    fetch('../builtin-components/catalog.json?v=mx8rdqrp-148').then(r => (r.ok ? r.json() : null)).then(c => {
+    fetch('../builtin-components/catalog.json?v=mx8rdqrp-167').then(r => (r.ok ? r.json() : null)).then(c => {
       if (!c) return;
       CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
       builtinByType = builtinListFromCatalog(c);
@@ -3873,5 +3890,6 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 })();
 </script>
+<script src="../shared/nav.js?v=mx8rdqrp-167"></script>
 </body>
 </html>

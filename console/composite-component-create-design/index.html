@@ -138,6 +138,11 @@
     .step-node.active .step-meta b { color: var(--blue-a); }
     .step-node.done .step-meta b { color: var(--t1); }
     .step-meta small { display: block; font-size: 11px; color: var(--t3); margin-top: 1px; }
+    /* 2026-12-10：步骤只留名称，副标题删掉，六步一行放得下 */
+    .step-meta small { display: none; }
+    .stepper { padding: 12px 20px; }
+    .stepper .step-line { min-width: 6px; margin: 0 4px; }
+    .stepper .step-node { padding: 4px 3px; gap: 7px; }
     .step-line { flex: 1 1 16px; height: 1.5px; background: var(--line); margin: 0 6px; min-width: 10px; }
     .step-line.done { background: var(--blue-b, #cdd8f6); }
 
@@ -262,6 +267,16 @@
     .cb-fi > summary b { font-weight: 600; } .cb-fi > summary span { color: var(--t3); font-size: 12px; }
     .cb-fi > summary .sp { flex: 1; }
     .cb-fi > div { padding: 0 12px 12px; overflow: auto; }
+    .cb-fi[open] { border-color: var(--blue-b, #CDD8F6); }
+    .cb-fi > summary span.mc { height: 22px; padding: 0 7px; border-radius: 6px; display: inline-flex; align-items: center; font-size: 12px; border: 1px solid; }
+    .mc-allow { background: #EEF2FD; color: #2E4CB0!important; border-color: #CDD8F6!important; }
+    .mc-restrict { background: #F3EFFD; color: #6A4BC4!important; border-color: #DCD2F7!important; }
+    .mc-fixed { background: #F1F3F7; color: #475164!important; border-color: #E4E7EC!important; }
+    .child-props .perm-sel { font-weight: 500; }
+    .child-props .perm-allow { background-color: #EEF2FD; color: #2E4CB0; border-color: #CDD8F6; }
+    .child-props .perm-restrict { background-color: #F3EFFD; color: #6A4BC4; border-color: #DCD2F7; }
+    .child-props .perm-fixed { background-color: #F1F3F7; color: #475164; }
+    .child-props .perm-runtime { background-color: #FFF4E0; color: #B26B00; }
     @media (max-width: 1100px) { .cb { grid-template-columns: 180px minmax(0, 1fr); } .cb-insp { grid-column: 1 / -1; position: static; max-height: none; } }
     .wb-stage {
       position: sticky; top: 16px; align-self: start;
@@ -282,6 +297,8 @@
       border-bottom: 1px solid var(--line);
       background: var(--panel);
     }
+    /* 2026-12-10：标签切换隐藏时，顶栏写「预览」，不留空条 */
+    .stage-top:has(> .stage-tabs[hidden])::before { content: "预览"; font-size: 14px; font-weight: 600; color: var(--t1); }
     .stage-tabs {
       display: inline-flex; padding: 3px; background: rgba(15, 23, 42, 0.05);
       border-radius: var(--r-md); gap: 2px;
@@ -739,7 +756,7 @@
               <span class="tag blue">组合组件</span>
               <span class="st rev">草稿</span>
             </div>
-            <p class="head-d">把内置组件拖进画布拼成一张卡片，再逐个设置字段</p>
+
           </div>
           <div class="acts" style="padding-top:2px;">
             <span id="head-acts" style="display:flex;gap:8px"></span>
@@ -827,7 +844,7 @@
                   <div class="field span-full"><label for="f-desc">组件描述</label><textarea id="f-desc" class="in" rows="2"></textarea></div>
                 </div>
                 <div class="toggle-row" style="margin-top:10px">
-                  <div><b>AI 可选用</b><small>开启后，上线即进入当前产品的候选组件</small></div>
+                  <div><b>AI 可选用</b><small>开启后，组件生效时进入当前产品的候选组件</small></div>
                   <label class="row xs" style="gap:6px;cursor:pointer;"><input type="checkbox" id="f-routing" checked> <span>启用</span></label>
                 </div>
               </section>
@@ -906,10 +923,10 @@
             <div id="step-ai" hidden>
               <section class="form-sec">
                 <div class="form-sec-head">
-                  <h3>AI 使用说明（Prompt）</h3>
+                  <h3>组件描述</h3>
                   <span class="tag blue">写入模型上下文</span>
                 </div>
-                <p class="card-sub">统一以 Prompt 定义整卡选用时机、禁用边界、与单组件区分规则及参数收敛要求。</p>
+                <p class="card-sub">写清这张卡片是什么、什么时候用、什么时候不用。</p>
                 <div class="prompt-box">
                   <div class="prompt-bar">
                     <div class="prompt-pills">
@@ -938,7 +955,7 @@
             <div id="step-data" hidden>
               <section class="form-sec" id="cb-fields-sec">
                 <div class="form-sec-head"><h3>子组件字段</h3></div>
-                <p class="card-sub">按画布里的顺序列出每个子组件的字段。AI 权限选「固定内容」的，直接在右边填预设值；其余由模型或接入方填。</p>
+                <p class="card-sub">按画布里的顺序列出每个子组件的字段。「固定内容」的字段直接填取值，其余由模型生成。</p>
                 <div id="cb-fields"></div>
               </section>
               <!-- 1. 对外参数 -->
@@ -1273,8 +1290,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-148"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-148"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-167"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-167"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1542,13 +1559,13 @@
 
     blank_free: {
       parentId: null,
-      name: '自定义业务组合卡',
-      id: 'custom_biz_composite',
+      name: '账单核销卡',
+      id: 'bill_confirm',
       container: 'flex',
       cat: '确认',
       aiMode: 'ai_fill',
       tags: '业务摘要, 账单核销',
-      desc: '用基础组件拼出的账单摘要与确认卡片。',
+      desc: '展示本期账单金额，用户核对后确认核销。',
       prompt: `## 何时使用\n需要以指标摘要配合确认按钮响应业务核销请求时使用。\n\n## 示例问法\n- 查看本月云资源账单摘要并确认核销`,
       userMsg: '查看本月云资源账单摘要并确认核销',
       botMsg: '本月账单摘要如下，核对无误后可点击确认：',
@@ -1571,7 +1588,9 @@
         { childUid: 'b_alert', prop: 'description', source: 'fixed', expr: '核销后将自动开具电子专票。' }
       ],
       events: [],
-      returns: [],
+      returns: [
+        { name: 'confirmed', type: 'boolean', req: true, childUid: 'b_confirm' }
+      ],
       testQueries: [
         { q: '查看本月云资源账单摘要并确认核销', hit: true, reason: '指标摘要加确认核销动作，命中组合卡' }
       ]
@@ -1674,7 +1693,7 @@
   const promptsPane = (() => {
     const pane = document.createElement('div'); pane.id = 'step-prompts'; pane.hidden = true;
     pane.innerHTML = `<section class="form-sec"><div class="form-sec-head"><h3>组件 Prompts</h3><button type="button" class="btn s" id="btn-copy-prompts2">复制</button></div>
-      <p class="card-sub">组件名称、组件描述和参数字段（Signature）拼在一起，就是这个组件进入候选时交给模型的完整说明。前面几步改了，这里跟着变。</p>
+      <p class="card-sub">由名称、描述和参数字段拼成，模型按这段说明决定何时调用、怎么填参数。</p>
       <pre class="pr-full" id="prompts-full"></pre></section>`;
     $('step-style').after(pane);
     pane.querySelector('#btn-copy-prompts2').onclick = async () => { try { await navigator.clipboard.writeText($('prompts-full').textContent); window.SiaEdit?.toast?.('已复制'); } catch { window.SiaEdit?.toast?.('复制失败，手动选中复制', { error: true }); } };
@@ -1970,19 +1989,25 @@
     return (entry.definable_fields || []).filter(n => byName[n]).map(n => byName[n])
       .map(p => ({ name: p.name, label: p.label, type: p.type, base: CHILD_PERM[p.ai_access?.access] || 'fixed', vals: p.enum || null, def: p.default }));
   };
+  // 2026-12-10 交互稿 K6：子组件标题上显示三种取值方式各几个
+  function modeCounts(c) {
+    const cfg = c.propCfg || {}, n = { allow: 0, restrict: 0, fixed: 0 };
+    childProps(c.comp).forEach(p => { const k = cfg[p.name]?.perm || p.base; if (k in n) n[k]++; });
+    return `<span class="mc mc-allow">AI ${n.allow}</span><span class="mc mc-restrict">限定 ${n.restrict}</span><span class="mc mc-fixed">固定 ${n.fixed}</span>`;
+  }
   function childPropsHtml(c, locked) {
     const list = childProps(c.comp);
     if (!list.length) return '<div class="xs muted" style="padding:6px 0;">内置组件库里没有这个组件的属性定义。</div>';
     const cfg = c.propCfg || {};
-    return `<table class="spec-tbl child-props"><thead><tr><th style="width:150px">属性</th><th>说明</th><th style="width:84px">类型</th><th style="width:108px">AI 权限</th><th style="width:140px">值</th></tr></thead><tbody>${list.map(p => {
+    return `<table class="spec-tbl child-props"><thead><tr><th>字段</th><th style="width:118px">取值方式</th><th style="width:200px">取值</th></tr></thead><tbody>${list.map(p => {
       const cur = cfg[p.name]?.perm || p.base;
       const val = cfg[p.name]?.def ?? (p.def == null ? '' : typeof p.def === 'object' ? JSON.stringify(p.def) : String(p.def));
       const opts = CHILD_TIGHTER[p.base].map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${CHILD_PERM_LABEL[k]}</option>`).join('');
       const valCell = cur !== 'fixed' ? `<span class="xs muted">${cur === 'runtime' ? '运行时传入' : p.vals ? esc(p.vals.join(' / ')) : '由模型填'}</span>`
         : p.vals ? `<select class="in mono" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="def" aria-label="${esc(p.label)}的值" ${locked ? 'disabled' : ''}><option value="">默认</option>${p.vals.map(v => `<option value="${esc(v)}" ${String(v) === val ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`
         : `<input class="in mono" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="def" value="${esc(val)}" placeholder="不填用默认" aria-label="${esc(p.label)}的值" ${locked ? 'disabled' : ''}>`;
-      return `<tr><td><code class="mono">${esc(p.name)}</code></td><td>${esc(p.label)}</td><td class="mono xs muted">${esc(p.type)}</td>
-        <td><select class="in" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="perm" aria-label="${esc(p.label)}的 AI 权限" ${locked || CHILD_TIGHTER[p.base].length < 2 ? 'disabled' : ''}>${opts}</select></td><td>${valCell}</td></tr>`;
+      return `<tr><td><code class="mono">${esc(p.name)}</code><div class="xs muted">${esc(p.label)} · ${esc(p.type)}</div></td>
+        <td><select class="in perm-sel perm-${cur}" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="perm" aria-label="${esc(p.label)}的取值方式" ${locked || CHILD_TIGHTER[p.base].length < 2 ? 'disabled' : ''}>${opts}</select></td><td>${valCell}</td></tr>`;
     }).join('')}</tbody></table>`;
   }
 
@@ -2901,9 +2926,9 @@
       }
       case 'Statistic':
         return `
-          <div style="padding:10px 12px;border-radius:8px;background:rgba(37,99,235,0.06);display:flex;align-items:baseline;justify-content:space-between;">
+          <div style="padding:10px 12px;border-radius:8px;background:rgba(37,99,235,0.06);display:flex;flex-direction:column;gap:4px;">
             <span class="xs muted">${esc(boundText('label', c.alias))}</span>
-            <b style="font-size:18px;color:var(--pv-accent);">${esc(boundText('value', '—'))}</b>
+            <b style="font-size:20px;line-height:1.2;color:var(--pv-accent);white-space:nowrap;">${esc(boundText('value', '—'))}</b>
           </div>`;
       case 'Select': {
         const raw = bound('options');
@@ -3386,12 +3411,12 @@
   async function cbLoadLib() {
     if (cbLibLoaded) return; cbLibLoaded = true;
     try {
-      const cat = await fetch('../builtin-components/catalog.json?v=mx8rdqrp-148').then(r => r.json());
+      const cat = await fetch('../builtin-components/catalog.json?v=mx8rdqrp-167').then(r => r.json());
       // 和内置组件库一样：按目录分组和顺序列出，隐藏的分组也一样；只作子组件的照样能放进组合卡片
       CB_PALETTE = [];
       for (const [g, list] of Object.entries(cat.groups || {})) {
         if (CB_HIDDEN_GROUPS.includes(g)) continue;
-        const keys = list.map(e => { const m = e.metadata; CB_REG[m.name] = { cn: m.display_name, en: m.name, id: m.component_id, sub: !m.ai_selectable }; return m.name; });
+        const keys = list.map(e => { const m = e.metadata; CB_REG[m.name] = { cn: m.display_name, en: m.name, id: m.component_id, sub: !m.ai_selectable, lw: m.layout_width || null }; return m.name; });
         if (keys.length) CB_PALETTE.push([g, keys]);
       }
     } catch {}
@@ -3403,7 +3428,7 @@
       const pname = pid === 'assistant' ? '智能交互助手' : (ps.products || []).find(x => x.product_id === pid)?.name || '当前产品';
       const own = (cs.components || []).filter(c => (c.group || 'assistant') === pid && ['active', 'offline'].includes(c.status) && !c.compose && c.shape !== 'composite');
       for (const c of own) CB_REG['ref:' + c.id] = { cn: c.name, en: c.category || '单组件', ref: c, id: c.renderer === 'builtin' && c.meta?.builtinId ? c.meta.builtinId : null };
-      if (own.length) CB_PALETTE.push([`「${pname}」的单组件`, own.map(c => 'ref:' + c.id)]);
+      if (own.length) CB_PALETTE.push(['本产品单组件', own.map(c => 'ref:' + c.id)]);
     } catch {}
     try { renderBuilder(); } catch {}
   }
@@ -3414,7 +3439,8 @@
     Button: [6, 6], Tag: [4, 4], Badge: [4, 4], Avatar: [4, 4], Icon: [4, 4], QRCode: [4, 6], Statistic: [6, 6], Image: [6, 12],
     Select: [6, 12], InputNumber: [6, 12], DatePicker: [6, 12], TimePicker: [6, 12], ColorPicker: [6, 12], Cascader: [6, 12], TreeSelect: [6, 12], AutoComplete: [6, 12], Switch: [6, 12], Rate: [6, 12], Input: [6, 12]
   };
-  const cbW = c => CB_W[String(c?.comp || c || '')] || [12, 12];
+  // 宽度以组件目录里的 layout_width 为准（catalog.json），目录没加载到时先用上面这份
+  const cbW = c => { const k = String(c?.comp || c || ''), lw = CB_REG[k]?.lw; return lw ? [lw.pc, lw.mobile] : CB_W[k] || [12, 12]; };
   const cbSpan = c => cbW(c)[0];
   const cbSpanM = c => cbW(c)[1];
   const cbSpanTxt = n => ({ 12: '1/1', 8: '2/3', 6: '1/2', 4: '1/3' })[n] || n + '/12';
@@ -3603,7 +3629,7 @@
       const n = childProps(c.comp).length, changed = Object.keys(c.propCfg || {}).length, ref = CB_REG[c.comp]?.ref;
       if (ref) { const keys = Object.keys(ref.params_schema?.properties || {});
         return `<details class="cb-fi" data-fi="${c.uid}" ${cb.openF === c.uid ? 'open' : ''}><summary><b>${esc(c.alias)}</b><span>单组件「${esc(ref.name)}」· ${keys.length} 个字段</span></summary><div><div class="cb-ph" style="text-align:left">沿用这个单组件自己的字段设置${keys.length ? '：' + keys.map(k => `<code class="mono">${esc(k)}</code>`).join('、') : ''}。要改字段，到组件库里编辑它。</div></div></details>`; }
-      return `<details class="cb-fi" data-fi="${c.uid}" ${cb.openF === c.uid ? 'open' : ''}><summary><b>${esc(c.alias)}</b><span>${esc(cbEn(c.comp))} · ${n} 个字段</span><span class="sp"></span>${changed ? `<span class="tag blue">已改 ${changed} 项</span>` : ''}</summary><div>${childPropsHtml(c, locked)}</div></details>`;
+      return `<details class="cb-fi" data-fi="${c.uid}" ${cb.openF === c.uid ? 'open' : ''}><summary><b>${esc(c.alias)}</b><span>${esc(cbEn(c.comp))} · ${n} 个字段</span><span class="sp"></span>${modeCounts(c)}${changed ? `<span class="tag blue">已改 ${changed} 项</span>` : ''}</summary><div>${childPropsHtml(c, locked)}</div></details>`;
     }).join('') : '<div class="cb-ph">画布里还没有子组件，先回到上一步拖入组件。</div>';
     const hl = uid => { cb.hl = uid; $('pv-canvas')?.querySelectorAll('[data-pvcuid]').forEach(n => n.classList.toggle('pv-hl', n.dataset.pvcuid === uid)); };
     box.querySelectorAll('[data-fi]').forEach(d => {
@@ -3650,7 +3676,7 @@
   }
   // 拖进来的组件直接画成真实组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard）
   let cbBt = null;
-  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-148').catch(() => null));
+  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-167').catch(() => null));
   const cbParams = c => {
     const out = {};
     for (const [k, v] of Object.entries(c.propCfg || {})) {
@@ -4471,12 +4497,13 @@
   });
   if (window.SiaEdit?.active) startEdit();
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
-  fetch('../builtin-components/catalog.json?v=mx8rdqrp-148').then(r => (r.ok ? r.json() : null)).then(c => {
+  fetch('../builtin-components/catalog.json?v=mx8rdqrp-167').then(r => (r.ok ? r.json() : null)).then(c => {
     if (!c) return;
     CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
     renderChildrenTable();
   }).catch(() => {});
 })();
 </script>
+<script src="../shared/nav.js?v=mx8rdqrp-167"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // 未登录态：对话体验 + 右上角登录。
 // 状态存在 localStorage「sia-auth」：out = 未登录。地址带 ?guest=1 时进入未登录态。
-import { el as o, I as C, dialog, toast } from "./core.js?v=mx8rdqrp-148";
+import { el as o, I as C, dialog, toast } from "./core.js?v=mx8rdqrp-167";
 
 const KEY = "sia-auth";
 const CONVS = "sia-guest-convs";

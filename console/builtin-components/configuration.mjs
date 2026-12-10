@@ -71,7 +71,7 @@ const demos = {
   Carousel: {activeIndex: 0},
   Collapse: {panels: [{key: 'requirements', label: '申请条件'}], openKeys: ['requirements']},
   Descriptions: {title: '基础信息', items: detailItems},
-  Empty: {title: '暂无预约记录', description: '创建预约后，将在此处展示。', action: {actionId: 'new-appointment', label: '创建预约'}},
+  Empty: {title: '暂无预约记录', description: '预约成功后会出现在列表中。', action: {actionId: 'new-appointment', label: '创建预约'}},
   Image: {alt: '智能交互助手标志', caption: '产品标识示意图', src: imageAsset},
   Listy: {title: '任务清单', maxHeight: '240px', items: tasks},
   Popover: {title: '变更须知'},

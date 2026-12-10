@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-148';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-148';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-167';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-167';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -296,7 +296,7 @@ const demos = {
   Carousel: {activeIndex: 0},
   Collapse: {panels: [{key: 'requirements', label: '申请条件'}], openKeys: ['requirements']},
   Descriptions: {title: '基础信息', items: detailItems},
-  Empty: {title: '暂无预约记录', description: '创建预约后，将在此处展示。', action: {actionId: 'new-appointment', label: '创建预约'}},
+  Empty: {title: '暂无预约记录', description: '预约成功后会出现在列表中。', action: {actionId: 'new-appointment', label: '创建预约'}},
   Image: {alt: '智能交互助手标志', caption: '产品标识示意图', src: imageAsset},
   Listy: {title: '任务清单', maxHeight: '240px', items: tasks},
   Popover: {title: '变更须知'},
@@ -2537,7 +2537,40 @@ function renderComponentTabs(host, pane, options, active, select, focus) {
 
 document.querySelector('style[data-page="builtin"]') || document.head.append(el('style', {'data-page': 'builtin', html: `
 .shell:has(> .view > .builtin-page) { min-width:0 }
-.shell:has(> .view > .builtin-page) > .tree { display:none }
+.builtin-page .directory { display:none!important }
+.builtin-page .detail-back { display:inline-flex; align-items:center; gap:6px; color:var(--t3); font-size:12px; margin-bottom:8px; text-decoration:none }
+.builtin-page .detail-back:hover { color:var(--blue) }
+/* 2026-12-10 交互稿 K7：列表页，和组件库同一套分组卡片 */
+.bl-page .bl-tools { display:flex; gap:8px; align-items:center; margin-bottom:12px }
+.bl-page .bl-tools .search { width:260px }
+.bl-page .bl-seg { display:inline-flex; background:#F1F3F7; border-radius:8px; padding:2px }
+.bl-page .bl-seg button { border:0; background:transparent; padding:4px 12px; border-radius:6px; font:inherit; font-size:12.5px; color:var(--t3); cursor:pointer }
+.bl-page .bl-seg button.on { background:#fff; color:var(--t1); font-weight:500; box-shadow:0 1px 2px rgba(0,0,0,.08) }
+.bl-page .bl-seg button span { margin-left:4px; color:var(--t4) }
+.bl-groups { display:flex; flex-direction:column; gap:12px }
+.bl-grp { overflow:hidden; margin:0 }
+.bl-gh { display:flex; align-items:center; gap:10px; padding:12px 20px 12px 14px; cursor:pointer; user-select:none; border-bottom:1px solid var(--line) }
+.bl-gh.closed { border-bottom:0 }
+.bl-gh:hover { background:var(--soft) }
+.bl-gh .grow { display:flex; flex-direction:column; min-width:0; flex:1 }
+.bl-gh b { font-size:15px; font-weight:600 }
+.bl-gh .n { font-size:12px; color:var(--t3) }
+.bl-gh .i { transition:transform .15s }
+.bl-gh.closed .ib .i { transform:rotate(-90deg) }
+.bl-rows { background:var(--soft); padding:4px 0 }
+.bl-row { display:flex; align-items:center; gap:14px; padding:10px 20px 10px 22px; border-top:1px solid #EFF1F5; color:inherit; text-decoration:none }
+.bl-row:first-child { border-top:0 }
+.bl-row:hover { background:#F3F5F9 }
+.bl-ic { width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:#fff; display:grid; place-items:center; font:700 11px/1 var(--mono, ui-monospace, Menlo, monospace); color:var(--blue); flex:none }
+.bl-main { flex:1; min-width:0 }
+.bl-t { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.bl-t b { font-size:13px; font-weight:600 }
+.bl-idc { height:20px; padding:0 7px; border-radius:6px; background:#F1F3F7; color:#4A5568; font-size:12px; display:inline-flex; align-items:center; font-family:var(--mono, ui-monospace, Menlo, monospace) }
+.bl-s { font-size:12px; color:var(--t3); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.bl-w { display:inline-flex; gap:2px; flex:none } .bl-w i { width:5px; height:12px; border-radius:1.5px; background:var(--line2, #D6DBE3) } .bl-w i.on { background:var(--blue) }
+.bl-act { flex:none; min-width:92px; display:flex; justify-content:flex-end }
+.bl-tag-sub { background:#F2F4F7; color:var(--t3) }
+.bl-tag-ok { background:#E9F7EF; color:#16A34A }
 .page.builtin-page { padding:0; overflow:hidden; display:flex; min-height:0 }
 .builtin-page .directory { width:248px; flex:none; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; overflow:hidden; padding:16px 10px 0 }
 .builtin-page .directory-head { padding:0 8px 12px; flex:none; border-bottom:1px solid var(--line) }
@@ -3101,7 +3134,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-148');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-167');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -3161,6 +3194,9 @@ export async function renderBuiltinCard(componentId, params, emit) {
 }
 
 export async function builtin(container, params = []) {
+  // 内置组件库从组件库进入，侧栏高亮「组件库」
+  setTimeout(() => document.querySelectorAll('.tree .tc').forEach(b => { const on = b.textContent.trim() === '组件库'; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }));
+  if (!params[0]) return renderBuiltinList(container);
   if (params[0] === buttonId && params[1] === 'monitor') {
     document.title = '运行监测 · 按钮 · 配置端';
     container.append(el('div.page', {}, [
@@ -3466,6 +3502,7 @@ export async function builtin(container, params = []) {
               }}, '组件 Prompts');
         // 2026-12-10 用户定：页头只留名称、标签（英文名、版本、能否直接调用）和一句用途；分组在侧栏里已有，不再重复
         detailHeader.replaceChildren(el('div.detail-header', {}, [
+          el('a.detail-back', {href: '#/builtin'}, [I('left'), '内置组件库']),
           el('div.detail-head-top', {}, [
             el('h1.detail-title', {tabindex: -1}, [
               metadata.display_name,
@@ -3479,7 +3516,7 @@ export async function builtin(container, params = []) {
           ]),
           el('p.detail-description.detail-purpose', {}, [
             metadata.description,
-            el('span.detail-meta', {}, [el('code', {}, metadata.component_id), tokens ? ' · 进入候选约 ' + tokens + ' tokens' : null])
+            el('span.detail-meta', {}, [el('code', {}, metadata.component_id), tokens ? ' · 进入候选约 ' + tokens + ' tokens' : null, metadata.layout_width ? ` · 组合卡片里占 电脑 ${({12: '1/1', 8: '2/3', 6: '1/2', 4: '1/3'})[metadata.layout_width.pc] || metadata.layout_width.pc + '/12'} · 手机 ${({12: '1/1', 8: '2/3', 6: '1/2', 4: '1/3'})[metadata.layout_width.mobile] || metadata.layout_width.mobile + '/12'}` : null])
           ])
         ]));
       }
@@ -3536,4 +3573,68 @@ export async function builtin(container, params = []) {
   }
 
   await mount();
+}
+
+// 2026-12-10 交互稿 K7：内置组件库列表页（#/builtin）。分组卡片 + 行，点行进详情
+const blOpen = new Map();
+const BL_W = {12: '整行', 8: '三分之二', 6: '半行', 4: '三分之一'};
+async function renderBuiltinList(container) {
+  document.title = '内置组件库 · 配置端';
+  const box = el('div', {}, loading(4));
+  const page = el('div.page.bl-page', {}, [
+    head('内置组件库', '新增组件时可以选用的基础组件。可直接调用的能单独出卡，仅作子组件的只能放进组合组件。', [], [el('a', {href: '#/library'}, '组件库')]),
+    box
+  ]);
+  container.append(page);
+  let catalog;
+  try { catalog = await loadCatalog(); } catch (err) { box.replaceChildren(failed(err.message, () => { page.remove(); renderBuiltinList(container); })); return; }
+  if (!page.isConnected) return;
+  const groups = Object.entries(catalog.groups);
+  const all = groups.flatMap(([, l]) => l);
+  let ai = 'all';
+  const input = el('input.in', {type: 'search', placeholder: '搜索名称，如 Select、选择器', 'aria-label': '搜索内置组件'});
+  const seg = el('div.bl-seg', {role: 'group', 'aria-label': '按能否直接调用筛选'});
+  const list = el('div.bl-groups');
+  const okOf = c => !isSubOnly(c) && !isComposite(c);
+  const match = c => {
+    const t = input.value.trim().toLowerCase();
+    const m = c.metadata;
+    return (ai === 'all' || (ai === 'ok') === okOf(c)) && (!t || [m.name, m.display_name, m.component_id].some(v => String(v || '').toLowerCase().includes(t)));
+  };
+  const wbar = n => el('span.bl-w', {'aria-hidden': 'true'}, Array.from({length: 6}, (_, i) => el('i', {class: i < Math.round((n || 12) / 2) ? 'on' : ''})));
+  const row = c => {
+    const m = c.metadata, lw = m.layout_width || {};
+    const href = hrefFor(m.component_id);
+    const create = okOf(c) ? el('a.btn.s', {href: './single-component-create-design/?builtin=' + encodeURIComponent(m.component_id), onclick: e => e.stopPropagation()}, '基于此新建') : null;
+    return el('a.bl-row', {href}, [
+      el('span.bl-ic', {'aria-hidden': 'true'}, String(m.name || '').slice(0, 2)),
+      el('div.bl-main', {}, [
+        el('div.bl-t', {}, [el('b', {}, m.display_name), el('span.bl-idc', {}, m.name), el('span.tag' + (okOf(c) ? '.bl-tag-ok' : '.bl-tag-sub'), {title: okOf(c) ? '模型可以单独调用' : (subOnlyReasons[subOnlyComponents[m.component_id]] || '只能放在其他组件里')}, okOf(c) ? '可直接调用' : '仅作子组件')]),
+        el('div.bl-s', {title: m.description || ''}, [String(m.description || '').replace(/[。.]$/, ''), lw.pc ? ` · 电脑 ${BL_W[lw.pc] || lw.pc + '/12'} · 手机 ${BL_W[lw.mobile] || lw.mobile + '/12'}` : ''].join(''))
+      ]),
+      wbar(lw.pc),
+      el('span.bl-act', {}, create)
+    ]);
+  };
+  function draw() {
+    const okN = all.filter(okOf).length;
+    seg.replaceChildren(...[['all', '全部', all.length], ['ok', '可直接调用', okN], ['sub', '仅作子组件', all.length - okN]].map(([k, t, n]) =>
+      el('button', {type: 'button', class: ai === k ? 'on' : '', 'aria-pressed': String(ai === k), onclick: () => { ai = k; draw(); }}, [t, el('span', {}, String(n))])));
+    const filtering = Boolean(input.value.trim()) || ai !== 'all';
+    const cards = groups.map(([g, l]) => {
+      const items = l.filter(match);
+      if (!items.length) return null;
+      const open = filtering || blOpen.get(g) !== false;
+      const rows = el('div.bl-rows', {hidden: !open}, items.map(row));
+      const hd = el('div.bl-gh' + (open ? '' : '.closed'), {role: 'button', tabindex: '0', 'aria-expanded': String(open), onclick: () => { const o = rows.hidden; rows.hidden = !o; blOpen.set(g, o); hd.classList.toggle('closed', !o); hd.setAttribute('aria-expanded', String(o)); }}, [
+        el('span.ib.s', {}, I('down')),
+        el('div.grow', {}, [el('b', {}, g), el('span.n', {}, `${items.length} 个组件 · ${items.filter(okOf).length} 个可直接调用`)])
+      ]);
+      return el('section.card.flush.bl-grp', {}, [hd, rows]);
+    }).filter(Boolean);
+    list.replaceChildren(...(cards.length ? cards : [el('div.card', {style: 'padding:32px;text-align:center;color:var(--t3)'}, '没有符合条件的组件')]));
+  }
+  input.oninput = draw;
+  box.replaceChildren(el('div.bl-tools', {}, [el('div.search', {}, [I('search'), input]), seg]), list);
+  draw();
 }
