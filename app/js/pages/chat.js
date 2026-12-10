@@ -1,8 +1,8 @@
 // 对话：新建对话（落地页）、对话页、对话历史。所有内容来自后端，思考过程来自真实调用记录（trace）。
-import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-91';
-import { renderInstance } from '../cards.js?v=mx8rdqrp-91';
+import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-106';
+import { renderInstance } from '../cards.js?v=mx8rdqrp-106';
 import { utter } from '../utter.js?v=mx8rdqrp-6';
-import { markdown, plainText } from '../md.js?v=mx8rdqrp-91';
+import { markdown, plainText } from '../md.js?v=mx8rdqrp-106';
 import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-6';
 
 const TASK = { coding: '代码', creative: '写作', judgment: '学术写作', chat: '对话聊天', knowledge: '知识问答', data: '数据分析', planning: '多步规划' };
@@ -34,7 +34,7 @@ const bc = typeof BroadcastChannel === 'function' ? new BroadcastChannel('smart-
 if (bc) bc.onmessage = e => { dispatchEvent(new Event('conv:changed')); for (const id of [].concat(e.data?.deleted || [])) dispatchEvent(new CustomEvent('conv:deleted', { detail: id })); if (e.data?.id) dispatchEvent(new CustomEvent('conv:remote', { detail: e.data.id })); }; // v2.5 R-A514：带对话 id 的变化，正在看这个对话的其他标签页重新取
 // 2026-12-04：配置端「智能对话」复用这个对话页，用这里的钩子在标题栏右侧加按钮（用户端不设置）
 const goNew = () => (chatHooks.goNew ? chatHooks.goNew() : go('new'));
-export const chatHooks = { cardExtra: null, topActs: null, newBody: null, openConv: null, goNew: null }; // newBody：新建对话时多带的字段；openConv / goNew：配置端「对话体验」用自己的地址
+export const chatHooks = { cardExtra: null, topActs: null, newBody: null, openConv: null, goNew: null, hero: null, noCards: null }; // hero：对话体验按模式换落地页（标题、说明、示例问题、要不要路由选项）；noCards：模型路由模式不出卡片 // newBody：新建对话时多带的字段；openConv / goNew：配置端「对话体验」用自己的地址
 export const changed = (info = {}) => { dispatchEvent(new Event('conv:changed')); try { bc?.postMessage(info); } catch {} };
 // 使用者看到的报错：配置类问题（Key、余额、模型接入、策略）统一说成服务暂时不可用，原始原因在思考过程里
 const friendly = e => (/Key|余额|模型接入|策略|Base URL|HTTPS|未配置|不可用|可用的模型|模型名称/.test(e || '') ? '模型服务暂时不可用' : e || '');
@@ -307,7 +307,9 @@ export async function newChat(view) {
   let defPolicy = policyId; // defPolicy：当前身份下的默认策略，「更多」上的小圆点据此判断
   const idChip = el('div.hero-id');
   const lead = el('span.grp'), trail = el('span.grp');
+  const hk = chatHooks.hero?.() || null;
   const drawCtl = () => {
+    if (hk?.noRoute) { clear(lead); clear(trail); return; } // 智能交互模式：不出路由策略选项
     const pol = policies.find(p => p.policy_id === policyId);
     clear(lead); // 2026-12-04 用户定：去掉深度思考（联网搜索 12-01 已删）
     clear(trail, moreCtl([
@@ -316,7 +318,7 @@ export async function newChat(view) {
       routeRow({ policy: pol, get: () => route, set: v => { route = v; }, manualModel: () => manual }),
     ]));
   };
-  const c = composer({ placeholder: '今天想解决什么问题？', big: true, lead, trail, onSend: async (text, o) => { const { restore } = o;
+  const c = composer({ placeholder: hk?.placeholder || '今天想解决什么问题？', big: true, lead, trail, onSend: async (text, o) => { const { restore } = o;
     c.setDisabled(true, '正在创建对话…');
     try {
       const d = await api('/api/v2/conversations', { body: { identity, policy_id: policyId, manual_model: manual, thinking, web_search: webSearch, ...(Object.keys(route).length ? { route } : {}), ...(chatHooks.newBody || {}) } });
@@ -329,10 +331,11 @@ export async function newChat(view) {
   notice?.classList.add('hero-note');
   if (!ready.ready) c.setDisabled(true, '');
   // 示例问题：用户自己会打的整句话，点了直接发送；每条都会用到一种交互卡片
-  const tpl = fe ? (fe.starters || []).slice(0, 4) : [['layers', '预算 3 万以内，有什么客服系统套餐推荐'], ['list', '比较几家快递公司的报价和时效'], ['clock', '帮我预约下周上门安装'], ['chart', '把各地区订单量做成柱状图']]; // 产品前端：这个产品自己的示例问题
+  const tpl = hk?.starters ? hk.starters : fe ? (fe.starters || []).slice(0, 4) : [['layers', '预算 3 万以内，有什么客服系统套餐推荐'], ['list', '比较几家快递公司的报价和时效'], ['clock', '帮我预约下周上门安装'], ['chart', '把各地区订单量做成柱状图']]; // 产品前端：这个产品自己的示例问题
   const sendNow = v => { c.ta.value = v; c.ta.dispatchEvent(new Event('input')); c.send?.() ?? c.node.querySelector('button.send')?.click(); };
   view.append(el('div.hero', {}, [
-    el('div.greet', {}, [brandMark('lg'), el('h1', {}, fe ? fe.greeting || `你好，我是${fe.product.name}` : greet())]),
+    el('div.greet', {}, [brandMark('lg'), el('h1', {}, hk?.title || (fe ? fe.greeting || `你好，我是${fe.product.name}` : greet()))]),
+    hk?.sub ? el('p.hero-sub', {}, hk.sub) : null,
     idChip, c.node, notice,
     el('div.quick', {}, tpl.map(([ic, v]) => el('button', { type: 'button', onclick: () => sendNow(v) }, [I(ic), el('span', {}, el('b', {}, v))]))),
   ]));
@@ -858,7 +861,7 @@ export async function conversation(view, [id]) {
         // 文字和卡片交替的回答按 blocks 的顺序画；没有 blocks 的按「正文 → 卡片」
         const keepsTools = data.messages.slice(data.messages.indexOf(m) + 1).some(x => x.kind === 'tool_result' && x.status === 'success');
         const card = inst => { const n = renderInstance(inst, { latest: isLast || inst.state === 'submitted', onAction, readonly: !!inst.archived || (inst.state === 'interactive' && data.messages.some(x => x.status === 'running')), keepsTools }); chatHooks.cardExtra?.(inst, n); return n; }; // cardExtra：对话体验在卡片上加「组件详情」 // C-1403：生成中旧卡只读
-        const insts = m.instances || [], placed = new Set();
+        const insts = chatHooks.noCards?.() ? [] : m.instances || [], placed = new Set();
         if (m.blocks?.length) for (const b of m.blocks) {
           if (b.type === 'text') { if (b.text?.trim()) bodyEl.append(el('div.txt', {}, markdown(b.text))); continue; }
           const inst = insts.find(i => i.id === b.instance_id); if (inst && !placed.has(inst.id)) { placed.add(inst.id); bodyEl.append(card(inst)); }

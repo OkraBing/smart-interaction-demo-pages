@@ -3,11 +3,11 @@
 import {
   api, el, clear, I, seg, menu, toast, dialog, confirm, copyText, failed,
   productBar, guardLeave, replaceRoute, curProductId, state as coreState
-} from "../core.js?v=mx8rdqrp-91";
+} from "../core.js?v=mx8rdqrp-106";
 import {
   renderInstance, applyStyle, normTheme, deriveDark,
   FONT_LIST, SHADOW_STOPS, PAD_STOPS, shadowCss
-} from "../cards.js?v=mx8rdqrp-91";
+} from "../cards.js?v=mx8rdqrp-106";
 
 const STYLE = `
     /* ==========================================================================
@@ -2422,8 +2422,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     $('pv-appearance-seg').replaceChildren(
       seg([
         ['light', '浅色'],
-        ['dark', '深色'],
-        ['dual', '浅/深同屏']
+        ['dark', '深色']
       ], state.pvMode, nextMode => {
         state.pvMode = nextMode;
         if (nextMode === 'light' || nextMode === 'dark') {

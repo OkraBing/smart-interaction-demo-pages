@@ -1,4 +1,4 @@
-import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-91";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-91";const Le=`
+import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-106";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-106";const Le=`
 .shell:has(>.view>.agent-detail){min-width:0}
 .agent-detail{container-type:inline-size}
 .agent-detail-crumb{margin-bottom:var(--s3)}
@@ -339,13 +339,12 @@ function agentAccessCard(product) {
     e("div.agent-detail-identity", {}, [
       e("span", { "aria-hidden": "true" }, product.logo ? ve(product, 44) : e("span.agent-component-mark", {}, $("spark"))),
       e("div.agent-component-identity-text", {}, [
-        e("div.agent-detail-title", {}, [e("b", {}, product.name), e("span.tag.b", {}, "Agent")]),
-        e("div.agent-component-id", {}, [e("span", {}, "Agent ID"), agentIdControl(product, "Agent ID")])
+        e("div.agent-detail-title", {}, [e("b", {}, product.name)]),
+        e("div.agent-component-id", {}, [e("span", {}, "产品 ID"), agentIdControl(product, "产品 ID")])
       ])
     ]),
     e("div.agent-component-status", {}, [
-      agentStatus(product),
-      e("small", {}, ["最后连接：", lastConnection])
+      agentStatus(product)
     ])
   ]);
 }
@@ -668,10 +667,9 @@ async function Re(target, { initialTab = "basic" } = {}) {
   const defaults = isNew ? await H() : null;
   const product = isNew ? null : await loadAccessProduct(productId);
   if (initialTab === "access" && product) {
-    const test = isBuiltin ? null : e("button.btn.l", {
-      type: "button", onclick: () => D(test, () => testComponentAccess(product))
-    }, "测试");
-    const sync = isBuiltin ? null : renderPackageSync(product);
+    // 2026-12-10 用户定：组件接入统一走 MCP，页面只放产品卡片和前后端两个地址
+    const test = null;
+    const sync = null;
     const drawer = oe({
       title: "组件接入", side: true, okText: "完成", cancelText: null,
       footerAction: test,
@@ -983,7 +981,7 @@ async function showAgentDetail(view, productId) {
 
   function access() {
     if (isBuiltin) return renderBuiltinAccess({ linkToList: true });
-    return e("div.agent-access-drawer-body", {}, [renderPackageSync(product).node, renderAccess(product)]);
+    return e("div.agent-access-drawer-body", {}, [agentAccessCard(product), renderAccess(product)]);
   }
 
   function render() {
@@ -1097,56 +1095,17 @@ function renderBuiltinRouting({ linkToList = false } = {}) {
   ]);
 }
 
-function renderAccess(product, id = "agent-detail-method") {
-  const controls = e("div.agent-access-controls");
-  const content = e("div.agent-access-panels", { id: `${id}-panel`, role: "tabpanel" });
-
-  function selectMethod(next) {
-    j = next;
-    localStorage.setItem("pp-access", next);
-    renderMethod();
-    controls.querySelector('[aria-selected="true"]').focus();
-  }
-
-  function renderMethod() {
-    const choices = [["embed", "嵌入代码"], ["sdk", "SDK"]];
-    const selected = j === "sdk" ? "sdk" : "embed";
-    const methods = fe(choices, selected, selectMethod);
-    methods.setAttribute("aria-label", "组件接入方式");
-    methods.querySelectorAll('[role="tab"]').forEach((button, index) => {
-      const [key] = choices[index];
-      button.id = `${id}-${key}`;
-      button.tabIndex = key === selected ? 0 : -1;
-      button.setAttribute("aria-controls", content.id);
-      button.addEventListener("keydown", event => {
-        const destination = { Home: "embed", End: "sdk", ArrowLeft: choices[1 - index][0], ArrowRight: choices[1 - index][0] }[event.key];
-        if (!destination) return;
-        event.preventDefault();
-        selectMethod(destination);
-      });
-    });
-    const sections = selected === "sdk" ? [
-      e("section.agent-access-section", {}, [
-        accessHeading("code", "SDK 接入", "在项目中安装 SDK，再初始化组件包。"),
-        F(ke(product), "SDK 代码", null, "复制")
-      ])
-    ] : [
-      e("section.agent-access-section", {}, [
-        accessHeading("code", "前端接入", "将代码放在网页的 </body> 前，加载组件包并渲染交互卡片。"),
-        F(_e(product), "嵌入代码", null, "复制")
-      ]),
-      e("section.agent-access-section", {}, [
-        accessHeading("plug", "后端代码", "放在服务端。按回答由谁生成，选一种写法。"),
-        renderBackendCode(product)
-      ])
-    ];
-    w(controls, methods, accessDocs());
-    content.setAttribute("aria-labelledby", `${id}-${selected}`);
-    w(content, sections);
-  }
-
-  renderMethod();
-  return e("div.pd-access.agent-component-access", {}, [controls, content]);
+function renderAccess(product) {
+  // 2026-12-10 用户定：通过 MCP 接入，只展示前端、后端两个接口地址
+  const base = new URL(Z("/"), location.href).origin;
+  const pid = encodeURIComponent(product.product_id);
+  const rows = [
+    ["code", "前端接口地址", "网页通过它加载组件并渲染交互卡片", `${base}/mcp/${pid}/ui`],
+    ["plug", "后端接口地址", "服务端通过它让回答模型调用组件、接收用户提交", `${base}/mcp/${pid}/server`]
+  ];
+  return e("div.pd-access.agent-component-access", {}, rows.map(([icon, title, desc, url]) =>
+    e("section.agent-access-section", {}, [accessHeading(icon, title, desc), Q(url, title)])
+  ));
 }
 
 const accessInfo = description => e("span.pd-i", {

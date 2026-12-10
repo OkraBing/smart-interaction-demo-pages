@@ -386,6 +386,18 @@
     .toggle-row small { font-size: 12px; color: var(--t3); }
 
     /* 预览画布：嵌入右大卡片内的浅灰对话舞台 */
+    /* 带搜索的下拉 */
+    .sp-pick { position: relative; }
+    .sp-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+    .sp-btn::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid var(--t3); border-bottom: 1.5px solid var(--t3); transform: rotate(45deg) translateY(-2px); flex: none; margin-right: 4px; }
+    .sp-pop { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 10px 28px rgba(15,23,42,.14); padding: 8px; }
+    .sp-pop[hidden] { display: none; }
+    .sp-list { max-height: 280px; overflow: auto; margin-top: 6px; }
+    .sp-g { padding: 6px 8px 2px; font-size: 11.5px; color: var(--t3); }
+    .sp-o { display: block; width: 100%; padding: 7px 8px; border: 0; background: none; border-radius: 6px; font: inherit; font-size: 13px; text-align: left; color: var(--t1); cursor: pointer; }
+    .sp-o:hover, .sp-o.act { background: var(--hover, #F0F2F5); }
+    .sp-o.on { color: var(--blue-a); font-weight: 600; }
+    .sp-empty { padding: 14px 8px; font-size: 12.5px; color: var(--t3); text-align: center; }
     .pv-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .pv-canvas {
       flex: 1 0 auto; /* 内容多时撑高，由外层预览栏滚动 */ padding: 16px; min-height: 280px;
@@ -526,7 +538,13 @@
     /* 交互这一步 */
     .ix-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border-top:1px solid var(--line); }
     .ix-row:first-of-type { border-top:0; }
-    .ix-row b { display:block; font-size:13.5px; color:var(--t1); }
+    .ix-row b { display:block; font-size:13px; font-weight:500; color:var(--t1); }
+    /* 「绑定动作」是母项，下面几项是子项：标题更大，子项缩进并加一条竖线 */
+    #ix-bind > .form-sec-head h3 { font-size:15px; }
+    #ix-bind > :not(.form-sec-head) { margin-left:4px; padding-left:14px; border-left:2px solid var(--line); }
+    #ix-bind > .ix-row { border-top:0; padding:10px 0 10px 14px; }
+    .ix-row .seg.w3 { width:auto; grid-template-columns:repeat(3,auto); }
+    .ix-row .seg.w3 button { padding:0 12px; white-space:nowrap; }
     .ix-row small { font-size:12px; color:var(--t3); }
     .ix-row .seg { width:160px; display:grid; grid-template-columns:1fr 1fr; flex:none; }
     .ix-chips { display:flex; flex-wrap:wrap; gap:6px; }
@@ -581,7 +599,7 @@
             <p class="head-d">左侧分步配置，右侧实时预览和测试</p>
           </div>
           <div class="acts" style="padding-top:2px;">
-            <a class="btn s" href="../composite-component-create-design/">切换为新增组合组件 →</a>
+            <span id="head-acts" style="display:flex;gap:8px"></span>
           </div>
         </div>
       </header>
@@ -603,7 +621,7 @@
                 <div class="f-grid2">
                   <div class="field"><label class="req" for="f-name">组件名称</label><input id="f-name" class="in" maxlength="24"></div>
                   <div class="field"><label class="req" for="f-id">组件标识</label><input id="f-id" class="in mono" maxlength="40"></div>
-                  <div class="field">
+                  <div class="field" hidden style="display:none">
                     <label class="req">创建方式</label>
                     <div class="seg" role="group" aria-label="创建方式" style="width:100%;display:grid;grid-template-columns:1fr 1fr;">
                       <button type="button" class="on" id="src-builtin">基于内置组件</button>
@@ -621,7 +639,8 @@
                   </div>
                   <div class="field" id="field-tpl">
                     <label class="req" for="f-tpl">内置组件</label>
-                    <select id="f-tpl" class="in"></select>
+                    <select id="f-tpl" class="in" hidden style="display:none"></select>
+                    <div class="sp-pick" id="tpl-pick"></div>
                   </div>
                   <div class="field">
                     <label class="req">AI 使用方式</label>
@@ -632,7 +651,7 @@
                       </button>
                       <button type="button" class="source-btn" data-aimode="ai_fixed" aria-checked="false">
                         <b>内容固化</b>
-                        <small>模型只判断何时调用，不传参数，内容全部用配置好的固定值；适合确认、固定选项与合规提示。</small>
+                        <small>模型只判断何时调用，不传参数，内容全部用配置好的固定内容；适合确认、固定选项与合规提示。</small>
                       </button>
                     </div>
                     <div class="fixed-box" id="fixed-box" hidden></div>
@@ -685,7 +704,7 @@
             <div id="step-style" hidden>
               <!-- ========== A. 基于内置组件的样式视图 ========== -->
               <div id="style-builtin-view">
-              <!-- 区块 1：组件外观参数，各自定 AI 权限。语义色最多限范围，布局类只能固定值 -->
+              <!-- 区块 1：组件外观参数，各自定 AI 权限。语义色最多限定范围，布局类只能固定内容 -->
               <section class="form-sec">
                 <div class="form-sec-head">
                   <h3>组件样式 <span class="tag blue" id="sem-comp-tag" style="margin-left:6px;font-weight:500;">BUTTON</span></h3>
@@ -722,14 +741,14 @@
                   </div>
                 </div>
 
-                <!-- 自定义覆盖模式：主强调色可固定覆盖或限定在色板里，其余都是固定值 -->
+                <!-- 自定义覆盖模式：主强调色可固定覆盖或限定在色板里，其余都是固定内容 -->
                 <div id="st-controls" hidden style="display:flex;flex-direction:column;gap:18px;margin-top:6px;">
                   <div class="st-row">
                     <div class="st-row-head">
                       <label>主强调色 <code class="xs muted">accent</code> <code class="xs muted" id="st-color-hex">#2563eb</code></label>
                       <div class="ai-mode-seg" data-tokenmode="accent">
-                        <button type="button" class="on" data-am="fixed">固定值</button>
-                        <button type="button" data-am="range">限范围</button>
+                        <button type="button" class="on" data-am="fixed">固定内容</button>
+                        <button type="button" data-am="range">限定范围</button>
                       </div>
                     </div>
                     <div class="swatch-row" id="accent-swatches">
@@ -792,12 +811,12 @@
 
             <!-- 步骤 3：数据（输入参数 + 交互与回传 + 折叠高级设置） -->
             <div id="step-data" hidden>
-              <!-- 1A. 输入参数：每个参数定 AI 权限。内容固化时AI 权限整列锁成固定值，直接在表里填值 -->
+              <!-- 1A. 输入参数：每个参数定 AI 权限。内容固化时AI 权限整列锁成固定内容，直接在表里填值 -->
               <section class="form-sec" id="data-dynamic-sec">
                 <div class="form-sec-head">
                   <h3>输入参数 <span class="tag" id="data-src-tag" style="margin-left:6px;font-weight:400;">来自内置组件</span></h3>
                   <div style="display:flex;align-items:center;gap:8px;">
-                    <div class="seg" role="group" aria-label="数据配置模式">
+                    <div class="seg" role="group" aria-label="数据配置模式" hidden style="display:none">
                       <button type="button" class="on" data-datamode="form">表单</button>
                       <button type="button" data-datamode="json">JSON</button>
                     </div>
@@ -948,23 +967,25 @@
               <section class="form-sec" id="ix-bind">
                 <div class="form-sec-head"><h3>绑定动作</h3></div>
                 <div class="ix-row">
-                  <div><b>数据回传</b><small>用户提交后，把选中的字段交给回答模型</small></div>
+                  <div><b>数据回传</b><small>用户提交后，把选中的内容写进用户发出的那句话</small></div>
                   <div class="seg" role="group" aria-label="数据回传" id="ret-seg2"><button type="button" data-ret2="yes">是</button><button type="button" data-ret2="no">否</button></div>
                 </div>
                 <div id="ix-ret-box"></div>
                 <div class="ix-row">
-                  <div><b>跳转链接</b><small>卡片上放一个链接按钮，点击后新窗口打开</small></div>
-                  <div class="seg" role="group" aria-label="跳转链接" id="link-seg"><button type="button" data-link="yes">是</button><button type="button" data-link="no">否</button></div>
+                  <div><b>点击后</b><small>用户点提交或确认后做什么</small></div>
+                  <div class="seg w3" role="group" aria-label="点击后" id="link-seg"><button type="button" data-link="chat">触发新一轮对话</button><button type="button" data-link="jump">跳转</button><button type="button" data-link="fn">触发自定义函数</button></div>
                 </div>
-                <div id="link-box" class="f-grid2" hidden>
-                  <div class="field"><label class="req" for="link-label">按钮文字</label><input id="link-label" class="in" maxlength="12" value="查看详情"></div>
-                  <div class="field"><label class="req" for="link-url">链接地址</label><input id="link-url" class="in mono" placeholder="https://"><span class="help" id="link-err"></span></div>
+                <div id="link-box" hidden>
+                  <div class="field"><label class="req" for="link-url">跳转地址</label><input id="link-url" class="in mono" placeholder="https://"><span class="help" id="link-err"></span><span class="help">新窗口打开。按钮上的文字在参数字段里填</span></div>
+                </div>
+                <div id="fn-box" hidden>
+                  <div class="field"><label class="req" for="link-fn">函数名</label><input id="link-fn" class="in mono" placeholder="例如：onOrderConfirm"><span class="help">接入方页面里注册的函数，点击时带上用户提交的内容调用</span></div>
                 </div>
                 <div id="ix-echo-slot"></div>
-                <div class="field" style="margin-top:14px">
-                  <label for="ix-utter">交互之后，用户在对话里说的话</label>
-                  <input id="ix-utter" class="in" value="已选择「{选项}」">
-                  <span class="help">用户操作卡片后，对话里以用户身份显示这句话，再由回答模型接着回答。<code>{选项}</code> 会换成用户选的内容</span>
+                <div class="field" style="margin-top:14px" id="utter-box">
+                  <label for="ix-utter">提交或确认后，用户在对话里发出的话</label>
+                  <input id="ix-utter" class="in" value="帮我查询XXXXX订单">
+                  <span class="help">用户点提交或确认后，卡片不直接执行动作，而是以用户身份在对话里发出这句话（如「帮我查询XXXXX订单」「确认」），模型把它当作新一轮提问，重新判断意图再回答</span>
                 </div>
               </section>
             </div>
@@ -989,7 +1010,7 @@
                   <h3>样式参数授权 <span class="xs muted" style="margin-left:6px;font-weight:400;">可选 · 授权 AI 动态切换外观</span></h3>
                   <button type="button" class="btn s" id="btn-add-cstyle">+ 新增样式参数</button>
                 </div>
-                <p class="card-sub">声明交给 AI 控制的样式参数（通过 <code>CMP.style</code> 传入下方 JS），每个参数单独定 AI 权限：<code>固定值 / 限范围 / AI 自由</code>，并实时同步到右侧「模型协议」。颜色最多到限范围。</p>
+                <p class="card-sub">声明交给 AI 控制的样式参数（通过 <code>CMP.style</code> 传入下方 JS），每个参数单独定 AI 权限：<code>固定内容 / 限定范围 / AI 生成</code>，并实时同步到右侧「模型协议」。颜色最多到限定范围。</p>
                 <div class="tbl-wrap">
                   <table class="spec-tbl" id="tbl-cstyles">
                     <thead>
@@ -1188,8 +1209,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-91"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-91"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-106"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-106"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1201,7 +1222,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     document.querySelector('.wb-stage .stage-tabs')?.setAttribute('hidden', '');
     const ai = document.querySelector('[data-aimode]')?.closest('.field');
     const data = document.getElementById('step-data');
-    if (ai && data) { const sec = document.createElement('section'); sec.className = 'form-sec'; sec.append(ai); data.prepend(sec); }
+    if (ai && data) { const sec = document.createElement('section'); sec.className = 'form-sec'; sec.append(ai); data.prepend(sec); sec.hidden = true; sec.style.display = 'none'; /* 2026-12-10 用户定：不再选「AI 填写 / 内容固化」，固定内容直接在参数字段里逐个选 */ }
     // 「是否数据回传」挪到「交互」这一步，参数字段里不再显示
     const rs = document.getElementById('ret-seg')?.closest('.form-sec'); if (rs) rs.style.display = 'none';
     for (const el of [document.querySelector('[aria-label="适用范围"]'), document.getElementById('f-tags'), document.getElementById('f-cat'), document.getElementById('f-desc')]) {
@@ -1372,10 +1393,10 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   const hasNum = v => String(v ?? '').trim() !== '' && !isNaN(Number(v));
 
   // ===== AI 权限 =====
-  // 内容固化：模型不传参，除「仅运行时」外的参数都按固定值处理。state 里原来的 AI 权限不动，切回「AI 填写内容」还在
+  // 内容固化：模型不传参，除「仅运行时」外的参数都按固定内容处理。state 里原来的 AI 权限不动，切回「AI 填写内容」还在
   const isFixedMode = () => state.aiMode === 'ai_fixed';
   const effPerm = f => (isFixedMode() && f.perm !== 'runtime') ? 'fixed' : f.perm;
-  // 限范围能填什么：枚举和字符串填可选值，数值填区间，数组填项数；布尔和对象没有范围可限
+  // 限定范围能填什么：枚举和字符串填可选值，数值填区间，数组填项数；布尔和对象没有范围可限
   const rangeKind = t => (t === 'enum' || t === 'string') ? 'vals' : t === 'number' ? 'num' : t === 'array' ? 'items' : '';
   // 编辑已有组件时，字符串参数原来限的是字数（minLength / maxLength），这类参数带 rk: 'len'
   const rkOf = f => f.rk || rangeKind(f.type);
@@ -1399,7 +1420,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     return s;
   }
   // 单个参数的定义，标准 JSON Schema 写法：枚举是 string + enum，区间是 minimum / maximum，项数是 minItems / maxItems
-  // full = true 时带上默认值和固定值，给「JSON」视图用；交给模型的参数定义不带
+  // full = true 时带上默认值和固定内容，给「JSON」视图用；交给模型的参数定义不带
   function fieldSpec(f, full) {
     const perm = effPerm(f);
     const spec = { type: f.type === 'enum' ? 'string' : f.type, description: f.desc || '' };
@@ -1419,14 +1440,14 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     }
     return spec;
   }
-  // 参数表里还没填全的地方：限范围缺取值范围，固定值缺值
+  // 参数表里还没填全的地方：限定范围缺取值范围，固定内容缺值
   function fieldIssues() {
     const out = [];
     state.fields.forEach(f => {
       const n = f.name.trim() || '未命名参数';
       const perm = effPerm(f);
       if (perm === 'restrict' && !rangeOk(f)) out.push(`${n} 缺取值范围`);
-      if (perm === 'fixed' && f.req && !String(f.def ?? '').trim()) out.push(`${n} 缺固定值`);
+      if (perm === 'fixed' && f.req && !String(f.def ?? '').trim()) out.push(`${n} 缺固定内容`);
     });
     return out;
   }
@@ -1562,6 +1583,40 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
 
   // 2026-12-10 用户定：去掉「类型」下拉，内置组件一个下拉里按类型分组列全；类型跟着选中的组件走
   const builtinAll = () => Object.entries(builtinByType).flatMap(([t, list]) => list.map(item => ({ ...item, type: t })));
+  // 内置组件下拉：带搜索。select 仍是数据来源，这里只换展示
+  const tplPick = (() => {
+    const box = $('tpl-pick'), sel = $('f-tpl');
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'in sp-btn'; btn.setAttribute('aria-haspopup', 'listbox');
+    const pop = document.createElement('div'); pop.className = 'sp-pop'; pop.hidden = true;
+    const q = document.createElement('input'); q.className = 'in'; q.type = 'search'; q.placeholder = '搜索组件名称'; q.setAttribute('aria-label', '搜索内置组件');
+    const list = document.createElement('div'); list.className = 'sp-list'; list.setAttribute('role', 'listbox');
+    pop.append(q, list); box.append(btn, pop);
+    let act = 0;
+    const draw = () => {
+      const kw = q.value.trim().toLowerCase(); let n = 0, html = '';
+      [...sel.querySelectorAll('optgroup')].forEach(g => {
+        const os = [...g.querySelectorAll('option')].filter(o => !kw || o.textContent.toLowerCase().includes(kw) || o.value.toLowerCase().includes(kw));
+        if (!os.length) return;
+        html += `<div class="sp-g">${esc(g.label)}</div>` + os.map(o => `<button type="button" role="option" class="sp-o ${o.value === sel.value ? 'on' : ''} ${n++ === act ? 'act' : ''}" data-v="${esc(o.value)}">${esc(o.textContent)}</button>`).join('');
+      });
+      list.innerHTML = html || '<div class="sp-empty">没有找到这个组件</div>';
+      list.querySelectorAll('.sp-o').forEach(b => { b.onclick = () => pick(b.dataset.v); });
+      list.querySelector('.sp-o.act')?.scrollIntoView({ block: 'nearest' });
+    };
+    const close = () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+    const pick = v => { close(); if (v !== sel.value) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); } refresh(); btn.focus(); };
+    const refresh = () => { btn.textContent = sel.selectedOptions[0]?.textContent || '选择内置组件'; btn.disabled = sel.disabled; };
+    btn.onclick = () => { if (!pop.hidden) return close(); pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); q.value = ''; act = Math.max(0, [...sel.options].findIndex(o => o.value === sel.value)); draw(); q.focus(); };
+    q.oninput = () => { act = 0; draw(); };
+    q.onkeydown = e => {
+      const os = list.querySelectorAll('.sp-o');
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); act = Math.max(0, Math.min(os.length - 1, act + (e.key === 'ArrowDown' ? 1 : -1))); draw(); }
+      else if (e.key === 'Enter') { e.preventDefault(); os[act] && pick(os[act].dataset.v); }
+      else if (e.key === 'Escape') { close(); btn.focus(); }
+    };
+    document.addEventListener('mousedown', e => { if (!box.contains(e.target)) close(); });
+    return { refresh };
+  })();
   function populateBuiltinOptions(cat, selectId) {
     $('f-tpl').innerHTML = Object.entries(builtinByType).filter(([, list]) => list.length)
       .map(([t, list]) => `<optgroup label="${t}">${list.map(item => `<option value="${item.id}">${item.label}</option>`).join('')}</optgroup>`).join('');
@@ -1610,7 +1665,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
   // 目录加载后，可选的内置组件按目录重建（可直接调用、未隐藏的分组）
   function builtinListFromCatalog(cat) {
-    const HIDDEN = ['内置组合组件', '布局', '导航', '装饰与辅助'], PRESET = { 确认: 'button', 选择: 'select', 填写: 'input', 展示: 'card' };
+    const HIDDEN = ['内置组合组件', '布局', '导航', '装饰与辅助', '复合业务组件'], PRESET = { 确认: 'button', 选择: 'select', 填写: 'input', 展示: 'card' };
     const out = { 展示: [], 选择: [], 填写: [], 确认: [] };
     for (const [g, list] of Object.entries(cat.groups || {})) {
       if (HIDDEN.includes(g)) continue;
@@ -1676,7 +1731,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     $('btn-prev').hidden = curIdx === 0;
     const isLast = curIdx === steps.length - 1;
     $('btn-next').hidden = isLast;
-    $('btn-publish').hidden = !isLast;
+    $('btn-publish').hidden = false; // 2026-12-10：保存草稿、创建并上线放到右上角，一直可点
     if (!isLast) $('btn-next').textContent = "下一步";
   }
 
@@ -1692,10 +1747,10 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   // Prompt 里的回传说明：用户的选项会被回传
   function returnNote() {
     const names = state.actMode === 'display' ? [] : state.outputs.filter(o => o.name.trim()).map(o => o.desc ? `${o.desc}（${o.name.trim()}）` : o.name.trim());
-    return names.length ? `用户的选项会被回传：${names.join('、')}。提交后交给回答模型，据此继续回答。` : '';
+    return names.length ? `用户提交后，选中的内容（${names.join('、')}）会以用户身份发回对话。把它当作用户的新一轮提问，重新判断意图再回答。` : '';
   }
   // ===== 交互这一步 =====
-  state.link = { on: false, label: '查看详情', url: '' };
+  state.link = { type: 'chat', url: '', fn: '' }; // 点击后：chat 触发新一轮对话 / jump 跳转 / fn 触发自定义函数
   // 会产生交互的字段：内置组件里交互分组的可定义字段；再列出这个组件会触发的事件
   function interactionFields() {
     const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
@@ -1721,15 +1776,19 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     document.querySelectorAll('#ret-seg2 [data-ret2]').forEach(b => b.classList.toggle('on', (b.dataset.ret2 === 'yes') === ret));
     // 数据回传选「是」：勾选要回传的参数字段，下面是回传字段表和群体决策回显
     const rb = $('ix-ret-box');
+    const outs = $('act-outputs-wrap'); // 先取出来再重画，免得被 innerHTML 一起清掉
+    if (outs?.parentElement === rb) outs.remove();
     rb.innerHTML = ret ? `<div class="xs muted">回传哪些字段</div><div class="ix-pick">${state.fields.filter(f => f.name.trim()).map((f, i) => `<label><input type="checkbox" data-rpick="${i}" ${isReturned(f) ? 'checked' : ''}> <code class="mono">${esc(f.name)}</code></label>`).join('')}</div>` : '';
     rb.querySelectorAll('[data-rpick]').forEach(el => { el.onchange = () => { setReturned(state.fields.filter(f => f.name.trim())[Number(el.dataset.rpick)], el.checked); renderOutputsTable(); renderPreview(); }; });
-    const outs = $('act-outputs-wrap');
-    if (outs && outs.parentElement !== rb && ret) rb.append(outs);
+    if (outs && ret) rb.append(outs);
+    else if (outs && !outs.isConnected) { outs.hidden = true; rb.after(outs); }
     if (outs) outs.hidden = !ret;
-    document.querySelectorAll('#link-seg [data-link]').forEach(b => b.classList.toggle('on', (b.dataset.link === 'yes') === state.link.on));
-    $('link-box').hidden = !state.link.on;
+    document.querySelectorAll('#link-seg [data-link]').forEach(b => b.classList.toggle('on', b.dataset.link === state.link.type));
+    $('link-box').hidden = state.link.type !== 'jump';
+    $('fn-box').hidden = state.link.type !== 'fn';
+    $('utter-box').hidden = state.link.type !== 'chat';
     const urlOk = /^https:\/\/\S+$/.test(state.link.url);
-    $('link-err').textContent = state.link.on && state.link.url && !urlOk ? '要以 https:// 开头' : '';
+    $('link-err').textContent = state.link.type === 'jump' && state.link.url && !urlOk ? '要以 https:// 开头' : '';
   }
   // 组件 Prompts（组件协议）：组件描述 + 参数字段 + 交互
   function buildPromptsText() {
@@ -1745,10 +1804,10 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     }
     lines.push('', '## 交互');
     const outs = state.actMode === 'display' ? [] : state.outputs.filter(o => o.name.trim()).map(o => o.name.trim());
-    lines.push('- 数据回传：' + (outs.length ? '是，用户的选项会被回传：' + outs.join('、') : '否'));
-    lines.push('- 跳转链接：' + (state.link.on ? `是，按钮「${state.link.label || '查看详情'}」打开 ${state.link.url || '（未填）'}` : '否'));
-    lines.push('- 群体决策回显：' + ($('d-echo-on')?.checked ? '开启，提交后显示大家的选择占比' : '关闭'));
-    lines.push(`- 交互之后，用户在对话里说：「${$('ix-utter')?.value.trim() || '已选择「{选项}」'}」`);
+    lines.push('- 提交时带上的内容：' + (outs.length ? outs.join('、') + '（写进用户发出的那句话里）' : '不带'));
+    if (state.link.type === 'jump') lines.push(`- 用户点提交或确认后：新窗口打开 ${state.link.url || '（未填地址）'}，不产生新的对话。`);
+    else if (state.link.type === 'fn') lines.push(`- 用户点提交或确认后：调用接入方的函数 ${state.link.fn || '（未填函数名）'}，带上用户提交的内容，不产生新的对话。`);
+    else lines.push(`- 用户点提交或确认后：卡片不直接执行动作，而是以用户身份在对话里发出「${$('ix-utter')?.value.trim() || '帮我查询XXXXX订单'}」。把这句话当作用户的新一轮提问，重新判断意图，再决定回答或调用哪个组件。`);
     return lines.join('\n');
   }
   function renderRetSeg() {
@@ -1760,7 +1819,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const fixedAll = isFixedMode();
     const tbl = $('tbl-fields');
     const anyFixed = state.fields.some(f => effPerm(f) === 'fixed');
-    // 「默认值」列：AI 权限是固定值的行填的是值，必填；内容固化时整列都是值
+    // 「默认值」列：AI 权限是固定内容的行填的是值，必填；内容固化时整列都是值
     const valHead = fixedAll ? '值' : anyFixed ? '默认值 / 值' : '默认值';
     // 基于内置：字段名、类型是只读文字，叠在一列里，整张表不用横向滚动。空白自定义列多，表可横向滚动，删除列贴右
     tbl.style.minWidth = builtin ? '620px' : '920px';
@@ -1783,7 +1842,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const rank = { allow: 3, restrict: 2, fixed: 1 };
     const permCell = (f, idx) => {
       const eff = effPerm(f);
-      // 基于内置：内置里是固定值、仅运行时的不能放开，其余只能往下收紧
+      // 基于内置：内置里是固定内容、仅运行时的不能放开，其余只能往下收紧
       const lockedByBase = builtin && (f.base === 'fixed' || f.base === 'runtime');
       const ceil = builtin ? (rank[f.base] || 0) : 3;
       const opt = (v, text) => {
@@ -1791,13 +1850,13 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         if (v === 'runtime') off = builtin && f.base !== 'runtime';
         else if (rank[v] > ceil) off = true;
         if (v === 'restrict' && !rkOf(f)) off = true;
-        // 内容固化：模型不传参，只能在「固定值」和「仅运行时」之间选
+        // 内容固化：模型不传参，只能在「固定内容」和「仅运行时」之间选
         if (fixedAll) off = v === 'allow' || v === 'restrict' || (v === 'runtime' && builtin && f.base !== 'runtime');
         return `<option value="${v}" ${eff === v ? 'selected' : ''} ${off && eff !== v ? 'disabled' : ''}>${text}</option>`;
       };
       const why = lockedByBase ? '内置组件里不交给模型，不能放开' : '';
-      return `<select class="in" data-i="${idx}" data-k="perm" aria-label="AI 权限" ${!fixedAll && lockedByBase ? `disabled title="${why}"` : fixedAll ? 'title="内容固化：模型不传参，可选固定值或仅运行时"' : ''}>
-          ${opt('allow', 'AI 自由')}${opt('restrict', '限范围')}${opt('fixed', '固定值')}${opt('runtime', '仅运行时')}
+      return `<select class="in" data-i="${idx}" data-k="perm" aria-label="AI 权限" ${!fixedAll && lockedByBase ? `disabled title="${why}"` : fixedAll ? 'title="内容固化：模型不传参，可选固定内容或仅运行时"' : ''}>
+          ${opt('allow', 'AI 生成')}${opt('restrict', '限定范围')}${opt('fixed', '固定内容')}${opt('runtime', '仅运行时')}
         </select>`;
     };
     const reqCell = (f, idx) => {
@@ -1855,7 +1914,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         const i = Number(el.dataset.i), k = el.dataset.k, f = state.fields[i];
         if (!f) return;
         f[k] = el.type === 'checkbox' ? el.checked : el.value;
-        // 布尔和对象没有范围可限，类型改过去时AI 权限退回 AI 自由
+        // 布尔和对象没有范围可限，类型改过去时AI 权限退回 AI 生成
         if (k === 'type') delete f.rk;
         if (k === 'type' && f.perm === 'restrict' && !rkOf(f)) f.perm = 'allow';
         if (k === 'perm' || k === 'type') {
@@ -1895,7 +1954,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
 
   function renderOutputsTable() {
     const tbody = $('tbl-outputs').querySelector('tbody');
-    // 选项来源：这个回传字段的可选项从哪来。群体决策回显只能统计选项是固定值的字段
+    // 选项来源：这个回传字段的可选项从哪来。群体决策回显只能统计选项是固定内容的字段
     const params = state.fields.map(f => f.name.trim()).filter(Boolean);
     state.outputs.forEach(o => { if (o.from && o.from.startsWith('param:') && !params.includes(o.from.slice(6))) o.from = ''; });
     tbody.innerHTML = state.outputs.map((o, idx) => `
@@ -1954,7 +2013,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     $('d-echo-cfg').hidden = !on.checked;
     $('d-echo-note').textContent = list.length
       ? '聚合历史用户的提交结果，在提交后展示群体选择占比'
-      : '没有选项是固定值的回传字段。模型每次给的选项不同，结果无法汇总';
+      : '没有选项是固定内容的回传字段。模型每次给的选项不同，结果无法汇总';
   }
 
   const semPropDefs = {
@@ -2010,7 +2069,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     return tplSemanticKeys[state.tpl] || tplSemanticKeys.button;
   }
 
-  // 外观参数最多能开到哪一档：语义色到限范围；布局类（宽度模式、内边距）只能固定值；其余可以到 AI 自由
+  // 外观参数最多能开到哪一档：语义色到限定范围；布局类（宽度模式、内边距）只能固定内容；其余可以到 AI 生成
   const semCeil = { color: 'range', width: 'fixed', density: 'fixed' };
   const semCeilOf = key => isFixedMode() ? 'fixed' : (semCeil[key] || 'free');
   function semMode(key) {
@@ -2112,7 +2171,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     return buildCustomChartHtml();
   }
 
-  // 预览里参数显示什么：固定值填什么显示什么；交给模型的参数显示默认值，没有就用示例内容
+  // 预览里参数显示什么：固定内容填什么显示什么；交给模型的参数显示默认值，没有就用示例内容
   const pvFixed = name => { const f = state.fields.find(x => x.name.trim() === name); return !!f && effPerm(f) === 'fixed'; };
   function pvVal(name, sample) {
     const f = state.fields.find(x => x.name.trim() === name);
@@ -2132,7 +2191,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const iconMap = { none: '', check: '✓ ', warn: '⚠ ', download: '↓ ', link: '↗ ' };
     const iconPrefix = state.tpl === 'button' ? (iconMap[state.icon] || '') : '';
     const blank = t => `<span style="color:var(--t3);font-weight:400;">${t}</span>`;
-    // 「应用到预览」的模拟参数只覆盖交给模型的参数，固定值不受影响
+    // 「应用到预览」的模拟参数只覆盖交给模型的参数，固定内容不受影响
     const text = (name, sample) => (!pvFixed(name) && state.mockLabelOverride) || pvVal(name, sample);
     const actionBtn = label => `<button type="button" class="demo-btn v-${variant} sz-${size} ${isBlock?'block':''}" ${state.tpl === 'button' ? `style="border-radius:${radius}"` : ''} data-fire="1" ${disabled}>${loading}${label}</button>`;
     const heading = t => t ? `<div style="font-size:13px;font-weight:600;margin-bottom:6px;">${esc(t)}</div>` : '';
@@ -2293,7 +2352,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   function getChecks() {
     const fixed = isFixedMode();
     const issues = [];
-    // 空白自定义 + 内容固化时不用参数表，固定值在固化数据 JSON 或代码里
+    // 空白自定义 + 内容固化时不用参数表，固定内容在固化数据 JSON 或代码里
     issues.push(...fieldIssues());
     if (!fixed && !state.fields.some(f => { const p = effPerm(f); return p === 'allow' || p === 'restrict'; })) issues.push('没有交给模型填的参数');
     // 2026-12-10：不再在这里绑定动作，回传与否由「是否数据回传」决定
@@ -2301,7 +2360,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     return [
       { label: '步骤 1 · 基本信息（名称与标识）', ok: !!($('f-name').value.trim() && $('f-id').value.trim()) },
       { label: '步骤 2 · 组件描述', ok: $('f-prompt').value.trim().length >= 16 },
-      { label: fixed ? '步骤 3 · 固定值与交互' : '步骤 3 · 参数权限与交互', ok: !issues.length, detail: issues.join('；') },
+      { label: fixed ? '步骤 3 · 固定内容与交互' : '步骤 3 · 参数权限与交互', ok: !issues.length, detail: issues.join('；') },
       { label: state.source === 'custom' ? '步骤 4 · 代码与样式' : '步骤 4 · 样式', ok: true },
       { label: '候选 token 预算', ok: !b.over, bad: '超出预算', detail: b.over ? `上线后约 ${fmtNum(b.total)} / ${fmtNum(b.budget)} tokens，超出 ${fmtNum(b.total - b.budget)}` : '' }
     ];
@@ -2320,7 +2379,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     `).join('');
   }
 
-  // 交给模型的参数定义：只有「AI 自由」「限范围」的参数进。内容固化时模型不传参，定义为空
+  // 交给模型的参数定义：只有「AI 生成」「限定范围」的参数进。内容固化时模型不传参，定义为空
   function buildToolParams() {
     const props = {}; const required = [];
     if (isFixedMode()) return { type: 'object', properties: props, required };
@@ -2338,7 +2397,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         const vals = splitList(sp.values);
         const spec = { type: isNum ? 'number' : 'string' };
         if (mode === 'range' && vals.length) spec.enum = isNum ? vals.map(Number).filter(v => !isNaN(v)) : vals;
-        spec.description = mode === 'range' ? '自定义样式参数（限范围）' : '自定义样式参数（AI 自由）';
+        spec.description = mode === 'range' ? '自定义样式参数（限定范围）' : '自定义样式参数（AI 生成）';
         props['style.' + n] = spec;
       });
     } else {
@@ -2362,7 +2421,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   function renderSchema() {
     try { $('prompts-output').textContent = buildPromptsText(); } catch {}
     const fixed = isFixedMode();
-    // 固定值不给模型，写进组件定义。空白自定义 + 内容固化时取固化数据 JSON
+    // 固定内容不给模型，写进组件定义。空白自定义 + 内容固化时取固化数据 JSON
     const fixedParams = {};
     {
       state.fields.forEach(f => { const n = f.name.trim(); if (n && effPerm(f) === 'fixed' && String(f.def ?? '').trim()) fixedParams[n] = castVal(f.type, f.def); });
@@ -2382,7 +2441,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       name: $('f-name').value.trim(),
       keywords: splitList($('f-tags').value),
       prompt: buildPromptsText(),
-      interaction: { return_data: state.actMode !== 'display', link: state.link.on ? { label: state.link.label, url: state.link.url } : null, echo: !!$('d-echo-on')?.checked, user_utterance: $('ix-utter')?.value.trim() || '' },
+      interaction: { return_data: state.actMode !== 'display', on_click: state.link.type === 'jump' ? { type: 'jump', url: state.link.url } : state.link.type === 'fn' ? { type: 'function', name: state.link.fn } : { type: 'chat', user_utterance: $('ix-utter')?.value.trim() || '' }, echo: !!$('d-echo-on')?.checked },
       tool_parameters: buildToolParams(),
       ...(fixed || Object.keys(fixedParams).length ? { fixed_params: fixedParams } : {}),
       ...(runtimeParams.length ? { runtime_params: runtimeParams } : {}),
@@ -2439,7 +2498,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   function renderFixedBox() {
     const box = $('fixed-box');
     if (!box) return;
-    // 2026-12-10 用户定：固定内容和参数字段合并，固定值只在参数表里填，这里不再单独显示
+    // 2026-12-10 用户定：固定内容和参数字段合并，固定内容只在参数表里填，这里不再单独显示
     box.hidden = true;
     if (box.hidden || box.contains(document.activeElement)) return;
     const list = LISTF().filter(f => String(f.name || '').trim() && f.perm !== 'runtime');
@@ -2470,22 +2529,23 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
 
   function renderAll() {
     try { renderInteract(); } catch {}
+    try { tplPick.refresh(); } catch {}
     $('src-builtin').classList.toggle('on', state.source === 'builtin');
     $('src-custom').classList.toggle('on', state.source === 'custom');
     $('field-tpl').hidden = state.source !== 'builtin';
     document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('on', b.dataset.scope === state.scope));
     const isCustomComp = state.source === 'custom';
     const fixed = isFixedMode();
-    // 2026-12-10 用户定：内容固化时参数表一直在，空白自定义也在表里逐个填固定值，不再换成一整段 JSON
+    // 2026-12-10 用户定：内容固化时参数表一直在，空白自定义也在表里逐个填固定内容，不再换成一整段 JSON
     $('data-dynamic-sec').hidden = false;
     $('data-custom-fixed-sec').hidden = true;
     $('pill-fill').hidden = fixed;
     $('data-src-tag').textContent = isCustomComp ? '自定义参数 · CMP.params' : '来自内置组件';
     $('data-src-hint').textContent = fixed
-      ? '内容固化：模型不传参，AI 权限全部是固定值，值在表里直接填。'
+      ? '内容固化：模型不传参，AI 权限全部是固定内容，值在表里直接填。'
       : isCustomComp
-        ? '参数通过 CMP.params 传入代码。只有「AI 自由」「限范围」的参数进入给模型的参数定义。'
-        : '参数来自内置组件，不能增删，AI 权限只能收紧。只有「AI 自由」「限范围」的参数进入给模型的参数定义。';
+        ? '参数通过 CMP.params 传入代码。只有「AI 生成」「限定范围」的参数进入给模型的参数定义。'
+        : '参数来自内置组件，不能增删，AI 权限只能收紧。只有「AI 生成」「限定范围」的参数进入给模型的参数定义。';
     const isCustomStyle = state.styleMode === 'custom';
     $('st-theme-view').hidden = isCustomStyle;
     $('st-controls').hidden = !isCustomStyle;
@@ -2563,7 +2623,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     liveStyleEl.textContent = scopeCss(raw);
   }
 
-  // 样式参数的 AI 权限：内容固化时都是固定值；颜色最多到限范围
+  // 样式参数的 AI 权限：内容固化时都是固定内容；颜色最多到限定范围
   const cstyleMode = sp => isFixedMode() ? 'fixed' : (sp.type === 'color' && sp.mode === 'free' ? 'range' : sp.mode);
 
   function renderCustomStyleProps() {
@@ -2576,10 +2636,10 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       <tr>
         <td><input class="in mono" data-ci="${idx}" data-ck="name" value="${esc(sp.name)}"></td>
         <td><select class="in mono" data-ci="${idx}" data-ck="type">${['enum','color','number','string'].map(t => `<option value="${t}" ${sp.type===t?'selected':''}>${t}</option>`).join('')}</select></td>
-        <td><select class="in" data-ci="${idx}" data-ck="mode" aria-label="AI 权限" ${fixedAll ? 'disabled title="内容固化时参数都是固定值"' : ''}>
-          <option value="fixed" ${mode==='fixed'?'selected':''}>固定值</option>
-          <option value="range" ${mode==='range'?'selected':''}>限范围</option>
-          <option value="free" ${mode==='free'?'selected':''} ${sp.type === 'color' ? 'disabled' : ''}>AI 自由</option>
+        <td><select class="in" data-ci="${idx}" data-ck="mode" aria-label="AI 权限" ${fixedAll ? 'disabled title="内容固化时参数都是固定内容"' : ''}>
+          <option value="fixed" ${mode==='fixed'?'selected':''}>固定内容</option>
+          <option value="range" ${mode==='range'?'selected':''}>限定范围</option>
+          <option value="free" ${mode==='free'?'selected':''} ${sp.type === 'color' ? 'disabled' : ''}>AI 生成</option>
         </select></td>
         <td><input class="in mono" data-ci="${idx}" data-ck="values" value="${esc(sp.values)}" placeholder="如：true, false"></td>
         <td><button type="button" class="btn g s" data-cdel="${idx}" title="删除">✕</button></td>
@@ -2707,8 +2767,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     if (tagEl) tagEl.textContent = state.source === 'custom' ? '自定义组件' : (state.builtinId || state.tpl).toUpperCase();
     const hintEl = $('sem-style-hint');
     if (hintEl) hintEl.textContent = fixedAll
-      ? '内容固化时模型不传参，外观参数全部用这里选定的固定值。'
-      : '外观参数各自定 AI 权限：固定值不交给模型；限范围时点选允许模型用的选项；AI 自由时模型在全部选项里选。语义色最多到限范围，布局类只能是固定值。';
+      ? '内容固化时模型不传参，外观参数全部用这里选定的固定内容。'
+      : '外观参数各自定 AI 权限：固定内容不交给模型；限定范围时点选允许模型用的选项；AI 生成时模型在全部选项里选。语义色最多到限定范围，布局类只能是固定内容。';
     if (!listEl) return;
 
     listEl.innerHTML = keys.map(key => {
@@ -2725,18 +2785,18 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       const freeBar = mode === 'free'
         ? `<div class="ai-free-bar"><span>AI 填写提示：</span><input class="in" data-semtip="${key}" value="${esc(cfg.tip || '')}"></div>`
         : '';
-      // 只能是固定值的不放AI 权限切换，写明原因
+      // 只能是固定内容的不放AI 权限切换，写明原因
       const seg = ceil === 'fixed'
-        ? `<span class="tag">${fixedAll ? '内容固化 · 固定值' : '布局类 · 固定值'}</span>`
+        ? `<span class="tag">${fixedAll ? '内容固化 · 固定内容' : '布局类 · 固定内容'}</span>`
         : `<div class="ai-mode-seg" data-semmode="${key}">
-              <button type="button" class="${mode==='fixed'?'on':''}" data-am="fixed">固定值</button>
-              <button type="button" class="${mode==='range'?'on':''}" data-am="range">限范围</button>
-              ${ceil === 'free' ? `<button type="button" class="${mode==='free'?'on':''}" data-am="free">AI 自由</button>` : ''}
+              <button type="button" class="${mode==='fixed'?'on':''}" data-am="fixed">固定内容</button>
+              <button type="button" class="${mode==='range'?'on':''}" data-am="range">限定范围</button>
+              ${ceil === 'free' ? `<button type="button" class="${mode==='free'?'on':''}" data-am="free">AI 生成</button>` : ''}
             </div>`;
       return `
         <div class="st-row">
           <div class="st-row-head">
-            <label>${def.label} <code class="xs muted">${key}</code>${def.note ? ` <span class="xs muted" style="font-weight:400;">· ${def.note}</span>` : ''} ${mode === 'range' ? `<span class="tag blue" style="margin-left:4px;font-weight:500;">限 ${cfg.allowed.length} 项</span>` : mode === 'free' ? `<span class="tag" style="margin-left:4px;background:#ecfdf3;color:#027a48;font-weight:500;">AI 自由</span>` : ''}</label>
+            <label>${def.label} <code class="xs muted">${key}</code>${def.note ? ` <span class="xs muted" style="font-weight:400;">· ${def.note}</span>` : ''} ${mode === 'range' ? `<span class="tag blue" style="margin-left:4px;font-weight:500;">限 ${cfg.allowed.length} 项</span>` : mode === 'free' ? `<span class="tag" style="margin-left:4px;background:#ecfdf3;color:#027a48;font-weight:500;">AI 生成</span>` : ''}</label>
             ${seg}
           </div>
           <div class="st-pills">${pillsHtml}</div>
@@ -2784,7 +2844,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     });
   }
 
-  // 主强调色：固定覆盖，或限定在色板里。内容固化时只有固定值
+  // 主强调色：固定覆盖，或限定在色板里。内容固化时只有固定内容
   const accentMode = () => isFixedMode() ? 'fixed' : state.tokenAuth.accent.mode;
   function renderTokenAuth() {
     const ac = state.tokenAuth.accent;
@@ -2797,7 +2857,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       sw.classList.toggle('ai-pick', mode === 'range' && ac.allowed.includes(c));
       sw.classList.toggle('on', mode !== 'range' && state.accent === c);
     });
-    // 限范围时只能在色板里点选，不开放任意色值
+    // 限定范围时只能在色板里点选，不开放任意色值
     $('st-color-custom').hidden = mode === 'range';
   }
 
@@ -2932,7 +2992,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     $(id).oninput = $(id).onchange = renderPreview;
   });
 
-  // 「JSON」视图：全部参数的完整定义，带AI 权限、默认值和固定值
+  // 「JSON」视图：全部参数的完整定义，带AI 权限、默认值和固定内容
   function buildFullDataSchema() {
     const properties = {};
     const required = [];
@@ -3137,7 +3197,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         group: await E.currentGroup(state.scope),
         shape: 'single', tpl: isCode ? 'custom' : state.builtinId || state.tpl, label: isCode ? '空白自定义' : builtin?.label || '',
         sample, fixedParams, publish,
-        interaction: { link: state.link.on ? { label: state.link.label, url: state.link.url } : null, userUtterance: $('ix-utter').value.trim() }
+        interaction: { onClick: state.link.type, link: state.link.type === 'jump' ? { url: state.link.url } : null, fn: state.link.type === 'fn' ? state.link.fn : null, userUtterance: state.link.type === 'chat' ? $('ix-utter').value.trim() : '' }
       });
       sessionStorage.setItem('sia-show-prompts', id);
       location.href = E.detailUrl(id);
@@ -3149,6 +3209,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       E.toast(err.message || '没能保存，请重试', { error: true });
     }
   }
+  $('head-acts').append($('btn-save-draft'), $('btn-publish'));
   $('btn-save-draft').onclick = () => createSave(false);
   $('btn-publish').onclick = () => createSave(true);
 
@@ -3302,7 +3363,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       onChange: () => renderPreview(),
       setPreviewState: k => { state.pvState = k; renderPreview(); }
     });
-    // 数据里没有的设置不显示：外观参数权限、主强调色限范围、样式参数授权、高级设置
+    // 数据里没有的设置不显示：外观参数权限、主强调色限定范围、样式参数授权、高级设置
     E.hide($('sem-style-list').closest('.form-sec'));
     E.hide(document.querySelector('[data-tokenmode="accent"]'));
     E.hide($('tbl-cstyles').closest('.form-sec'));
@@ -3354,14 +3415,14 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const currentBody = () => E.buildBody(comp, formOf());
 
     // ----- 发布前检查（编辑） -----
-    // 选填的参数是固定值时可以不填值，表示不传
+    // 选填的参数是固定内容时可以不填值，表示不传
     const editFieldIssues = () => {
       const out = [];
       state.fields.forEach(f => {
         const n = f.name.trim() || '未命名参数';
         const perm = effPerm(f);
         if (perm === 'restrict' && !rangeOk(f)) out.push(`${n} 缺取值范围`);
-        if (perm === 'fixed' && f.req && !String(f.def ?? '').trim()) out.push(`${n} 缺固定值`);
+        if (perm === 'fixed' && f.req && !String(f.def ?? '').trim()) out.push(`${n} 缺固定内容`);
       });
       return out;
     };
@@ -3384,7 +3445,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       return [
         { label: '步骤 1 · 基本信息（名称）', ok: !!name && name.length <= 20, detail: name ? '名称最多 20 字' : '请填写组件名称' },
         { label: '步骤 2 · 组件描述', ok: intent.length >= 6, detail: '「组件是什么」「适用场景」至少 6 个字' },
-        { label: fixed ? '步骤 3 · 固定值' : '步骤 3 · 参数权限', ok: !issues.length, detail: issues.join('；') },
+        { label: fixed ? '步骤 3 · 固定内容' : '步骤 3 · 参数权限', ok: !issues.length, detail: issues.join('；') },
         { label: isCode ? '步骤 4 · 代码' : '步骤 4 · 样式', ok: isCode ? codeOk() : true, detail: '代码有语法错误' },
         { label: '候选 token 预算', ok: !b.over, bad: '超出预算', detail: b.over ? `上线后约 ${fmtNum(b.total)} / ${fmtNum(b.budget)} tokens，超出 ${fmtNum(b.total - b.budget)}` : '' }
       ];
@@ -3480,8 +3541,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   document.querySelectorAll('#ret-seg2 [data-ret2]').forEach(b => {
     b.onclick = () => { state.actMode = b.dataset.ret2 === 'yes' ? 'reply' : 'display'; if (state.actMode === 'display') state.outputs = []; renderAll(); };
   });
-  document.querySelectorAll('#link-seg [data-link]').forEach(b => { b.onclick = () => { state.link.on = b.dataset.link === 'yes'; renderAll(); }; });
-  $('link-label').oninput = e => { state.link.label = e.target.value; renderSchema(); renderPreview(); };
+  document.querySelectorAll('#link-seg [data-link]').forEach(b => { b.onclick = () => { state.link.type = b.dataset.link; renderAll(); }; });
+  $('link-fn').oninput = e => { state.link.fn = e.target.value.trim(); renderSchema(); };
   $('link-url').oninput = e => { state.link.url = e.target.value.trim(); renderInteract(); renderSchema(); };
   $('ix-utter').oninput = () => renderSchema();
   $('btn-copy-prompts').onclick = () => { navigator.clipboard?.writeText($('prompts-output').textContent); };
@@ -3510,7 +3571,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   else {
     // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
     const before = JSON.stringify(state.fields);
-    fetch('../builtin-components/catalog.json?v=mx8rdqrp-91').then(r => (r.ok ? r.json() : null)).then(c => {
+    fetch('../builtin-components/catalog.json?v=mx8rdqrp-106').then(r => (r.ok ? r.json() : null)).then(c => {
       if (!c) return;
       CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
       builtinByType = builtinListFromCatalog(c);

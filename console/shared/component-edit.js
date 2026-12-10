@@ -6,8 +6,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-91', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-91', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-106', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-106', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -70,7 +70,7 @@
     ].filter(Boolean).join('，');
   }
   const LEVELS = ['allow', 'restrict', 'fixed', 'runtime'];
-  // AI 权限：存过的用存的；没存过的有取值限制是「限范围」，没有是「AI 自由」
+  // AI 权限：存过的用存的；没存过的有取值限制是「限定范围」，没有是「AI 生成」
   const levelOf = def => (LEVELS.includes(def?.['x-ai-access']) ? def['x-ai-access'] : rangeText(def) ? 'restrict' : 'allow');
   const typeOf = def => (def?.enum ? 'enum' : def?.type === 'integer' ? 'number' : ['string', 'number', 'boolean', 'array', 'object'].includes(def?.type) ? def.type : 'string');
   // 页面上能填的取值范围：可选值 / 字数 / 数值区间 / 项数
@@ -386,7 +386,7 @@
     if (form.compose) body.compose = clone(form.compose);
     return { body, errors };
   }
-  const LABELS = { name: '名称', description: '组件描述', keywords: '关键词', prompt: 'AI 使用说明', params_schema: '参数', echo: '固定值', texts: '按钮文案', values_schema: '回传字段', code: '代码', style: '样式', compose: '子组件结构' };
+  const LABELS = { name: '名称', description: '组件描述', keywords: '关键词', prompt: 'AI 使用说明', params_schema: '参数', echo: '固定内容', texts: '按钮文案', values_schema: '回传字段', code: '代码', style: '样式', compose: '子组件结构' };
   // 版本记录里的改动说明，如「修改：名称、参数」
   function changeNote(base, body, keys) {
     const labels = [...new Set(keys.map(k => (k === 'echo' && !!base.echo?.on !== !!body.echo?.on ? 'AI 使用方式' : LABELS[k])).filter(Boolean))];
@@ -832,6 +832,14 @@
     .tst-chip:hover { border-color: var(--blue-b); }
     .tst-chip.on { border-color: var(--blue); background: var(--blue-w); color: var(--blue-a); }
     .tst-skel { width: 120px; height: 26px; border-radius: 999px; background: var(--sunken); }
+    .tst-bar { height: 92px; box-sizing: border-box; }
+    .tst-chips { min-height: 28px; align-items: center; flex-wrap: nowrap; overflow: hidden; }
+    .tst-chip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .tst-tip { font-size: 12px; color: var(--t3); }
+    .tst-head .ss-btn { width: 180px; height: 30px; font-size: 12.5px; flex: none; }
+    @keyframes tst-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .tst-in { animation: tst-in .45s ease both; }
+    @media (prefers-reduced-motion: reduce) { .tst-in { animation: none; } }
     .tst-own { display: flex; gap: 6px; } .tst-own .in { flex: 1; height: 30px; font-size: 12.5px; }
     .tst-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -2px 0 2px auto; max-width: 92%; font-size: 12px; color: var(--t3); }
     .tst-strip b { color: var(--green); font-weight: 600; } .tst-strip b.no { color: var(--amber); }
@@ -850,54 +858,43 @@
       for (const c of [].concat(kids)) if (c != null && c !== false) n.append(c);
       return n;
     };
-    const st = { on: false, model: null, queries: null, active: null, sig: '', busy: false };
+    // 2026-12-10 用户定的流程：选测试模型（配过就默认上次的）→ 点「生成测试 Query」出 3 个不同的问题 → 点一个，
+    // 预览里先打出这个问题，再流式出卡片，卡片可以直接操作。测试栏高度固定，预览大小不变，不整块重画。
+    const st = { on: false, model: null, models: null, queries: null, active: null, sig: '', busy: false, round: 0 };
     try { st.model = JSON.parse(localStorage.getItem(TEST_MODEL_KEY) || 'null'); } catch {}
     const btn = h('button.btn.s.tst-btn', { type: 'button', title: '用测试模型按组件描述生成问题，看组件会不会被选中、出什么卡' }, '测试');
     const bar = h('div.tst-bar', { hidden: true });
     toolbar.append(btn);
     toolbar.after(bar);
-    // 模型生成问题（模拟）：先取组件描述里「用户可能这样问」的条目，不够时按组件是做什么的补几条常见问法
     const BANK = [
-      [/选|候选|方案|挑/, ['这几个方案你帮我挑一个', '哪个更适合我，我直接选', '给我几个选项对比一下']],
-      [/表单|填写|录入|登记|输入/, ['我要登记一下信息', '帮我把这个申请填了', '我想报名，要填什么']],
-      [/确认|提交|退款|取消|删除/, ['帮我把这单取消了', '确认没问题就提交吧', '我要申请退款']],
-      [/图表|统计|数据|趋势|表格|列表/, ['把上个月的数据列出来看看', '按月对比一下变化', '哪一项最多']],
-      [/日期|时间|预约|日程/, ['帮我约下周二下午', '这周哪天有空位']],
-      [/上传|文件|图片/, ['我要上传一份合同', '帮我传几张照片']],
+      [/选|候选|方案|挑/, ['这几个方案你帮我挑一个', '哪个更适合我，我直接选', '给我几个选项对比一下', '预算有限，推荐哪一档', '我该选基础版还是专业版']],
+      [/表单|填写|录入|登记|输入|收集/, ['我要登记一下信息', '帮我把这个申请填了', '我想报名，要填什么', '帮我查一下订单，单号我来填', '我要改收货信息']],
+      [/确认|提交|退款|取消|删除/, ['帮我把这单取消了', '确认没问题就提交吧', '我要申请退款', '把刚下的订单撤回', '这笔可以确认付款了']],
+      [/图表|统计|数据|趋势|表格|列表/, ['把上个月的数据列出来看看', '按月对比一下变化', '哪一项最多', '最近三个月的趋势怎么样', '给我一张汇总表']],
+      [/日期|时间|预约|日程/, ['帮我约下周二下午', '这周哪天有空位', '改到周五上午可以吗']],
+      [/上传|文件|图片/, ['我要上传一份合同', '帮我传几张照片', '发票怎么提交']],
     ];
+    // 模型生成问题（模拟）：组件描述里「用户可能这样问」的条目 + 按组件用途补的常见问法，每次点生成换一批
     function genQueries() {
       const text = getPrompt() || '';
       const ask = text.split(/用户可能这样问[:：]?/)[1] || '';
       const asked = [...ask.matchAll(/^\s*-\s+(.{2,40})$/gm)].map(m => m[1].trim());
       const what = (text.match(/##\s*组件是什么\s*\n([^\n]+)/) || [])[1] || text;
-      const bank = (BANK.find(([re]) => re.test(what)) || [null, ['这个怎么处理', '接下来我该怎么做', '帮我整理一下']])[1];
-      return [...new Set([...asked, ...bank])].slice(0, 4);
+      const bank = (BANK.find(([re]) => re.test(what)) || [null, ['这个怎么处理', '接下来我该怎么做', '帮我整理一下', '还有别的办法吗', '给我一个建议']])[1];
+      const pool = [...new Set([...asked, ...bank])], off = (st.round++ * 3) % pool.length;
+      return [...pool.slice(off), ...pool.slice(0, off)].slice(0, 3);
     }
     const sigOf = () => (getPrompt() || '') + '|' + (getName() || '');
-    async function pickModel() {
+    const saveModel = m => { st.model = m; localStorage.setItem(TEST_MODEL_KEY, JSON.stringify(m)); };
+    async function loadModels() {
+      if (st.models) return;
       let list = [];
       try { list = (await api('/v1/models')).models || []; } catch {}
-      list = list.filter(m => m.status !== 'disabled' && m.available !== false);
-      return new Promise(resolve => {
-        const mask = h('div', { style: 'position:fixed;inset:0;background:rgba(21,25,34,.32);z-index:80;display:grid;place-items:center' });
-        const body = h('div', { style: 'width:min(420px,92vw);background:var(--panel,#fff);border-radius:14px;padding:18px 20px;box-shadow:0 12px 32px rgba(15,23,42,.18)' }, [
-          h('b', { style: 'display:block;font-size:15px;margin-bottom:4px' }, '选择测试模型'),
-          h('p', { style: 'margin:0 0 12px;font-size:12.5px;color:var(--t3)' }, '只配一次，之后测试都用它。在「模型管理」里接入的模型都可以选。'),
-          h('div.tst-pick', {}, list.length ? list.map(m => h('label', {}, [h('input', { type: 'radio', name: 'tst-m', value: m.model_id, checked: st.model?.id === m.model_id }), m.display_name || m.model_id, h('small', {}, m.model_id)])) : h('p', { style: 'font-size:13px;color:var(--t3)' }, '还没有可用的模型，先到「模型管理」接入。')),
-          h('div', { style: 'display:flex;justify-content:flex-end;gap:8px;margin-top:14px' }, [
-            h('button.btn', { type: 'button', onclick: () => { mask.remove(); resolve(null); } }, '取消'),
-            h('button.btn.p', { type: 'button', onclick: () => {
-              const v = body.querySelector('input[name=tst-m]:checked'); if (!v) return;
-              const m = list.find(x => x.model_id === v.value); mask.remove(); resolve({ id: m.model_id, name: m.display_name || m.model_id });
-            } }, '确定')
-          ])
-        ]);
-        mask.append(body); mask.onclick = e => { if (e.target === mask) { mask.remove(); resolve(null); } };
-        document.body.append(mask);
-      });
+      st.models = list.filter(m => m.status !== 'disabled' && m.available !== false).map(m => ({ id: m.model_id, name: m.display_name || m.model_id }));
+      if (st.models.length && !st.models.some(m => m.id === st.model?.id)) saveModel(st.models[0]); // 没配过：先用第一个，可以再换
     }
     async function generate() {
-      st.busy = true; st.queries = null; draw();
+      st.busy = true; draw();
       await new Promise(r => setTimeout(r, 700));
       st.queries = genQueries(); st.sig = sigOf(); st.busy = false; draw();
     }
@@ -905,46 +902,117 @@
       btn.classList.toggle('on', st.on);
       bar.hidden = !st.on;
       if (!st.on) return;
+      const sel = h('select.in', { 'aria-label': '测试模型', style: 'width:180px;height:30px;font-size:12.5px', onchange: e => { const m = st.models.find(x => x.id === e.target.value); if (m) saveModel(m); } },
+        (st.models || []).map(m => h('option', { value: m.id, selected: m.id === st.model?.id }, m.name)));
       const stale = st.queries && st.sig !== sigOf();
-      const own = h('input.in', { placeholder: '自己写一个问题试试', onkeydown: e => { if (e.key === 'Enter' && own.value.trim()) run(own.value.trim()); } });
-      bar.replaceChildren(...[
-        h('div.tst-head', {}, ['测试模型：', h('b', {}, st.model?.name || '未配置'),
-          h('button.btn.g.s', { type: 'button', onclick: async () => { const m = await pickModel(); if (m) { st.model = m; localStorage.setItem(TEST_MODEL_KEY, JSON.stringify(m)); draw(); } } }, '更换'),
+      bar.replaceChildren(
+        h('div.tst-head', {}, [h('span', {}, '测试模型'), st.models?.length ? sel : h('span', { style: 'color:var(--t3)' }, st.models ? '还没有可用的模型，先到「模型管理」接入' : '读取中…'),
+          h('button.btn.s' + (st.queries ? '' : '.p'), { type: 'button', disabled: st.busy || !st.model, onclick: generate }, st.busy ? '生成中…' : st.queries ? '换一批' : '生成测试 Query'),
           h('span.tag', { title: '原型没有后端：问题和判断由页面模拟' }, '模拟')]),
-        stale ? h('div', { style: 'font-size:12px;color:var(--amber)' }, ['组件描述改过了，测试问题可能不准。 ', h('button.btn.g.s', { type: 'button', onclick: generate }, '重新生成')]) : null,
         h('div.tst-chips', {}, st.busy ? [h('span.tst-skel'), h('span.tst-skel'), h('span.tst-skel')]
-          : (st.queries || []).map(q => h('button.tst-chip' + (st.active?.q === q ? '.on' : ''), { type: 'button', onclick: () => run(q) }, q))),
-        h('div.tst-own', {}, [own, h('button.btn.s', { type: 'button', onclick: () => own.value.trim() && run(own.value.trim()) }, '试一下')])
-      ].filter(Boolean));
+          : st.queries ? st.queries.map(q => h('button.tst-chip' + (st.active?.q === q ? '.on' : ''), { type: 'button', onclick: () => run(q) }, q))
+          : h('span.tst-tip', {}, stale ? '' : '点「生成测试 Query」，按组件描述出 3 个不同的问题')),
+      );
     }
+    // 点一个问题：预览里先逐字打出问题，再让卡片流式出现。只改已有节点，不整块重画
+    let busyDeco = false, timer = 0;
     function run(q) {
-      const params = getParams() || {};
-      st.active = { q, ms: (0.8 + Math.random() * 0.9).toFixed(1), tokens: 300 + Math.round((getPrompt() || '').length * 0.6 / 10) * 10, params };
-      draw(); decorate();
-    }
-    // 预览每次重画后，把用户气泡换成测试问题，并在下面加上判断结果
-    let busyDeco = false;
-    function decorate() {
-      if (!st.on || !st.active || busyDeco) return;
-      const user = canvas.querySelector('.chat-user');
-      if (!user) return;
+      st.active = { q, typed: false };
+      bar.querySelectorAll('.tst-chip').forEach(b => b.classList.toggle('on', b.textContent === q));
+      const user = canvas.querySelector('.chat-user'); if (!user) return;
+      clearInterval(timer);
+      const rest = [...canvas.children].filter(n => n !== user && !n.classList.contains('tst-strip'));
       busyDeco = true;
-      user.textContent = st.active.q;
       canvas.querySelector('.tst-strip')?.remove();
-      const a = st.active;
-      user.after(h('div.tst-strip', {}, [h('b', {}, '选用了本组件'), `${st.model?.name || ''} · ${a.ms} 秒 · 约 ${a.tokens} tokens`,
-        h('details', {}, [h('summary', {}, '模型填的参数'), h('pre', {}, JSON.stringify(a.params, null, 2))])]));
+      rest.forEach(n => { n.classList.remove('tst-in'); n.style.visibility = 'hidden'; });
+      user.textContent = ''; let i = 0;
+      requestAnimationFrame(() => { busyDeco = false; });
+      timer = setInterval(() => {
+        busyDeco = true; user.textContent = q.slice(0, ++i); requestAnimationFrame(() => { busyDeco = false; });
+        if (i < q.length) return;
+        clearInterval(timer); st.active.typed = true;
+        setTimeout(() => { busyDeco = true; rest.forEach((n, k) => { if (!n.isConnected) return; n.style.visibility = ''; n.style.animationDelay = k * 180 + 'ms'; n.classList.add('tst-in'); }); strip(user); requestAnimationFrame(() => { busyDeco = false; }); }, 450);
+      }, 28);
+    }
+    function strip(user) {
+      canvas.querySelector('.tst-strip')?.remove();
+      user.after(h('div.tst-strip', {}, [h('b', {}, '选用了本组件'), st.model?.name || '']));
+    }
+    // 预览被页面重画后（比如在卡片上点了选项），把问题和结果补回去，不再重放动画
+    function decorate() {
+      if (!st.on || !st.active?.typed || busyDeco) return;
+      const user = canvas.querySelector('.chat-user'); if (!user) return;
+      busyDeco = true;
+      if (user.textContent !== st.active.q) user.textContent = st.active.q;
+      if (!canvas.querySelector('.tst-strip')) strip(user);
       requestAnimationFrame(() => { busyDeco = false; });
     }
     new MutationObserver(() => { if (!busyDeco) decorate(); }).observe(canvas, { childList: true });
     btn.onclick = async () => {
-      if (st.on) { st.on = false; st.active = null; draw(); canvas.querySelector('.tst-strip')?.remove(); return; }
-      if (!st.model) { const m = await pickModel(); if (!m) return; st.model = m; localStorage.setItem(TEST_MODEL_KEY, JSON.stringify(m)); }
+      if (st.on) { st.on = false; st.active = null; clearInterval(timer); draw(); canvas.querySelector('.tst-strip')?.remove(); [...canvas.children].forEach(n => { n.style.visibility = ''; }); return; }
       st.on = true; draw();
-      if (!st.queries) generate();
+      await loadModels(); draw();
     };
     return { decorate };
   }
+  // ===== 下拉框：产品样式（2026-12-10 用户定，不用系统下拉） =====
+  // 页面里的 <select> 仍是数据来源，这里只换展示：一个按钮 + 浮层菜单，选中后回写 select 并触发 change。
+  function mountSelects(root = document.body) {
+    if (document.getElementById('ss-css')) return;
+    const st = document.createElement('style'); st.id = 'ss-css';
+    st.textContent = `
+      select[data-ss] { position: absolute !important; opacity: 0 !important; pointer-events: none !important; width: 1px !important; height: 1px !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; }
+      .ss-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; text-align: left; cursor: pointer; white-space: nowrap; }
+      .ss-btn > span { overflow: hidden; text-overflow: ellipsis; }
+      .ss-btn::after { content: ''; flex: none; width: 6px; height: 6px; margin: -3px 2px 0 0; border-right: 1.5px solid var(--t3, #8A93A3); border-bottom: 1.5px solid var(--t3, #8A93A3); transform: rotate(45deg); }
+      .ss-btn:disabled { cursor: not-allowed; opacity: .6; }
+      .ss-btn[aria-expanded="true"] { border-color: var(--blue, #3E63DD); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue, #3E63DD) 16%, transparent); }
+      .ss-pop { position: fixed; z-index: 200; min-width: 120px; max-height: 300px; overflow: auto; padding: 4px; background: var(--panel, #fff); border: 1px solid var(--line2, #D9DEE7); border-radius: 10px; box-shadow: 0 10px 28px rgba(15,23,42,.14); }
+      .ss-g { padding: 6px 10px 2px; font-size: 11.5px; color: var(--t3, #8A93A3); }
+      .ss-o { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 13px; color: var(--t1, #151922); text-align: left; cursor: pointer; white-space: nowrap; }
+      .ss-o:hover:not(:disabled), .ss-o.act { background: var(--hover, #F0F2F5); }
+      .ss-o.on { color: var(--blue-a, #2E4CB0); font-weight: 600; }
+      .ss-o.on::after { content: '✓'; margin-left: auto; padding-left: 12px; font-size: 12px; }
+      .ss-o:disabled { color: var(--t3, #8A93A3); opacity: .55; cursor: not-allowed; }`;
+    document.head.append(st);
+    let pop = null, owner = null;
+    const close = () => { pop?.remove(); pop = null; owner?.setAttribute('aria-expanded', 'false'); owner = null; };
+    const label = sel => sel.selectedOptions[0]?.textContent.trim() || '';
+    const sync = sel => { const b = sel._ssBtn; if (!b) return; const t = label(sel); if (b.firstChild.textContent !== t) b.firstChild.textContent = t; if (b.disabled !== sel.disabled) b.disabled = sel.disabled; if (b.title !== (sel.title || '')) b.title = sel.title || ''; };
+    function open(sel, btn) {
+      close(); owner = btn; btn.setAttribute('aria-expanded', 'true');
+      pop = document.createElement('div'); pop.className = 'ss-pop'; pop.setAttribute('role', 'listbox');
+      const add = o => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ss-o' + (o.value === sel.value ? ' on' : ''); b.setAttribute('role', 'option'); b.disabled = o.disabled; b.textContent = o.textContent.trim();
+        b.onclick = () => { close(); if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); } if (sel.isConnected) sync(sel); (sel._ssBtn?.isConnected ? sel._ssBtn : btn).focus?.(); }; pop.append(b); };
+      for (const n of sel.children) { if (n.tagName === 'OPTGROUP') { const g = document.createElement('div'); g.className = 'ss-g'; g.textContent = n.label; pop.append(g); [...n.children].forEach(add); } else add(n); }
+      document.body.append(pop);
+      const r = btn.getBoundingClientRect(); pop.style.minWidth = r.width + 'px';
+      const h = pop.offsetHeight, below = innerHeight - r.bottom > h + 8 || r.top < h + 8;
+      pop.style.left = Math.min(r.left, innerWidth - pop.offsetWidth - 8) + 'px'; pop.style.top = (below ? r.bottom + 4 : r.top - h - 4) + 'px';
+      pop.querySelector('.ss-o.on')?.scrollIntoView({ block: 'nearest' });
+    }
+    function enhance(sel) {
+      if (sel.dataset.ss || sel.multiple || sel.hidden || sel.dataset.native != null) return;
+      sel.dataset.ss = '1';
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = sel.className + ' ss-btn'; btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+      if (sel.getAttribute('aria-label')) btn.setAttribute('aria-label', sel.getAttribute('aria-label'));
+      if (sel.getAttribute('style')) btn.setAttribute('style', sel.getAttribute('style'));
+      btn.append(document.createElement('span')); sel._ssBtn = btn; sel.tabIndex = -1;
+      btn.onclick = e => { e.stopPropagation(); owner === btn ? close() : open(sel, btn); };
+      btn.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const os = [...sel.options].filter(o => !o.disabled), i = os.indexOf(sel.selectedOptions[0]), n = os[Math.max(0, Math.min(os.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; if (n && n.value !== sel.value) { sel.value = n.value; sel.dispatchEvent(new Event('change', { bubbles: true })); if (sel.isConnected) sync(sel); } } else if (e.key === 'Escape') close(); };
+      sel.after(btn); sync(sel);
+    }
+    let t = 0;
+    const scan = () => { t = 0; root.querySelectorAll('select:not([data-ss])').forEach(enhance); root.querySelectorAll('select[data-ss]').forEach(sync); };
+    const later = () => { if (!t) t = requestAnimationFrame(scan); };
+    new MutationObserver(later).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+    document.addEventListener('change', later, true);
+    document.addEventListener('mousedown', e => { if (pop && !pop.contains(e.target) && e.target !== owner && !owner?.contains(e.target)) close(); });
+    addEventListener('scroll', e => { if (pop && !pop.contains(e.target)) close(); }, true);
+    addEventListener('resize', close);
+    scan();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => mountSelects()); else mountSelects();
   function missing() {
     const grid = document.querySelector('.wb-grid');
     if (grid) {

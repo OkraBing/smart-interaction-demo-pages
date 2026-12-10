@@ -167,6 +167,60 @@
 
     /* ===== 右大卡片：预览 / 测试栏 ===== */
     /* 2026-12-10：右侧预览固定在视口里，内容在栏内滚动，不随左侧配置拉长 */
+    /* ===== 画布编排 ===== */
+    .wb-grid.cb-wide { grid-template-columns: minmax(0, 1fr); }
+    .wb-grid.cb-wide .wb-stage { display: none; }
+    .cb { display: grid; grid-template-columns: 208px minmax(0, 1fr) 264px; gap: 14px; align-items: start; min-height: 540px; }
+    .cb-lib, .cb-insp { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 12px; position: sticky; top: 12px; max-height: calc(100vh - 220px); overflow: auto; }
+    .cb-h { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--t1); margin-bottom: 8px; }
+    .cb-h .sp { flex: 1; } .cb-h small { font-weight: 400; color: var(--t3); font-size: 12px; }
+    .cb-g { margin: 10px 0 4px; font-size: 11.5px; color: var(--t3); }
+    .cb-lib-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font: inherit; font-size: 12.5px; color: var(--t1); text-align: left; cursor: grab; }
+    .cb-lib-item:hover { border-color: var(--blue-b); background: var(--sel, #F5F7FE); }
+    .cb-lib-item i { flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--blue-w); color: var(--blue-a); display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 600; }
+    .cb-lib-item small { margin-left: auto; color: var(--t3); font-size: 11px; }
+    .cb-mid { min-width: 0; }
+    .cb-stage { padding: 22px; border-radius: 12px; background-color: var(--sunken, #F2F4F7); background-image: radial-gradient(var(--line2) 1px, transparent 1px); background-size: 16px 16px; min-height: 460px; }
+    .cb-canvas.comp-surface { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; align-items: start; max-width: 560px; margin: 0 auto; min-height: 120px; }
+    .cb-canvas.cb-end { outline: 2px dashed var(--blue); outline-offset: 4px; }
+    .cb-item { position: relative; min-width: 0; padding: 6px; border: 1px dashed transparent; border-radius: 8px; cursor: grab; }
+    .cb-item:hover { border-color: var(--line2); }
+    .cb-item.sel { border: 1px solid var(--blue); background: color-mix(in srgb, var(--blue-w) 40%, transparent); }
+    .cb-item.off { opacity: .45; }
+    .cb-item.dragging { opacity: .35; }
+    .cb-item > .cb-body { pointer-events: none; display: flex; flex-direction: column; gap: 8px; }
+    .cb-tag { position: absolute; left: 6px; top: -9px; z-index: 2; padding: 0 6px; height: 17px; line-height: 17px; border-radius: 4px; background: var(--blue); color: #fff; font-size: 10.5px; white-space: nowrap; display: none; }
+    .cb-item.sel > .cb-tag, .cb-item:hover > .cb-tag { display: block; }
+    .cb-item:hover:not(.sel) > .cb-tag { background: var(--t3); }
+    .cb-tools { position: absolute; right: 4px; top: -13px; z-index: 3; display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--panel); border: 1px solid var(--line2); box-shadow: 0 2px 8px rgba(15,23,42,.1); }
+    .cb-tools button { width: 22px; height: 22px; border: 0; border-radius: 5px; background: none; color: var(--t2); font-size: 12px; cursor: pointer; }
+    .cb-tools button:hover:not(:disabled) { background: var(--hover, #F0F2F5); color: var(--t1); }
+    .cb-tools button:disabled { opacity: .35; cursor: default; }
+    .cb-item[data-drop]::before { content: ''; position: absolute; background: var(--blue); border-radius: 2px; z-index: 4; }
+    .cb-item[data-drop="before"]::before { left: 0; right: 0; top: -6px; height: 3px; }
+    .cb-item[data-drop="after"]::before { left: 0; right: 0; bottom: -6px; height: 3px; }
+    .cb-item[data-drop="left"]::before { top: 0; bottom: 0; left: -6px; width: 3px; }
+    .cb-item[data-drop="right"]::before { top: 0; bottom: 0; right: -6px; width: 3px; }
+    .cb-chat { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+    .cb-chat:has(.cb-canvas.m) { max-width: 343px; }
+    .cb-chat-user { align-self: flex-end; padding: 8px 12px; border-radius: 12px; background: var(--blue); color: #fff; font-size: 12.5px; opacity: .55; }
+    .cb-chat-bot { font-size: 12.5px; color: var(--t3); }
+    .cb-canvas.m > .cb-item { grid-column: span 12 !important; }
+    .cb-h .seg button { padding: 2px 10px; font-size: 12px; }
+    .cb-ph { padding: 14px 10px; border-radius: 8px; border: 1px dashed var(--line2); background: var(--soft, #FAFBFC); font-size: 12px; color: var(--t3); text-align: center; }
+    .cb-empty { grid-column: 1 / -1; padding: 36px 16px; text-align: center; color: var(--t3); font-size: 13px; }
+    .cb-empty b { display: block; color: var(--t1); font-size: 14px; margin-bottom: 4px; }
+    .cb-starters { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+    .cb-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--t3); }
+    .cb-foot.err { color: var(--red, #D93025); }
+    .cb-insp .field { margin-bottom: 12px; }
+    .cb-insp .seg { width: 100%; display: grid; }
+    .cb-fi { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: var(--panel); }
+    .cb-fi > summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; font-size: 13px; }
+    .cb-fi > summary b { font-weight: 600; } .cb-fi > summary span { color: var(--t3); font-size: 12px; }
+    .cb-fi > summary .sp { flex: 1; }
+    .cb-fi > div { padding: 0 12px 12px; overflow: auto; }
+    @media (max-width: 1100px) { .cb { grid-template-columns: 180px minmax(0, 1fr); } .cb-insp { grid-column: 1 / -1; position: static; max-height: none; } }
     .wb-stage {
       position: sticky; top: 16px; align-self: start;
       height: calc(100vh - 32px);
@@ -643,10 +697,10 @@
               <span class="tag blue">组合组件</span>
               <span class="st rev">草稿</span>
             </div>
-            <p class="head-d">一个容器加三个固定插槽，结构由人定，模型只填对外参数</p>
+            <p class="head-d">把内置组件拖进画布拼成一张卡片，再逐个设置字段</p>
           </div>
           <div class="acts" style="padding-top:2px;">
-            <a class="btn s" href="../single-component-create-design/">切换为新增单组件 →</a>
+            <span id="head-acts" style="display:flex;gap:8px"></span>
           </div>
         </div>
       </header>
@@ -668,7 +722,7 @@
                 <div class="f-grid2">
                   <div class="field"><label class="req" for="f-name">组件名称</label><input id="f-name" class="in" maxlength="24"></div>
                   <div class="field"><label class="req" for="f-id">组件标识</label><input id="f-id" class="in mono" maxlength="40"></div>
-                  <div class="field">
+                  <div class="field" hidden style="display:none">
                     <label class="req">创建方式</label>
                     <div class="seg" role="group" aria-label="创建方式" style="width:100%;display:grid;grid-template-columns:1fr 1fr;">
                       <button type="button" class="on" id="csrc-builtin">基于内置组合组件</button>
@@ -715,7 +769,7 @@
                       </button>
                       <button type="button" class="source-btn" data-aimode="fixed" role="radio" aria-checked="false">
                         <b>内容固化</b>
-                        <small>模型只决定何时调用，不传参数，内容全部用固定值</small>
+                        <small>模型只决定何时调用，不传参数，内容全部用固定内容</small>
                       </button>
                     </div>
                     <div class="fixed-box" id="fixed-box" hidden></div>
@@ -739,7 +793,9 @@
 
             <!-- 步骤 2：子组件编排（一个容器 + 页头 / 内容 / 底栏三个固定插槽） -->
             <div id="step-compose" hidden>
-              <section class="form-sec">
+              <!-- 2026-12-10 用户定：画布编排。左组件库、中画布、右设置；原来的表格收起不用 -->
+              <div class="cb" id="cb"></div>
+              <section class="form-sec" hidden style="display:none">
                 <div class="form-sec-head">
                   <h3>子组件编排</h3>
                 </div>
@@ -780,7 +836,7 @@
                 </div>
               </section>
 
-              <section class="form-sec">
+              <section class="form-sec" hidden style="display:none">
                 <details id="compose-adv-details">
                   <summary style="cursor:pointer;font-size:13.5px;font-weight:600;color:var(--t1);display:flex;align-items:center;justify-content:space-between;list-style:none;">
                     <span>组合约束</span>
@@ -796,7 +852,7 @@
                     </div>
                     <div class="field">
                       <label for="c-max-children">子组件数量上限</label>
-                      <input id="c-max-children" class="in mono" type="number" value="6" min="2" max="6">
+                      <input id="c-max-children" class="in mono" type="number" value="8" min="2" max="8">
                       <span class="help">2–6 个</span>
                     </div>
                   </div>
@@ -838,12 +894,17 @@
 
             <!-- 步骤 4：数据与事件（对外参数 + 数据映射 + 事件 + 回传字段 + 折叠高级设置） -->
             <div id="step-data" hidden>
+              <section class="form-sec" id="cb-fields-sec">
+                <div class="form-sec-head"><h3>子组件字段</h3></div>
+                <p class="card-sub">按画布里的顺序列出每个子组件的字段。AI 权限选「固定内容」的，直接在右边填内容。</p>
+                <div id="cb-fields"></div>
+              </section>
               <!-- 1. 对外参数 -->
               <section class="form-sec">
                 <div class="form-sec-head">
                   <h3>对外参数</h3>
                   <div style="display:flex;align-items:center;gap:8px;">
-                    <div class="seg" role="group" aria-label="数据配置模式">
+                    <div class="seg" role="group" aria-label="数据配置模式" hidden style="display:none">
                       <button type="button" class="on" data-datamode="form">表单</button>
                       <button type="button" data-datamode="json">JSON</button>
                     </div>
@@ -1031,8 +1092,8 @@
                     <div class="st-row-head">
                       <label>主强调色 <code class="xs muted">accent</code> <code class="xs muted" id="st-color-hex">#2563eb</code></label>
                       <div class="ai-mode-seg" id="accent-mode-seg">
-                        <button type="button" class="on" data-am="fixed">固定值</button>
-                        <button type="button" data-am="range">限范围</button>
+                        <button type="button" class="on" data-am="fixed">固定内容</button>
+                        <button type="button" data-am="range">限定范围</button>
                       </div>
                     </div>
                     <div class="swatch-row" id="accent-swatches">
@@ -1049,7 +1110,7 @@
                   <div class="st-row">
                     <div class="st-row-head">
                       <label for="st-radius-range">容器圆角 <code class="xs muted">radius</code> <code class="xs muted" id="st-radius-val">12px</code></label>
-                      <span class="tier-fixed">固定值</span>
+                      <span class="tier-fixed">固定内容</span>
                     </div>
                     <div class="st-slider" id="radius-fixed-box">
                       <input type="range" id="st-radius-range" min="0" max="24" step="2" value="12">
@@ -1159,15 +1220,15 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-91"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-91"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-106"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-106"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
   (() => {
     const ai = document.querySelector('[data-aimode]')?.closest('.field');
     const data = document.getElementById('step-data');
-    if (ai && data) { const sec = document.createElement('section'); sec.className = 'form-sec'; sec.append(ai); data.prepend(sec); }
+    if (ai && data) { const sec = document.createElement('section'); sec.className = 'form-sec'; sec.append(ai); data.prepend(sec); sec.hidden = true; sec.style.display = 'none'; /* 2026-12-10 用户定：不再选「AI 填写 / 内容固化」，固定内容直接在参数字段里逐个选 */ }
     for (const el of [document.querySelector('[aria-label="适用范围"]'), document.getElementById('f-tags')]) {
       const f = el?.closest('.field'); if (f) f.style.display = 'none';
     }
@@ -1175,7 +1236,7 @@
 (() => {
   // 授权动作清单（console/shared/actions.js）。脚本没加载到时按空清单处理，页面不报错。
   const Actions = window.SiaActions || { TYPES: [], list: () => [], get: () => null, typeLabel: k => k };
-  const MAX_CHILDREN = 6;
+  const MAX_CHILDREN = 8;
 
   // 一个容器 + 三个固定插槽
   const SLOTS = [
@@ -1183,7 +1244,7 @@
     { id: 'body', title: '内容' },
     { id: 'footer', title: '底栏' }
   ];
-  const PERMS = [['allow', 'AI 自由'], ['restrict', '限范围'], ['fixed', '固定值'], ['runtime', '仅运行时']];
+  const PERMS = [['allow', 'AI 生成'], ['restrict', '限定范围'], ['fixed', '固定内容'], ['runtime', '仅运行时']];
   const PARAM_TYPES = ['string', 'number', 'boolean', 'enum', 'array', 'object'];
   // 颜色交给模型时只能从风格主题的语义色里选
   const SEMANTIC_COLORS = [
@@ -1381,7 +1442,7 @@
       cat: '选择',
       aiMode: 'ai_fill',
       tags: '套餐对比, 方案择一, 推荐角标',
-      desc: '组合并列方案与确认按钮；套餐和目录价是固定值，模型只填标题和推荐项。',
+      desc: '组合并列方案与确认按钮；套餐和目录价是固定内容，模型只填标题和推荐项。',
       prompt: `## 何时使用\n已明确客户规模，需并列对比 2–3 个版本价格与权益供拍板时调用。\n\n## 参数收敛要求\n- \`recommend\` 只能从现有套餐名里选，不要改写价格。\n\n## 示例问法\n- 我们是 30 人团队，有哪些版本可以选，帮我对比下价格`,
       userMsg: '我们是 30 人团队，有哪些版本可以选，帮我对比下价格',
       botMsg: '按 30 人团队规模，为您匹配以下候选套餐：',
@@ -1457,7 +1518,7 @@
     }
   };
 
-  // 布局类（间距、内边距、对齐）只能是固定值；容器形态可以是固定值或限范围
+  // 布局类（间距、内边距、对齐）只能是固定内容；容器形态可以是固定内容或限定范围
   const containerStyleDefs = {
     containerVariant: {
       label: '容器形态', desc: '外层卡片边框与底色层级', canRange: true, cardOnly: true,
@@ -1507,7 +1568,7 @@
 
   const state = {
     createSource: 'builtin',
-    deriveMode: 'preset',
+    deriveMode: 'copy', // 2026-12-10：统一进画布编排，结构都可以改
     preset: 'entity_detail_card',
     container: 'card',
     step: 'basic',
@@ -1551,16 +1612,16 @@
   function getSteps() {
     return [
       { id: 'basic', title: '基本信息', sub: '起点 · 身份定位' },
-      { id: 'compose', title: '子组件编排', sub: '结构 · 显隐' },
       { id: 'ai', title: '组件描述', sub: '是什么 · 场景 · 规则' },
-      { id: 'data', title: '参数字段', sub: '字段 · AI 权限 · 回传' },
+      { id: 'compose', title: '组件编排', sub: '拖入组件 · 占位宽度' },
+      { id: 'data', title: '参数字段', sub: '逐个子组件 · AI 权限' },
       { id: 'style', title: '样式', sub: '容器 · 主题' }
     ];
   }
 
   // 沿用内置结构：结构跟随内置组合组件，第 2 步只读，对外参数不能增删
   const isLocked = () => state.createSource === 'builtin' && state.deriveMode === 'preset';
-  // 内容固化：所有对外参数按固定值处理，模型不传参
+  // 内容固化：所有对外参数按固定内容处理，模型不传参
   const isFixedMode = () => state.aiMode === 'fixed';
   const effPerm = f => (isFixedMode() && f.perm !== 'runtime' ? 'fixed' : f.perm);
   const permLabel = v => (PERMS.find(([k]) => k === v) || PERMS[0])[1];
@@ -1605,7 +1666,7 @@
     };
   }
 
-  // AI 权限变成固定值时，「值」为空就先带出默认值或示例值，免得预览一片空白
+  // AI 权限变成固定内容时，「值」为空就先带出默认值或示例值，免得预览一片空白
   function ensureFixedVals() {
     state.params.forEach(f => {
       if (effPerm(f) !== 'fixed' || String(f.val).trim()) return;
@@ -1641,7 +1702,7 @@
     return false;
   }
 
-  // 沿用内置结构时AI 权限只能收紧：内置是固定值、仅运行时的不能放开
+  // 沿用内置结构时AI 权限只能收紧：内置是固定内容、仅运行时的不能放开
   function permOptionAllowed(f, v) {
     if (isFixedMode()) return v === 'fixed' || v === 'runtime'; // 内容固化：模型不传参
     if (v === 'restrict' && !rkOf(f)) return false;
@@ -1817,10 +1878,10 @@
   const childRepeat = c => (c.repeat && arrayParamNames().includes(c.repeat.param) ? c.repeat : null);
 
   // 2026-12-10：子组件逐属性对齐内置组件库。每个子组件可以展开它在内置组件库里的全部官方属性（core 层），
-  // AI 权限默认取目录里的 AI 权限，只能收紧；固定值可以填值。设置记在子组件的 propCfg 上。
+  // AI 权限默认取目录里的 AI 权限，只能收紧；固定内容可以填值。设置记在子组件的 propCfg 上。
   let CHILD_CATALOG = null;
   const CHILD_PERM = { Allow: 'allow', Restricted: 'restrict', Deny: 'fixed', 'Runtime Only': 'runtime' };
-  const CHILD_PERM_LABEL = { allow: 'AI 自由', restrict: '限范围', fixed: '固定值', runtime: '仅运行时' };
+  const CHILD_PERM_LABEL = { allow: 'AI 生成', restrict: '限定范围', fixed: '固定内容', runtime: '仅运行时' };
   const CHILD_TIGHTER = { allow: ['allow', 'fixed'], restrict: ['restrict', 'fixed'], fixed: ['fixed'], runtime: ['runtime'] };
   const childProps = comp => {
     const entry = CHILD_CATALOG?.[comp];
@@ -2188,15 +2249,15 @@
     const tbody = $('tbl-params').querySelector('tbody');
     $('btn-add-param').hidden = locked || !$('data-json-wrap').hidden;
     $('param-sub').textContent = fixedMode
-      ? '内容固化时模型不传参数，全部字段使用固定值。'
+      ? '内容固化时模型不传参数，全部字段使用固定内容。'
       : locked
-        ? '字段来自内置组合组件，不能增删，AI 权限只能收紧。只有「AI 自由」「限范围」的字段交给模型填写。'
-        : '只有「AI 自由」「限范围」的字段交给模型填写。';
+        ? '字段来自内置组合组件，不能增删，AI 权限只能收紧。只有「AI 生成」「限定范围」的字段交给模型填写。'
+        : '只有「AI 生成」「限定范围」的字段交给模型填写。';
 
     const perms = state.params.map(effPerm);
     const allFixed = perms.length > 0 && perms.every(p => p === 'fixed');
     $('th-param-def').textContent = allFixed ? '值' : perms.includes('fixed') ? '默认值 / 值' : '默认值';
-    // 全部是固定值时没有取值范围可填，把宽度让给「值」列
+    // 全部是固定内容时没有取值范围可填，把宽度让给「值」列
     $('th-param-def').style.width = allFixed ? '' : '98px';
     $('th-param-range').style.width = allFixed ? '76px' : '';
 
@@ -2213,7 +2274,7 @@
         <tr class="row-main">
           <td><input class="in mono" data-pi="${idx}" data-pk="name" aria-label="字段名" value="${esc(f.name)}" ${locked ? 'disabled' : ''}></td>
           <td><select class="in mono" data-pi="${idx}" data-pk="type" aria-label="类型" ${locked ? 'disabled' : ''}>${typeOpts}</select></td>
-          <td><select class="in" data-pi="${idx}" data-pk="perm" aria-label="AI 权限" title="${fixedMode ? '内容固化：模型不传参，可选固定值或仅运行时' : ''}">${permOpts}</select></td>
+          <td><select class="in" data-pi="${idx}" data-pk="perm" aria-label="AI 权限" title="${fixedMode ? '内容固化：模型不传参，可选固定内容或仅运行时' : ''}">${permOpts}</select></td>
           <td style="text-align:center;"><input type="checkbox" data-pi="${idx}" data-pk="req" aria-label="必填" ${f.req ? 'checked' : ''}></td>
           <td>${rangeCellHtml(f, idx, perm)}</td>
           <td>${valueCell}</td>
@@ -2288,8 +2349,8 @@
     const names = list => list.map(p => p.name.trim() || '未命名').join('、');
     const msgs = [];
     const rangeMissing = getRangeMissing(), fixedMissing = getFixedMissing(), risky = getFactRiskFields();
-    if (rangeMissing.length) msgs.push(`${names(rangeMissing)} 是限范围，还没填取值范围。`);
-    if (fixedMissing.length) msgs.push(`${names(fixedMissing)} 是固定值，还没填值。`);
+    if (rangeMissing.length) msgs.push(`${names(rangeMissing)} 是限定范围，还没填取值范围。`);
+    if (fixedMissing.length) msgs.push(`${names(fixedMissing)} 是固定内容，还没填值。`);
     if (risky.length) msgs.push(`${names(risky)} 是金额、状态或链接类字段，模型可能编造，建议改成「仅运行时」。`);
     warn.hidden = msgs.length === 0;
     warn.textContent = msgs.join(' ');
@@ -2313,7 +2374,7 @@
     tbody.innerHTML = state.bindings.length ? state.bindings.map((b, idx) => {
       const known = names.includes(b.expr);
       const valueCell = b.source === 'fixed'
-        ? `<input class="in" data-bi="${idx}" data-bk="expr" aria-label="固定值" value="${esc(b.expr)}" placeholder="固定值">`
+        ? `<input class="in" data-bi="${idx}" data-bk="expr" aria-label="固定内容" value="${esc(b.expr)}" placeholder="固定内容">`
         : `<select class="in mono ${known ? '' : 'err'}" data-bi="${idx}" data-bk="expr" aria-label="绑定字段">
             <option value="" ${known ? '' : 'selected'}>选择字段</option>
             ${names.map(n => `<option value="${esc(n)}" ${n === b.expr ? 'selected' : ''}>${esc(n)}</option>`).join('')}
@@ -2324,7 +2385,7 @@
           <td><select class="in mono" data-bi="${idx}" data-bk="prop" aria-label="属性">${propOptionsForChild(b.childUid, b.prop)}</select></td>
           <td><select class="in" data-bi="${idx}" data-bk="source" aria-label="数据来源">
             <option value="param" ${b.source === 'param' ? 'selected' : ''}>对外参数</option>
-            <option value="fixed" ${b.source === 'fixed' ? 'selected' : ''}>固定值</option>
+            <option value="fixed" ${b.source === 'fixed' ? 'selected' : ''}>固定内容</option>
           </select></td>
           <td>${valueCell}</td>
           <td><button type="button" class="btn g s" data-bdel="${idx}" title="删除">✕</button></td>
@@ -2490,7 +2551,7 @@
     });
   }
 
-  // 群体决策回显只能统计「选项是固定值」的回传字段
+  // 群体决策回显只能统计「选项是固定内容」的回传字段
   function echoEligibleFields() {
     return state.returns.filter(r => {
       const c = state.children.find(x => x.uid === r.childUid);
@@ -2513,7 +2574,7 @@
     if (!eligible.length) sw.checked = false;
     reason.hidden = eligible.length > 0;
     reason.textContent = eligible.length ? '' : (state.returns.length
-      ? '回传字段的选项都不是固定值，不能统计。'
+      ? '回传字段的选项都不是固定内容，不能统计。'
       : '没有回传字段，不能统计。');
 
     if (!eligible.some(r => r.name === state.echoField)) state.echoField = eligible[0]?.name || '';
@@ -2544,10 +2605,10 @@
         }).join('');
         const tier = def.canRange
           ? `<div class="ai-mode-seg" data-cstmode="${key}">
-               <button type="button" class="${ranged ? '' : 'on'}" data-am="fixed">固定值</button>
-               <button type="button" class="${ranged ? 'on' : ''}" data-am="range" ${fixedMode ? 'disabled title="内容固化时不交给模型"' : ''}>限范围</button>
+               <button type="button" class="${ranged ? '' : 'on'}" data-am="fixed">固定内容</button>
+               <button type="button" class="${ranged ? 'on' : ''}" data-am="range" ${fixedMode ? 'disabled title="内容固化时不交给模型"' : ''}>限定范围</button>
              </div>`
-          : `<span class="tier-fixed">固定值</span>`;
+          : `<span class="tier-fixed">固定内容</span>`;
         return `
           <div class="st-row">
             <div class="st-row-head">
@@ -2854,12 +2915,10 @@
     }
 
     const visible = state.children.filter(c => c.enabled && evalCondition(c));
-    const slotHtml = slotId => visible.filter(c => c.slot === slotId).map(c => renderChildInstances(c, ro)).filter(Boolean);
-
-    const headItems = slotHtml('header'), bodyItems = slotHtml('body'), footItems = slotHtml('footer');
-    const headHtml = headItems.length ? `<div class="slot-header">${headItems.join('')}</div>` : '';
-    const bodyHtml = bodyItems.length ? `<div style="display:flex;flex-direction:column;gap:8px;">${bodyItems.join('')}</div>` : '';
-    const footHtml = footItems.length ? `<div class="slot-footer" style="justify-content:${state.footerAlign};">${footItems.join('')}</div>` : '';
+    // 2026-12-10：按画布编排的顺序和占位宽度排（12 栅格），不再分页头 / 内容 / 底栏
+    const gridItems = visible.map(c => [c, renderChildInstances(c, ro)]).filter(([, h]) => h);
+    const headHtml = '', footHtml = '';
+    const bodyHtml = gridItems.length ? `<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:start;">${gridItems.map(([c, h]) => `<div style="grid-column:span ${[12, 8, 6, 4].includes(c.span) ? c.span : 12};min-width:0;display:flex;flex-direction:column;gap:8px;">${h}</div>`).join('')}</div>` : '';
 
     const echoHtml = $('d-echo-on').checked && state.echoField
       ? `<div style="padding:7px 10px;border-radius:8px;background:var(--blue-w);color:var(--blue-a);font-size:11.5px;display:flex;justify-content:space-between;gap:8px;">
@@ -2924,7 +2983,7 @@
     if (p.testQueries[0]) $('test-query').value = p.testQueries[0].q;
   }
 
-  // 模型实际会传的参数：只有「AI 自由」「限范围」的字段
+  // 模型实际会传的参数：只有「AI 生成」「限定范围」的字段
   function modelProps() {
     const out = {};
     state.params.forEach(f => {
@@ -2966,8 +3025,8 @@
     const budget = budgetInfo();
     return [
       { label: '步骤 1 · 基本信息', ok: !!($('f-name').value.trim() && $('f-id').value.trim()) },
-      { label: `步骤 2 · 子组件编排（2–${maxChildren()} 个子组件）`, ok: n >= 2 && overLimitCount() === 0 },
-      { label: '步骤 3 · 组件描述', ok: $('f-prompt').value.trim().length >= 20 },
+      { label: `步骤 3 · 组件编排（2–${maxChildren()} 个子组件）`, ok: n >= 2 && overLimitCount() === 0 },
+      { label: '步骤 2 · 组件描述', ok: $('f-prompt').value.trim().length >= 20 },
       { label: '步骤 4 · 参数字段与取值范围', ok: state.params.length >= 1 && !getRangeMissing().length && !getFixedMissing().length && !getFactRiskFields().length },
       { label: '步骤 4 · 参数字段的事件回传', ok: !getUnboundEvents().length && state.returns.every(r => r.name.trim()) },
       { label: '候选 token 预算', ok: !budget.over, bad: '超出预算' }
@@ -2988,7 +3047,7 @@
     `).join('');
   }
 
-  // 参数定义按标准 JSON Schema 输出：只有「AI 自由」「限范围」的字段进入，取值范围写成 enum / minimum / maximum / minItems / maxItems
+  // 参数定义按标准 JSON Schema 输出：只有「AI 生成」「限定范围」的字段进入，取值范围写成 enum / minimum / maximum / minItems / maxItems
   function paramSchema(f, perm) {
     const out = { type: f.type === 'enum' ? 'string' : f.type };
     if (f.type === 'array') {
@@ -3127,7 +3186,7 @@
   function renderFixedBox() {
     const box = $('fixed-box');
     if (!box) return;
-    // 2026-12-10 用户定：固定内容和参数字段合并，固定值只在参数表里填，这里不再单独显示
+    // 2026-12-10 用户定：固定内容和参数字段合并，固定内容只在参数表里填，这里不再单独显示
     box.hidden = true;
     if (box.hidden || box.contains(document.activeElement)) return;
     const list = LISTF().filter(f => String(f.name || '').trim() && f.perm !== 'runtime');
@@ -3210,6 +3269,257 @@
     syncJsonEditorIfVisible();
     renderPreview();
   }
+
+
+  // ===== 画布编排（2026-12-10 用户定） =====
+  // 左：组件库；中：画布（12 栅格，子组件按占位宽度自动排）；右：选中项的显示名称、占位宽度、显隐条件。
+  // 子组件的字段不在这里设，放到下一步「参数字段」里逐个子组件设置。画布顺序 = state.children 的顺序，宽度记在 child.span。
+  const CB_SPANS = [[12, '1/1'], [8, '2/3'], [6, '1/2'], [4, '1/3']];
+  // 组件库 = 当前产品能用的内置组件 + 这个产品的专属单组件（2026-12-10 用户定）。目录和组件列表加载到之前，先用页面自带的这几个
+  let CB_PALETTE = [['展示', ['Typography', 'Tag', 'Descriptions', 'Steps', 'Alert', 'Table', 'Statistic']], ['选择', ['Select', 'Rate']], ['填写', ['Input']], ['确认', ['Button']]];
+  const CB_REG = {}; // key → { cn, en, ref }；ref = 产品专属单组件
+  const CB_HIDDEN_GROUPS = ['内置组合组件', '布局', '导航', '装饰与辅助', '复合业务组件'];
+  let cbLibLoaded = false;
+  async function cbLoadLib() {
+    if (cbLibLoaded) return; cbLibLoaded = true;
+    try {
+      const cat = await fetch('../builtin-components/catalog.json?v=mx8rdqrp-106').then(r => r.json());
+      const by = { 展示: [], 选择: [], 填写: [], 确认: [] };
+      for (const [g, list] of Object.entries(cat.groups || {})) {
+        if (CB_HIDDEN_GROUPS.includes(g)) continue;
+        for (const e of list) { const m = e.metadata; CB_REG[m.name] = { cn: m.display_name, en: m.name }; (by[m.component_type] || by.展示).push(m.name); }
+      }
+      CB_PALETTE = Object.entries(by).filter(([, l]) => l.length).map(([t, l]) => ['内置 · ' + t, l]);
+    } catch {}
+    try {
+      const E = window.SiaEdit; let pid = 'assistant';
+      try { pid = localStorage.getItem('sia-cur-product') || 'assistant'; } catch {}
+      if (pid === 'common' || pid === 'all') pid = 'assistant';
+      const [cs, ps] = await Promise.all([E.api('/api/v2/components'), E.api('/api/v2/products')]);
+      const pname = pid === 'assistant' ? '智能交互助手' : (ps.products || []).find(x => x.product_id === pid)?.name || '当前产品';
+      const own = (cs.components || []).filter(c => (c.group || 'assistant') === pid && ['active', 'offline'].includes(c.status) && !c.compose && c.shape !== 'composite');
+      for (const c of own) CB_REG['ref:' + c.id] = { cn: c.name, en: c.category || '单组件', ref: c };
+      if (own.length) CB_PALETTE.push([`「${pname}」的单组件`, own.map(c => 'ref:' + c.id)]);
+    } catch {}
+    try { renderBuilder(); } catch {}
+  }
+  const CB_STARTERS = [['entity_detail_card', '对象详情'], ['action_confirm_card', '操作确认'], ['clarify_card', '需求澄清'], ['plan_select_card', '方案比选']];
+  const cb = { sel: null, q: '', drag: null, openF: null };
+  const cbSpan = c => ([12, 8, 6, 4].includes(c.span) ? c.span : 12);
+  const cbSpanLabel = c => CB_SPANS.find(([n]) => n === cbSpan(c))[1];
+  const cbEn = k => CB_REG[k]?.en || (atomicCatalog[k]?.label || k).split(' ')[0];
+  const cbCn = k => CB_REG[k]?.cn || (atomicCatalog[k]?.label || k).replace(/^\S+\s*/, '') || k;
+  function cbNormalize() {
+    if (state.children.length && !state.children.some(c => c.span)) {
+      // 第一次进画布：按原来的页头 → 内容 → 底栏排好；底栏并排的按钮平分一行
+      const ord = { header: 0, body: 1, footer: 2 };
+      state.children = state.children.map((c, i) => [c, i]).sort((a, b) => ((ord[a[0].slot] ?? 1) - (ord[b[0].slot] ?? 1)) || a[1] - b[1]).map(x => x[0]);
+      const foot = state.children.filter(c => c.slot === 'footer' && c.comp === 'Button' && c.enabled);
+      state.children.forEach(c => { c.span = foot.length > 1 && foot.includes(c) ? (foot.length === 2 ? 6 : 4) : 12; });
+    }
+    state.children.forEach(c => { c.span = cbSpan(c); });
+  }
+  const cbNewChild = comp => ({
+    uid: `c_${Date.now().toString(36).slice(-4)}${Math.floor(Math.random() * 1296).toString(36)}`,
+    slot: 'body', comp, alias: cbCn(comp), variant: defaultVariantForComp(comp, 'body'), req: false, enabled: true,
+    cond: { type: 'always', field: '', value: '' }, repeat: null, isPresetChild: false, span: 12
+  });
+  const cbFull = () => state.children.length >= MAX_CHILDREN;
+  function cbRemove(uid) {
+    const idx = state.children.findIndex(x => x.uid === uid);
+    if (idx < 0) return;
+    state.children.splice(idx, 1);
+    state.bindings = state.bindings.filter(b => b.childUid !== uid);
+    state.events = state.events.filter(ev => ev.childUid !== uid);
+    state.returns = state.returns.filter(r => r.childUid !== uid);
+    if (cb.sel === uid) cb.sel = null;
+  }
+  // 把拖着的东西放到 target 的某一侧；target 为空 = 放到最后
+  function cbDrop(targetUid, zone) {
+    const d = cb.drag; cb.drag = null;
+    if (!d || isLocked()) return;
+    let child;
+    if (d.type === 'move') {
+      if (d.uid === targetUid) return;
+      const i = state.children.findIndex(c => c.uid === d.uid); if (i < 0) return;
+      child = state.children.splice(i, 1)[0];
+    } else {
+      if (cbFull()) { window.SiaEdit?.toast?.(`最多放 ${MAX_CHILDREN} 个子组件`, { error: true }); return; }
+      child = cbNewChild(d.comp);
+    }
+    const target = state.children.find(c => c.uid === targetUid);
+    if (!target) state.children.push(child);
+    else {
+      if (zone === 'left' || zone === 'right') {
+        // 放到左右：和目标并排。目标占整行时各占一半，否则补满这一行
+        if (cbSpan(target) === 12) { target.span = 6; child.span = 6; }
+        else { const rest = 12 - cbSpan(target); child.span = [4, 6, 8].includes(rest) ? rest : cbSpan(target); }
+      } else if (d.type === 'new') child.span = 12;
+      state.children.splice(state.children.indexOf(target) + (zone === 'after' || zone === 'right' ? 1 : 0), 0, child);
+    }
+    cb.sel = child.uid;
+    refreshAfterStructureChange();
+  }
+  const cbClearMarks = () => { $('cb')?.querySelectorAll('[data-drop]').forEach(n => n.removeAttribute('data-drop')); $('cb-canvas')?.classList.remove('cb-end'); };
+  function cbDrawLib() {
+    const kw = cb.q.toLowerCase(), locked = isLocked();
+    $('cb-lib-list').innerHTML = CB_PALETTE.map(([g, list]) => {
+      const hit = list.filter(k => !kw || (cbCn(k) + ' ' + cbEn(k)).toLowerCase().includes(kw));
+      return hit.length ? `<div class="cb-g">${g}</div>` + hit.map(k => `<button type="button" class="cb-lib-item" draggable="${!locked}" data-lib="${k}" title="拖到画布，或点一下加到最后" ${locked ? 'disabled' : ''}><i>${esc(cbEn(k).slice(0, 2))}</i><span>${esc(cbCn(k))}</span><small>${esc(cbEn(k))}</small></button>`).join('') : '';
+    }).join('') || '<div class="cb-ph">没有找到这个组件</div>';
+    $('cb-lib-list').querySelectorAll('[data-lib]').forEach(b => {
+      b.ondragstart = e => { cb.drag = { type: 'new', comp: b.dataset.lib }; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', b.dataset.lib); };
+      b.ondragend = () => { cb.drag = null; cbClearMarks(); };
+      b.onclick = () => { cb.drag = { type: 'new', comp: b.dataset.lib }; cbDrop(null); };
+    });
+  }
+  function cbDrawCanvas() {
+    const cv = $('cb-canvas'), locked = isLocked();
+    cv.className = `cb-canvas comp-surface cv-${state.containerVariant} ${cb.device === 'phone' ? 'm' : ''}`;
+    document.querySelectorAll('[data-cbdev]').forEach(b => b.classList.toggle('on', b.dataset.cbdev === (cb.device || 'pc')));
+    ['--pv-accent', '--pv-radius', '--pv-pad', '--pv-gap'].forEach(k => cv.style.setProperty(k, $('pv-canvas').style.getPropertyValue(k)));
+    if (!state.children.length) {
+      cv.innerHTML = `<div class="cb-empty"><b>把组件拖到这里</b>从左边拖入组件，或者先选一个常用结构再改
+        <div class="cb-starters">${CB_STARTERS.map(([k, t]) => `<button type="button" class="btn s" data-starter="${k}">${t}</button>`).join('')}</div></div>`;
+    } else {
+      cv.innerHTML = state.children.map((c, i) => {
+        let html = ''; try { html = renderChildInstances(c, '') || ''; } catch {}
+        const sel = c.uid === cb.sel;
+        return `<div class="cb-item ${sel ? 'sel' : ''} ${c.enabled ? '' : 'off'}" data-uid="${c.uid}" draggable="${!locked}" style="grid-column: span ${cbSpan(c)}" tabindex="0" role="button" aria-label="${esc(c.alias)}，占 ${cbSpanLabel(c)} 宽">
+          <span class="cb-tag">${esc(c.alias)} · ${cbSpanLabel(c)}</span>
+          ${sel && !locked ? `<span class="cb-tools">
+            <button type="button" data-act="prev" title="前移" ${i === 0 ? 'disabled' : ''}>←</button>
+            <button type="button" data-act="next" title="后移" ${i === state.children.length - 1 ? 'disabled' : ''}>→</button>
+            <button type="button" data-act="copy" title="复制" ${cbFull() ? 'disabled' : ''}>⧉</button>
+            <button type="button" data-act="del" title="删除">✕</button></span>` : ''}
+          <div class="cb-body">${html || `<div class="cb-ph">${esc(cbCn(c.comp))} · 到「参数字段」里填内容</div>`}</div>
+        </div>`;
+      }).join('');
+    }
+    cv.querySelectorAll('[data-starter]').forEach(b => { b.onclick = () => { loadPreset(b.dataset.starter, { keepBasic: true }); cb.sel = null; renderAll(); }; });
+    cv.querySelectorAll('.cb-item').forEach(n => {
+      const uid = n.dataset.uid;
+      n.onclick = e => {
+        const act = e.target.closest('[data-act]')?.dataset.act, i = state.children.findIndex(c => c.uid === uid);
+        if (act === 'del') cbRemove(uid);
+        else if (act === 'prev' && i > 0) [state.children[i - 1], state.children[i]] = [state.children[i], state.children[i - 1]];
+        else if (act === 'next' && i < state.children.length - 1) [state.children[i + 1], state.children[i]] = [state.children[i], state.children[i + 1]];
+        else if (act === 'copy' && !cbFull()) {
+          const src = state.children[i], nu = { ...clone(src), uid: cbNewChild(src.comp).uid, alias: src.alias + ' 副本', isPresetChild: false };
+          state.children.splice(i + 1, 0, nu);
+          state.bindings.push(...state.bindings.filter(b => b.childUid === uid).map(b => ({ ...clone(b), childUid: nu.uid })));
+          cb.sel = nu.uid;
+        } else { cb.sel = uid; }
+        refreshAfterStructureChange();
+      };
+      n.onkeydown = e => { if (e.target === n && (e.key === 'Delete' || e.key === 'Backspace') && !locked) { cbRemove(uid); refreshAfterStructureChange(); } };
+      n.ondragstart = e => { cb.drag = { type: 'move', uid }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', uid); requestAnimationFrame(() => n.classList.add('dragging')); };
+      n.ondragend = () => { cb.drag = null; n.classList.remove('dragging'); cbClearMarks(); };
+      n.ondragover = e => {
+        if (!cb.drag || (cb.drag.type === 'move' && cb.drag.uid === uid)) return;
+        e.preventDefault(); e.stopPropagation();
+        const r = n.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        const zone = x < 0.22 ? 'left' : x > 0.78 ? 'right' : y < 0.5 ? 'before' : 'after';
+        if (n.dataset.drop !== zone) { cbClearMarks(); n.dataset.drop = zone; }
+      };
+      n.ondrop = e => { e.preventDefault(); e.stopPropagation(); const z = n.dataset.drop || 'after'; cbClearMarks(); cbDrop(uid, z); };
+    });
+    const n = state.children.length, over = overLimitCount();
+    const foot = $('cb-foot');
+    foot.className = 'cb-foot' + (over > 0 ? ' err' : '');
+    foot.textContent = over > 0 ? `已放 ${enabledCount()} 个，超过上限 ${maxChildren()} 个，删掉 ${over} 个才能进入下一步` : n < 2 ? '至少放 2 个子组件' : `已放 ${n} 个，最多 ${MAX_CHILDREN} 个`;
+    $('cb-clear').disabled = locked || !n;
+  }
+  function cbDrawInsp() {
+    const box = $('cb-insp'), locked = isLocked(), dis = locked ? 'disabled' : '';
+    const c = state.children.find(x => x.uid === cb.sel);
+    if (!c) {
+      box.innerHTML = `<div class="cb-h">对话卡片</div>
+        <div class="cb-ph" style="text-align:left;margin-bottom:12px">容器就是对话里的一张卡片，样式跟随风格主题。手机上并排的子组件会改成上下排。</div>
+        <div class="field"><label>常用结构</label><div class="cb-starters" style="justify-content:flex-start;margin-top:0">${CB_STARTERS.map(([k, t]) => `<button type="button" class="btn s" data-cbstarter="${k}" ${dis}>${t}</button>`).join('')}</div><span class="help">会替换画布里现有的子组件</span></div>
+        <div class="cb-ph" style="text-align:left">点画布里的子组件，可以改显示名称、占位宽度和显隐条件。</div>`;
+      box.querySelectorAll('[data-cbcont]').forEach(b => { b.onclick = () => { state.container = b.dataset.cbcont; renderAll(); }; });
+      box.querySelectorAll('[data-cbstarter]').forEach(b => { b.onclick = () => { loadPreset(b.dataset.cbstarter, { keepBasic: true }); cb.sel = null; renderAll(); }; });
+      return;
+    }
+    const cond = childCond(c), rep = childRepeat(c), names = paramNames(), arr = arrayParamNames(), vOpts = variantOptionsForChild(c);
+    box.innerHTML = `<div class="cb-h"><span>${esc(cbCn(c.comp))}</span><small>${esc(cbEn(c.comp))}</small></div>
+      <div class="field"><label for="cbi-alias">显示名称</label><input id="cbi-alias" class="in" maxlength="20" value="${esc(c.alias)}" ${dis}></div>
+      <div class="field"><label>占位宽度</label><div class="seg" style="grid-template-columns:repeat(4,1fr)" role="group" aria-label="占位宽度">${CB_SPANS.map(([n, t]) => `<button type="button" class="${cbSpan(c) === n ? 'on' : ''}" data-cbspan="${n}" ${dis}>${t}</button>`).join('')}</div></div>
+      ${vOpts ? `<div class="field"><label for="cbi-variant">样式</label><select id="cbi-variant" class="in" ${dis}>${vOpts}</select></div>` : ''}
+      <div class="field"><label for="cbi-show">显示</label><select id="cbi-show" class="in" ${dis}>
+        ${[['req', '一直显示'], ...COND_TYPES.filter(([v]) => v !== 'always')].map(([v, t]) => `<option value="${v}" ${(c.req || cond.type === 'always' ? 'req' : cond.type) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        ${!c.req && cond.type !== 'always' ? `<select id="cbi-cfield" class="in mono" style="margin-top:6px" aria-label="条件字段" ${dis}><option value="">选择字段</option>${names.map(n => `<option value="${esc(n)}" ${n === cond.field ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}
+        ${!c.req && cond.type === 'eq' ? `<input id="cbi-cval" class="in" style="margin-top:6px" placeholder="等于这个值时显示" value="${esc(cond.value)}" ${dis}>` : ''}</div>
+      ${arr.length ? `<div class="field"><label for="cbi-rep">重复</label><select id="cbi-rep" class="in" ${dis}><option value="">不重复</option>${arr.map(n => `<option value="${esc(n)}" ${rep?.param === n ? 'selected' : ''}>按 ${esc(n)} 每项一个</option>`).join('')}</select></div>` : ''}
+      <button type="button" class="btn s" id="cbi-fields">去设置字段</button>`;
+    const again = () => refreshAfterStructureChange();
+    $('cbi-alias').oninput = e => { c.alias = e.target.value; cbDrawCanvas(); renderBindingsTable(); renderEventsTable(); renderReturnsTable(); renderEcho(); renderPreview(); cbDrawFields(); };
+    box.querySelectorAll('[data-cbspan]').forEach(b => { b.onclick = () => { c.span = Number(b.dataset.cbspan); again(); }; });
+    if ($('cbi-variant')) $('cbi-variant').onchange = e => { c.variant = e.target.value; again(); };
+    $('cbi-show').onchange = e => {
+      if (e.target.value === 'req') { c.req = true; c.cond = { type: 'always', field: '', value: '' }; }
+      else { c.req = false; c.cond = { type: e.target.value, field: c.cond?.field || '', value: c.cond?.value || '' }; }
+      again();
+    };
+    if ($('cbi-cfield')) $('cbi-cfield').onchange = e => { c.cond.field = e.target.value; again(); };
+    if ($('cbi-cval')) $('cbi-cval').oninput = e => { c.cond.value = e.target.value; renderPreview(); };
+    if ($('cbi-rep')) $('cbi-rep').onchange = e => { setChildRepeat(c, e.target.value); again(); };
+    $('cbi-fields').onclick = () => { cb.openF = c.uid; goStep('data'); };
+  }
+  // 参数字段这一步：按画布顺序，每个子组件一组字段
+  function cbDrawFields() {
+    const box = $('cb-fields'); if (!box) return;
+    const locked = isLocked(), list = state.children.filter(c => c.enabled);
+    if (!CHILD_CATALOG) { box.innerHTML = '<div class="cb-ph">正在读取内置组件的字段…</div>'; return; }
+    box.innerHTML = list.length ? list.map(c => {
+      const n = childProps(c.comp).length, changed = Object.keys(c.propCfg || {}).length, ref = CB_REG[c.comp]?.ref;
+      if (ref) { const keys = Object.keys(ref.params_schema?.properties || {});
+        return `<details class="cb-fi" data-fi="${c.uid}" ${cb.openF === c.uid ? 'open' : ''}><summary><b>${esc(c.alias)}</b><span>单组件「${esc(ref.name)}」· ${keys.length} 个字段</span></summary><div><div class="cb-ph" style="text-align:left">沿用这个单组件自己的字段设置${keys.length ? '：' + keys.map(k => `<code class="mono">${esc(k)}</code>`).join('、') : ''}。要改字段，到组件库里编辑它。</div></div></details>`; }
+      return `<details class="cb-fi" data-fi="${c.uid}" ${cb.openF === c.uid ? 'open' : ''}><summary><b>${esc(c.alias)}</b><span>${esc(cbEn(c.comp))} · ${n} 个字段</span><span class="sp"></span>${changed ? `<span class="tag blue">已改 ${changed} 项</span>` : ''}</summary><div>${childPropsHtml(c, locked)}</div></details>`;
+    }).join('') : '<div class="cb-ph">画布里还没有子组件，先回到上一步拖入组件。</div>';
+    box.querySelectorAll('[data-fi]').forEach(d => { d.ontoggle = () => { if (d.open) cb.openF = d.dataset.fi; else if (cb.openF === d.dataset.fi) cb.openF = null; }; });
+    box.querySelectorAll('[data-cpp]').forEach(el => {
+      el.onchange = () => {
+        const child = state.children.find(x => x.uid === el.dataset.cpp); if (!child) return;
+        const base = childProps(child.comp).find(p => p.name === el.dataset.cpn);
+        const cfg = (child.propCfg ||= {}), cur = (cfg[el.dataset.cpn] ||= {});
+        cur[el.dataset.cpk] = el.value;
+        if ((cur.perm || base?.base) === base?.base && !String(cur.def ?? '').trim()) delete cfg[el.dataset.cpn];
+        cbDrawFields();
+      };
+    });
+  }
+  function renderBuilder() {
+    const root = $('cb'); if (!root) return;
+    document.querySelector('.wb-grid')?.classList.toggle('cb-wide', state.step === 'compose');
+    cbNormalize();
+    if (cb.sel && !state.children.some(c => c.uid === cb.sel)) cb.sel = null;
+    if (!root.dataset.ready) {
+      root.dataset.ready = '1';
+      root.innerHTML = `<aside class="cb-lib" aria-label="组件库"><div class="cb-h">组件库</div><input id="cb-q" class="in" type="search" placeholder="搜索组件" aria-label="搜索组件"><div id="cb-lib-list"></div></aside>
+        <div class="cb-mid"><div class="cb-h"><span>画布</span><small>拖动调整位置，拖到组件左右两侧可以并排</small><span class="sp"></span><div class="seg" role="group" aria-label="预览设备"><button type="button" data-cbdev="pc">电脑</button><button type="button" data-cbdev="phone">手机</button></div><button type="button" class="btn g s" id="cb-clear">清空</button></div>
+          <div class="cb-stage" id="cb-stage"><div class="cb-chat"><div class="cb-chat-user">用户的提问</div><div class="cb-chat-bot">回答正文，下面是这张卡片：</div><div id="cb-canvas"></div></div></div><div class="cb-foot" id="cb-foot"></div></div>
+        <aside class="cb-insp" id="cb-insp" aria-label="设置"></aside>`;
+      $('cb-q').oninput = e => { cb.q = e.target.value.trim(); cbDrawLib(); };
+      root.querySelectorAll('[data-cbdev]').forEach(b => { b.onclick = () => { cb.device = b.dataset.cbdev; cbDrawCanvas(); }; });
+      state.container = 'card'; // 容器固定是对话里的卡片
+      cbLoadLib();
+      $('cb-clear').onclick = () => { if (isLocked()) return; [...state.children].forEach(c => cbRemove(c.uid)); refreshAfterStructureChange(); };
+      const stage = $('cb-stage');
+      stage.ondragover = e => { if (!cb.drag) return; e.preventDefault(); cbClearMarks(); $('cb-canvas').classList.add('cb-end'); };
+      stage.ondragleave = e => { if (!stage.contains(e.relatedTarget)) cbClearMarks(); };
+      stage.ondrop = e => { e.preventDefault(); cbClearMarks(); cbDrop(null); };
+      stage.onclick = e => { if (!e.target.closest('.cb-item') && cb.sel) { cb.sel = null; cbDrawCanvas(); cbDrawInsp(); } };
+    }
+    cbDrawLib(); cbDrawCanvas(); cbDrawInsp(); cbDrawFields();
+  }
+  { const _rci = renderChildInstances; renderChildInstances = function (c, ro) {
+      const h = _rci(c, ro);
+      if (h || atomicCatalog[c.comp]) return h;
+      return `<div style="padding:12px;border:1px solid var(--line2,#E3E7ED);border-radius:8px;background:var(--soft,#FAFBFC);display:flex;align-items:center;gap:8px;font-size:12.5px;"><b style="font-weight:600">${esc(c.alias)}</b><span style="color:var(--t3,#8A93A3)">${esc(cbEn(c.comp))}</span></div>`;
+    }; }
+  { const _rct = renderChildrenTable; renderChildrenTable = function () { _rct(); try { renderBuilder(); } catch (e) { console.error(e); } }; }
 
   // ===== 事件绑定 =====
   $('csrc-builtin').onclick = () => {
@@ -3775,7 +4085,7 @@
     const currentBody = () => E.buildBody(comp, formOf());
 
     // ----- 发布前检查（编辑） -----
-    // 选填的参数是固定值时可以不填值，表示不传
+    // 选填的参数是固定内容时可以不填值，表示不传
     const fixedMissing = () => state.params.filter(p => effPerm(p) === 'fixed' && p.req && !String(p.val).trim());
     const renderParamWarn0 = renderParamWarn;
     renderParamWarn = () => {
@@ -3784,8 +4094,8 @@
       const names = list => list.map(p => p.name.trim() || '未命名').join('、');
       const msgs = [];
       const rangeMissing = getRangeMissing(), miss = fixedMissing(), risky = getFactRiskFields();
-      if (rangeMissing.length) msgs.push(`${names(rangeMissing)} 是限范围，还没填取值范围。`);
-      if (miss.length) msgs.push(`${names(miss)} 是必填的固定值，还没填值。`);
+      if (rangeMissing.length) msgs.push(`${names(rangeMissing)} 是限定范围，还没填取值范围。`);
+      if (miss.length) msgs.push(`${names(miss)} 是必填的固定内容，还没填值。`);
       if (risky.length) msgs.push(`${names(risky)} 是金额、状态或链接类字段，模型可能编造，建议改成「仅运行时」。`);
       warn.hidden = msgs.length === 0;
       warn.textContent = msgs.join(' ');
@@ -3906,9 +4216,11 @@
     state.createSource = 'blank';
     loadPreset('blank_free');
   } else {
-    state.createSource = 'builtin';
-    loadPreset(qTpl && presets[qTpl] && qTpl !== 'blank_free' ? qTpl : 'entity_detail_card');
+    // 2026-12-10：不再区分「基于内置组合组件 / 从基础组件拼」，都进画布；带 tpl 进来就把那个结构预先放进画布
+    state.createSource = 'blank';
+    loadPreset(qTpl && presets[qTpl] ? qTpl : 'blank_free');
   }
+  $('head-acts').append($('btn-draft'));
   renderAll();
   // 右栏只留预览；预览栏「测试」用自己的测试模型按组件描述生成问题。组件 Prompts 提交后在组件详情里弹出
   document.querySelector('.wb-stage .stage-tabs')?.setAttribute('hidden', '');
@@ -3921,7 +4233,7 @@
   });
   if (window.SiaEdit?.active) startEdit();
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
-  fetch('../builtin-components/catalog.json?v=mx8rdqrp-91').then(r => (r.ok ? r.json() : null)).then(c => {
+  fetch('../builtin-components/catalog.json?v=mx8rdqrp-106').then(r => (r.ok ? r.json() : null)).then(c => {
     if (!c) return;
     CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
     renderChildrenTable();

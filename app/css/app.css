@@ -66,3 +66,15 @@ body.try-on .chat-top{display:none}
 
 /* 2026-12-10 配置端侧栏的字号不随「对话体验」切换：侧栏一直用配置端的紧凑字号 */
 body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
+
+.try-t{align-items:center}
+.try-wrap[data-mode=ix] .cot,.try-wrap[data-mode=ix] .composer .picks{display:none}
+.hero-sub{margin:-8px 0 0;font-size:var(--fs-13);color:var(--t3);text-align:center}
+.try-scenes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.try-scene{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font:inherit;text-align:left;cursor:pointer;color:var(--t1)}
+.try-scene:hover{border-color:var(--blue-b)}
+.try-scene.on{border-color:var(--blue);background:var(--sel);box-shadow:0 0 0 1px var(--blue)}
+.try-scene b{font-size:var(--fs-15)}
+.try-scene span:last-child{font-size:var(--fs-12);color:var(--t3);line-height:1.5}
+.try-scene-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--blue-w);color:var(--blue)}
+.try-scene-ic .i{width:16px;height:16px}

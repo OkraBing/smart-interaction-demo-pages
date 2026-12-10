@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-91';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-91';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-106';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-106';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -138,10 +138,10 @@ function aiUsage(component) {
 
 // catalog.json 里的 Allow / Restricted / Deny / Runtime Only 只在显示时换成四种 AI 权限。
 const accessMeta = {
-  Allow: ['AI 自由', 'tag-allow'],
-  Restricted: ['限范围', 'tag-restricted'],
+  Allow: ['AI 生成', 'tag-allow'],
+  Restricted: ['限定范围', 'tag-restricted'],
   'Runtime Only': ['仅运行时', 'tag-runtime'],
-  Deny: ['固定值', 'tag-deny']
+  Deny: ['固定内容', 'tag-deny']
 };
 const themeTier = ['跟随主题', 'tag-theme'];
 const tierOrder = ['Allow', 'Restricted', 'Deny', 'Runtime Only', 'theme'];
@@ -2079,7 +2079,7 @@ function returnFields(component) {
 }
 function returnSentence(component) {
   const keys = [...new Set(returnFields(component).flatMap(x => x.keys))];
-  return keys.length ? '用户的选项会被回传：' + keys.join('、') + '。是否把回传数据交给回答模型，由接入方决定。' : '';
+  return keys.length ? '用户提交或确认后，选中的内容（' + keys.join('、') + '）会以用户身份发回对话，例如「帮我查询XXXXX订单」「确认」。把它当作用户的新一轮提问，重新判断意图再回答。' : '';
 }
 function returnSection(component) {
   const list = returnFields(component);
@@ -2134,7 +2134,7 @@ function callLimits(component) {
   const runtime = fields.filter(field => field.ai_access?.access === 'Runtime Only');
   return [
     rules.scope && rules.scope !== rules.description ? sentence(rules.scope) : null,
-    '只填写AI 权限为「AI 自由」「限范围」的 ' + open.length + ' 个字段。',
+    '只填写AI 权限为「AI 生成」「限定范围」的 ' + open.length + ' 个字段。',
     ...restricted.map(field => '`' + field.name + '`：' + sentence(field.ai_access.constraints)),
     runtime.length ? runtime.map(field => '`' + field.name + '`').join('、') + ' 由运行时决定。' : null
   ].filter(Boolean);
@@ -3105,7 +3105,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-91');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?v=mx8rdqrp-106');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -3124,7 +3124,7 @@ function applyThemeOwnership(catalog) {
   // 2026-12-10 用户定：内置组件库只放基础组件，4 个内置组合组件不在这里展示（组合卡片在组件库里）
   delete catalog.groups['内置组合组件'];
   // 2026-12-10 用户定：布局、导航、装饰与辅助类先不放
-  for (const g of ['布局', '导航', '装饰与辅助']) delete catalog.groups[g];
+  for (const g of ['布局', '导航', '装饰与辅助', '复合业务组件']) delete catalog.groups[g]; // 高级组件（复合业务组件）2026-12-10 也删掉
   for (const component of Object.values(catalog.groups).flat()) {
     for (const field of Object.values(componentProperties(component))) {
       if (field.tier === 'free_style' || field.name === 'customStyle') {
