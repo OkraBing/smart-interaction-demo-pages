@@ -1,4 +1,4 @@
-import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-251";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-251";const Le=`
+import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-257";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-257";const Le=`
 .shell:has(>.view>.agent-detail){min-width:0}
 .agent-detail{container-type:inline-size}
 .agent-detail-crumb{margin-bottom:var(--s3)}
@@ -1032,7 +1032,7 @@ async function showAgentDetail(view, productId) {
           product = { ...product, ...result.product };
           if (!page.isConnected) return;
           render();
-          document.title = `${product.name} · 配置端`;
+          document.title = `${product.name} · Agent 管理｜配置端`;
           page.querySelector(".agent-detail-edit").focus();
           P("已保存");
         } catch (error) {

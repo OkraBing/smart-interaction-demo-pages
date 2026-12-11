@@ -9,8 +9,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-251', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-251', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-257', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-257', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -771,7 +771,7 @@
   const escHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const STATUS = { draft: ['草稿', 'rev'], active: ['已启用', 'ok'], offline: ['未启用', 'off'] };
   function header({ title, comp, editOf, onlineHere = true }) {
-    document.title = comp ? `${title} · ${comp.name}` : title;
+    document.title = (comp ? `${comp.name} · ${title}` : title) + ' · 组件库｜配置端'; // 2026-12-11：标签页标题统一结构
     const head = document.querySelector('.wizard-head');
     if (!head) return;
     head.querySelector('h1').textContent = title;

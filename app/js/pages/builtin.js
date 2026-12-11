@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-251';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-251';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-257';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-257';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -3216,7 +3216,7 @@ export async function builtin(container, params = []) {
   setTimeout(() => document.querySelectorAll('.tree .tc').forEach(b => { const on = b.textContent.trim() === '组件库'; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }));
   if (!params[0]) return renderBuiltinList(container);
   if (params[0] === buttonId && params[1] === 'monitor') {
-    document.title = '运行监测 · 按钮 · 配置端';
+    document.title = '运行监测 · 按钮 · 内置组件库｜配置端';
     container.append(el('div.page', {}, [
       head('运行监测', null, [
         el('a.btn', {href: hrefFor(buttonId) + '/overview'}, '返回组件详情')
@@ -3545,7 +3545,7 @@ export async function builtin(container, params = []) {
         tool = componentToolSchema(component, catalogTypes, selectionSections);
         active = modulesFor(component).some(([key]) => key === tab) ? tab : 'overview';
         expanded.add(component.metadata.sub_category);
-        document.title = component.metadata.display_name + ' · 内置组件库 · 配置端';
+        document.title = component.metadata.display_name + ' · 内置组件库｜配置端';
         renderHeader();
         mountPreview();
         renderDirectory();
@@ -3597,7 +3597,7 @@ export async function builtin(container, params = []) {
 const blOpen = new Map();
 const BL_W = {12: '整行', 8: '三分之二', 6: '半行', 4: '三分之一'};
 async function renderBuiltinList(container) {
-  document.title = '内置组件库 · 配置端';
+  document.title = '内置组件库｜配置端';
   const box = el('div', {}, loading(4));
   const page = el('div.page.bl-page', {}, [
     head('内置组件库', '新增组件时选用的基础组件。可直接调用的能单独出卡，仅作子组件的只能放进组合组件。', [], [el('a', {href: '#/library'}, '组件库')]),

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>新增单组件</title>
+  <title>新增单组件 · 组件库｜配置端</title>
   <link rel="icon" href="../../app/img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../../app/img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="stylesheet" href="../../app/css/app.css?v=mx8rdqrp-12">
@@ -1303,9 +1303,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-251"></script>
-<script src="../shared/style-parts.js?v=mx8rdqrp-251"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-251"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-257"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-257"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-257"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -2505,7 +2505,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   async function pvRenderBuiltin(slot, entry) {
     if (!slot) return;
     const my = ++pvSeq;
-    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-251').catch(() => null);
+    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-257').catch(() => null);
     const mod = await pvBt;
     if (my !== pvSeq || !slot.isConnected || !mod?.renderBuiltinCard) return;
     let node = null;
@@ -3954,7 +3954,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     renderCard: async (q) => {
       const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
       if (!entry) { const src = $('pv-canvas').querySelector('.demo-surface, .chat-bot > :last-child'); return src ? src.cloneNode(true) : null; }
-      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-251').catch(() => null);
+      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-257').catch(() => null);
       const mod = await pvBt; if (!mod?.renderBuiltinCard) return null;
       const p = pvParams(q);
       const node = await mod.renderBuiltinCard(entry.metadata.component_id, p, () => {});
@@ -3986,7 +3986,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 })();
 </script>
-<script src="../shared/nav.js?v=mx8rdqrp-251"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-251"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-257"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-257"></script>
 </body>
 </html>

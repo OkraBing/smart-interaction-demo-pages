@@ -1,4 +1,4 @@
-import {el, I, tabs} from '../../app/js/core.js?v=mx8rdqrp-251';
+import {el, I, tabs} from '../../app/js/core.js?v=mx8rdqrp-257';
 import {modules, renderDefinition} from './definition.mjs';
 import {createPreview} from './preview.mjs';
 
