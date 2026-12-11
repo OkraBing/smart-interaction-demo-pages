@@ -9,8 +9,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-242', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-242', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-243', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-243', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));

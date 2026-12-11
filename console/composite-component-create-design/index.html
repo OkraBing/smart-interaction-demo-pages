@@ -166,7 +166,7 @@
     .cb-opt button:hover:not(:disabled) { background: var(--red-w, #FDECEA); color: var(--red, #D92D20); }
     .cb-opt button:disabled { opacity: .35; cursor: not-allowed; }
     .cb-opts > .btn { align-self: flex-start; }
-    .cb-edit-ft { display: flex; align-items: center; gap: 8px; } .cb-edit-ft .muted { flex: 1; }
+    .cb-edit-ft { display: flex; align-items: center; gap: 8px; } .cb-edit-ft .muted, .cb-edit-ft .sp { flex: 1; }
     .cb-canvas.m > .cb-item.br { grid-column: 1 / span var(--sm, 12) !important; }
     #pv-canvas[data-dev="phone"] { max-width: 390px; margin-left: auto; margin-right: auto; }
     .cb-ghost.cb-ghost-row { min-height: 36px; border-style: dashed; }
@@ -1372,9 +1372,9 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-242"></script>
-<script src="../shared/style-parts.js?v=mx8rdqrp-242"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-242"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-243"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-243"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-243"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -3644,8 +3644,8 @@
     let opts = o ? cbOptValue(c, o).map(x => x) : [];
     const draw = () => {
       box.innerHTML = (t ? `<label class="cb-edit-l">文案<input class="in" data-k="text" maxlength="60" aria-label="${esc(c.alias)}的文案"></label>` : '')
-        + (o ? `<div class="cb-edit-l">选项<div class="cb-opts">${opts.map((x, k) => `<span class="cb-opt"><input class="in" data-opt="${k}" value="${esc(cbOptLabel(x))}" aria-label="选项 ${k + 1}"><button type="button" data-optdel="${k}" aria-label="删除这个选项" ${opts.length <= 1 ? 'disabled' : ''}>×</button></span>`).join('')}<button type="button" class="btn g s" data-optadd>+ 加一个选项</button></div></div>` : '')
-        + `<div class="cb-edit-ft"><span class="xs muted">改的是参数字段里的值，字段本身不变</span><button type="button" class="btn s" data-cancel>取消</button><button type="button" class="btn s p" data-ok>好</button></div>`;
+        + (o ? `<div class="cb-edit-l">选项<div class="cb-opts">${opts.map((x, k) => `<span class="cb-opt"><input class="in" data-opt="${k}" value="${esc(cbOptLabel(x))}" aria-label="选项 ${k + 1}"><button type="button" data-optdel="${k}" aria-label="删除选项 ${k + 1}" ${opts.length <= 1 ? 'disabled' : ''}>×</button></span>`).join('')}<button type="button" class="btn g s" data-optadd>添加选项</button></div></div>` : '')
+        + `<div class="cb-edit-ft"><span class="sp"></span><button type="button" class="btn s" data-cancel>取消</button><button type="button" class="btn s p" data-ok>保存</button></div>`;
       if (t) box.querySelector('[data-k=text]').value = cbTextValue(c, t);
       box.querySelectorAll('[data-optdel]').forEach(b => b.onclick = () => { sync(); opts.splice(Number(b.dataset.optdel), 1); draw(); });
       box.querySelector('[data-optadd]')?.addEventListener('click', () => { sync(); opts.push(typeof opts[0] === 'object' ? { ...opts[0], label: '新选项', value: 'opt' + (opts.length + 1) } : '新选项'); draw(); box.querySelector('[data-opt="' + (opts.length - 1) + '"]')?.select(); });
@@ -3723,7 +3723,7 @@
     cv.querySelector('.cb-ghost')?.remove();
     const comp = cb.drag.type === 'new' ? cb.drag.comp : state.children.find(c => c.uid === cb.drag.uid)?.comp;
     const sp = cv.classList.contains('m') ? cbSpanM(comp) : cbSpan(comp);
-    const g = document.createElement('div'); g.className = 'cb-ghost' + (newRow ? ' cb-ghost-row' : ''); g.style.gridColumn = newRow ? `1 / span ${sp}` : `span ${sp}`; g.textContent = newRow ? `新起一行 · ${cbCn(comp)} · ${cbSpanTxt(sp)}` : `放在这里 · ${cbCn(comp)} · ${cbSpanTxt(sp)}`;
+    const g = document.createElement('div'); g.className = 'cb-ghost' + (newRow ? ' cb-ghost-row' : ''); g.style.gridColumn = newRow ? `1 / span ${sp}` : `span ${sp}`; g.textContent = newRow ? `新起一行 · ${cbSpanTxt(sp)}` : cbSpanTxt(sp);
     items[idx] ? items[idx].before(g) : cv.append(g);
   }
   const cbClearMarks = () => { cb.ghostNewRow = false; cb.rects = null; $('cb')?.querySelector('.cb-ghost')?.remove(); cb.ghostIdx = null; $('cb-canvas')?.classList.remove('dragging'); $('cb')?.querySelectorAll('.cb-slot.over').forEach(n => n.classList.remove('over')); $('cb')?.querySelectorAll('[data-drop]').forEach(n => n.removeAttribute('data-drop')); $('cb-canvas')?.classList.remove('cb-end'); };
@@ -3735,7 +3735,7 @@
     $('cb-lib-list').innerHTML = CB_PALETTE.map(([g, list]) => {
       const hit = list.filter(k => !kw || (cbCn(k) + ' ' + cbEn(k)).toLowerCase().includes(kw));
       const open = !!kw || cb.open.has(g);
-      return hit.length ? `<button type="button" class="cb-g${open ? ' open' : ''}" data-grp="${esc(g)}" aria-expanded="${open}"><span class="cb-chev" aria-hidden="true"></span><b>${esc(g)}</b><span class="cb-gn">${hit.length}</span></button>` + (open ? '' : '<!--') + hit.map(k => `<button type="button" class="cb-lib-item" draggable="${!locked}" data-lib="${k}" title="拖到画布，或点一下加到最后" ${locked ? 'disabled' : ''}><span>${esc(cbCn(k))}</span>${CB_REG[k]?.sub ? '<em class="cb-sub">仅作子组件</em>' : ''}<small>${esc(cbEn(k))}</small></button>`).join('') + (open ? '' : '-->') : '';
+      return hit.length ? `<button type="button" class="cb-g${open ? ' open' : ''}" data-grp="${esc(g)}" aria-expanded="${open}"><span class="cb-chev" aria-hidden="true"></span><b>${esc(g)}</b><span class="cb-gn">${hit.length}</span></button>` + (open ? '' : '<!--') + hit.map(k => `<button type="button" class="cb-lib-item" draggable="${!locked}" data-lib="${k}" ${locked ? 'disabled' : ''}><span>${esc(cbCn(k))}</span><small>${esc(cbEn(k))}</small></button>`).join('') + (open ? '' : '-->') : '';
     }).join('') || '<div class="cb-ph">没有找到这个组件</div>';
     $('cb-lib-list').querySelectorAll('[data-grp]').forEach(b => { b.onclick = () => { const g = b.dataset.grp; cb.open.has(g) ? cb.open.delete(g) : cb.open.add(g); cbDrawLib(); }; });
     $('cb-lib-list').querySelectorAll('[data-lib]').forEach(b => {
@@ -3750,7 +3750,7 @@
     document.querySelectorAll('[data-cbdev]').forEach(b => b.classList.toggle('on', b.dataset.cbdev === (cb.device || 'pc')));
     ['--pv-accent', '--pv-radius', '--pv-pad', '--pv-gap'].forEach(k => cv.style.setProperty(k, $('pv-canvas').style.getPropertyValue(k)));
     if (!state.children.length) {
-      cv.innerHTML = `<div class="cb-empty"><b>把组件拖到这里</b>从左边拖入组件，或者先选一个常用结构再改
+      cv.innerHTML = `<div class="cb-empty"><b>拖入子组件</b>或从常用结构开始
         <div class="cb-starters">${CB_STARTERS.map(([k, t]) => `<button type="button" class="btn s" data-starter="${k}">${t}</button>`).join('')}</div></div>`;
     } else {
       // 2026-12-10 用户定：一行没占满（比如只有一个 1/2 的组件），行里剩下的地方显示成空位，可以把组件拖进去，不再挤到左边
@@ -3771,8 +3771,8 @@
           ${sel && !locked ? `<span class="cb-tools">
             ${cbTextProp(c) || cbOptProp(c) ? '<button type="button" data-act="edit" class="cb-tool-txt" title="编辑文案">编辑</button>' : ''}
             <button type="button" data-act="del" class="cb-tool-txt" title="删除">删除</button></span>` : ''}
-          <div class="cb-body">${html || `<div class="cb-ph">${esc(cbCn(c.comp))} · 到「参数字段」里填内容</div>`}</div>
-        </div>` + (slotAfter[c.uid] && !locked ? `<div class="cb-slot" data-slot-after="${c.uid}" data-slot-span="${slotAfter[c.uid]}" style="grid-column: span ${slotAfter[c.uid]}">拖到这里 · ${SPAN_TXT[slotAfter[c.uid]] || slotAfter[c.uid] + '/12'}</div>` : '');
+          <div class="cb-body">${html || `<div class="cb-ph">${esc(cbCn(c.comp))} · 待填内容</div>`}</div>
+        </div>` + (slotAfter[c.uid] && !locked ? `<div class="cb-slot" data-slot-after="${c.uid}" data-slot-span="${slotAfter[c.uid]}" style="grid-column: span ${slotAfter[c.uid]}">${SPAN_TXT[slotAfter[c.uid]] || slotAfter[c.uid] + '/12'}</div>` : '');
       }).join('');
     }
     cbHydrate(cv);
@@ -3809,7 +3809,7 @@
     const n = state.children.length, over = overLimitCount();
     const foot = $('cb-foot');
     foot.className = 'cb-foot' + (over > 0 ? ' err' : '');
-    foot.textContent = over > 0 ? `已放 ${enabledCount()} 个，超过上限 ${maxChildren()} 个，删掉 ${over} 个才能进入下一步` : n < 2 ? '至少放 2 个子组件' : `已放 ${n} 个，最多 ${MAX_CHILDREN} 个`;
+    foot.textContent = over > 0 ? `${enabledCount()} / ${maxChildren()} 个子组件，删掉 ${over} 个才能进入下一步` : n < 2 ? `${n} 个子组件，至少放 2 个` : `${n} / ${MAX_CHILDREN} 个子组件`;
     $('cb-clear').disabled = locked || !n;
   }
   function cbDrawInsp() {
@@ -3892,8 +3892,8 @@
     if (!root.dataset.ready) {
       root.dataset.ready = '1';
       root.innerHTML = `<aside class="cb-lib" aria-label="组件库"><div class="cb-h">组件库</div><input id="cb-q" class="in" type="search" placeholder="搜索组件" aria-label="搜索组件"><div id="cb-lib-list"></div></aside>
-        <div class="cb-mid"><div class="cb-h"><span>画布</span><small>拖动调整位置，宽度按组件类型预设</small><span class="sp"></span><div class="seg" role="group" aria-label="预览设备"><button type="button" data-cbdev="pc">电脑</button><button type="button" data-cbdev="phone">手机</button></div><button type="button" class="btn g s" id="cb-clear">清空</button></div>
-          <div class="cb-stage" id="cb-stage"><div class="cb-chat"><div class="cb-chat-user">用户的提问</div><div class="cb-chat-bot">回答正文，下面是这张卡片：</div><div id="cb-canvas"></div></div></div><div class="cb-foot" id="cb-foot"></div></div>
+        <div class="cb-mid"><div class="cb-h"><span>画布</span><span class="sp"></span><div class="seg" role="group" aria-label="预览设备"><button type="button" data-cbdev="pc">电脑</button><button type="button" data-cbdev="phone">手机</button></div><button type="button" class="btn g s" id="cb-clear">清空</button></div>
+          <div class="cb-stage" id="cb-stage"><div class="cb-chat"><div id="cb-canvas"></div></div></div><div class="cb-foot" id="cb-foot"></div></div>
         `;
       $('cb-q').oninput = e => { cb.q = e.target.value.trim(); cbDrawLib(); };
       root.querySelectorAll('[data-cbdev]').forEach(b => { b.onclick = () => { cb.device = b.dataset.cbdev; $('pv-canvas')?.setAttribute('data-dev', cb.device); cbDrawCanvas(); }; });
@@ -3910,7 +3910,7 @@
   }
   // 拖进来的组件直接画成真实组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard）
   let cbBt = null;
-  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-242').catch(() => null));
+  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-243').catch(() => null));
   const cbParams = c => {
     const out = {};
     const props = childProps(c.comp);
@@ -4856,7 +4856,7 @@
   }).catch(() => {});
 })();
 </script>
-<script src="../shared/nav.js?v=mx8rdqrp-242"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-242"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-243"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-243"></script>
 </body>
 </html>

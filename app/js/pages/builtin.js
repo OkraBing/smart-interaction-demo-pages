@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-242';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-242';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-243';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-243';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];

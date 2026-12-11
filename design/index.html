@@ -50,7 +50,7 @@ body{background:var(--bg);margin:0}
     <div class="g">交互</div>
     <a href="#layout">页面结构与滚动</a><a href="#rules">交互规范</a><a href="#info">信息类型的呈现</a><a href="#copy">文案</a>
     <div class="g">页面稿</div>
-    <a href="#pages-console">配置端（19 页）</a><a href="#pages-user">用户端（3 页）</a>
+    <a href="#pages-console">配置端（19 页）</a>
   </nav>
   <main class="ds-main">
     <h1>设计规范与页面稿</h1>
@@ -140,7 +140,6 @@ body{background:var(--bg);margin:0}
     <section class="ds-sec" id="copy"><h2>文案</h2><p class="d">详见 <code>docs/文案策略卡.md</code>。不出现：开发和审查用语、「点击这里」「下方」「直接……即可」、演示腔、实现术语。按钮是动作，标签是名词，数字和单位之间加空格。</p></section>
 
     <section class="ds-sec" id="pages-console"><h2>页面稿 · 配置端</h2><div id="pages-c"></div></section>
-    <section class="ds-sec" id="pages-user"><h2>页面稿 · 用户端</h2><div id="pages-u"></div></section>
   </main>
 </div>
 <script type="module">
@@ -190,7 +189,7 @@ const C = [['c00-首页', '首页', ['slogan + 三步卡片：接入产品 → �
   ['c18-接入文档', '接入文档', ['嵌入代码、SDK、后端代码、路由 Key 的用法']]];
 const U = [['u1-新对话', '新对话', ['问候 + 输入框 + 四个示例问题', '侧栏「最近对话」行右侧是「全部对话」入口']], ['u2-对话', '对话', ['回答流式输出；卡片可提交、跳过、修改', '更多：路由策略、回答模型、路由参数']], ['u3-全部对话', '全部对话', ['筛选：全部 / 置顶；搜索；多选批量删除']]];
 const shot = ([f, t, notes]) => el('div.ds-shot', {}, [el('h3', {}, t), el('div.wrap', {}, [el('img', { src: `shots/${f}.png`, alt: t, loading: 'lazy' }), el('ul', {}, notes.map(n => el('li', {}, n)))])]);
-$('pages-c').append(...C.map(shot)); $('pages-u').append(...U.map(shot));
+$('pages-c').append(...C.map(shot));
 </script>
 </body>
 </html>
