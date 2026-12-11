@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-250';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-250';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-251';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-251';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -2552,12 +2552,15 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 #tabbar > .tabbar-actions .btn { height:28px }
 .builtin-page .detail-back:hover { color:var(--blue) }
 /* 2026-12-10 交互稿 K7：列表页，和组件库同一套分组卡片 */
-.bl-page .bl-tools { display:flex; gap:8px; align-items:center; margin-bottom:16px }
+.bl-page .bl-tools { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px }
 .bl-page .bl-tools .search { width:260px }
-.bl-page .bl-seg { display:inline-flex; background:#F1F3F7; border-radius:8px; padding:2px }
-.bl-page .bl-seg button { border:0; background:transparent; padding:4px 12px; border-radius:6px; font:inherit; font-size:12.5px; color:var(--t3); cursor:pointer }
-.bl-page .bl-seg button.on { background:#fff; color:var(--t1); font-weight:500; box-shadow:0 1px 2px rgba(0,0,0,.08) }
-.bl-page .bl-seg button span { margin-left:4px; color:var(--t4) }
+/* 2026-12-11 用户定：筛选改成和组件库一样的胶囊标签，选中的是深色 */
+.bl-page .bl-seg { display:inline-flex; flex-wrap:wrap; gap:8px; background:none; padding:0 }
+.bl-page .bl-seg button { height:32px; border:1px solid var(--line2,#E3E7EE); background:var(--panel,#fff); padding:0 14px; border-radius:999px; font:inherit; font-size:var(--fs-13,13px); color:var(--t2); cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:border-color .15s, background .15s }
+.bl-page .bl-seg button:hover { border-color:var(--t4,#B4BBC7); color:var(--t1) }
+.bl-page .bl-seg button.on { background:#151922; border-color:#151922; color:#fff; font-weight:500; box-shadow:none }
+.bl-page .bl-seg button span { margin-left:0; color:var(--t4,#98A1B0); font-variant-numeric:tabular-nums; font-size:var(--fs-12,12px) }
+.bl-page .bl-seg button.on span { color:rgba(255,255,255,.62) }
 .bl-groups { display:flex; flex-direction:column; gap:12px }
 .bl-grp { overflow:hidden; margin:0!important }
 .bl-gh { display:flex; align-items:center; gap:10px; padding:12px 20px 12px 14px; cursor:pointer; user-select:none; border-bottom:1px solid var(--line) }
@@ -3652,6 +3655,6 @@ async function renderBuiltinList(container) {
     list.replaceChildren(...(cards.length ? cards : [el('div.card', {style: 'padding:32px;text-align:center;color:var(--t3)'}, '没有符合条件的组件')]));
   }
   input.oninput = draw;
-  box.replaceChildren(el('div.bl-tools', {}, [el('div.search', {}, [I('search'), input]), seg]), list);
+  box.replaceChildren(el('div.bl-tools', {}, [seg, el('span', {style: 'flex:1'}), el('div.search', {}, [I('search'), input])]), list);
   draw();
 }
