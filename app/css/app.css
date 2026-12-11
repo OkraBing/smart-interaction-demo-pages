@@ -147,3 +147,7 @@ body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
 /* 2026-12-11 用户定：内置组件在列表里带明显标签 */
 .lib-gt .tag.lib-bi{background:#EEF2FD!important;color:#2E4CB0!important;border:1px solid #CDD8F6!important;padding:0 6px!important;border-radius:5px!important;font-size:11.5px!important;line-height:18px}
 .lib-gt .tag.lib-bi::before{content:none!important;display:none!important}
+/* 2026-12-11 用户定：只读（禁用）的勾选框也要看清选中状态：选中为浅一档的主色底 + 白勾，未选为灰底描边 */
+.ck input:disabled{cursor:default}
+.ck input:checked:disabled{background-color:color-mix(in srgb,var(--blue) 62%,#fff);border-color:color-mix(in srgb,var(--blue) 62%,#fff)}
+.ck input:not(:checked):disabled{background-color:var(--sunken,#F2F4F7);border-color:var(--line2,#D9DEE7)}
