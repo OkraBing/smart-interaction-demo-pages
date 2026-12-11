@@ -157,7 +157,7 @@
     .wb-config { overflow: clip !important; } /* 2026-12-11 Tricky：卡片本身不能被程序滚动，否则重画时内容会跳 */
     .wb-config > .config-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     .wb-config > .config-foot { flex: none; position: static !important; }
-    /* 2026-12-10 Tricky：样式步骤的取值方式和参数字段同一顺序、同一配色 */
+    /* 2026-12-10 Tricky：样式步骤的AI 权限和参数字段同一顺序、同一配色 */
     .ai-mode-seg [data-am="free"] { order: 1; } .ai-mode-seg [data-am="range"] { order: 2; } .ai-mode-seg [data-am="fixed"] { order: 3; }
     .ai-mode-seg [data-am="free"].on { background: #EEF2FD !important; color: #2E4CB0 !important; }
     .ai-mode-seg [data-am="range"].on { background: #F3EFFD !important; color: #6A4BC4 !important; }
@@ -555,7 +555,7 @@
     #tbl-fields th.stick-r { background: var(--soft); }
     #tbl-fields .grp-row td { padding: 6px 10px; background: var(--soft); font-size: 12px; font-weight: 600; color: var(--t2); }
     #tbl-fields .grp-row td span { margin-left: 8px; font-weight: 400; color: var(--t3); }
-    /* 2026-12-10 交互稿 K4：取值方式按颜色区分 */
+    /* 2026-12-10 交互稿 K4：AI 权限按颜色区分 */
     #tbl-fields .perm-sel { font-weight: 500; }
     #tbl-fields .perm-allow { background-color: #EEF2FD; color: #2E4CB0; border-color: #CDD8F6; }
     #tbl-fields .perm-restrict { background-color: #F3EFFD; color: #6A4BC4; border-color: #DCD2F7; }
@@ -643,6 +643,10 @@
     .ix-empty { font-size:12.5px; color:var(--t3); }
     #ix-ret-box .ix-pick { display:flex; flex-wrap:wrap; gap:8px 16px; margin:4px 0 12px; }
     #ix-ret-box .ix-pick label { display:inline-flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; }
+    /* 2026-12-11 用户定：单组件预览也分电脑 / 手机。手机按 390px 宽显示，并排的内容自动换行 */
+    #pv-canvas[data-dev="phone"] { width: min(390px, 100%); max-width: 390px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+    #pv-canvas[data-dev="phone"] :is(.opt-row, .opts, .plan-grid, .btn-row, .demo-btns, .row) { flex-wrap: wrap; }
+    #pv-canvas[data-dev="phone"] :is(.plan-grid, .grid-2, .grid-3) { grid-template-columns: 1fr !important; }
 </style>
 </head>
 <body>
@@ -792,7 +796,7 @@
             <div id="step-style" hidden>
               <!-- ========== A. 基于内置组件的样式视图 ========== -->
               <div id="style-builtin-view">
-              <!-- 区块 1：组件外观参数，各自定 AI 权限。语义色最多限定范围，布局类只能固定内容 -->
+              <!-- 区块 1：组件外观参数，各自定 AI 权限。语义色最多范围限制，布局类只能固定内容 -->
               <section class="form-sec">
                 <div class="form-sec-head">
                   <h3>组件样式 <span class="tag blue" id="sem-comp-tag" style="margin-left:6px;font-weight:500;">BUTTON</span></h3>
@@ -837,7 +841,7 @@
                       <label>主强调色 <code class="xs muted">accent</code> <code class="xs muted" id="st-color-hex">#2563eb</code></label>
                       <div class="ai-mode-seg" data-tokenmode="accent">
                         <button type="button" class="on" data-am="fixed">固定内容</button>
-                        <button type="button" data-am="range">限定范围</button>
+                        <button type="button" data-am="range">范围限制</button>
                       </div>
                     </div>
                     <div class="swatch-row" id="accent-swatches">
@@ -1096,7 +1100,7 @@
                   <h3>样式参数授权 <span class="xs muted" style="margin-left:6px;font-weight:400;">可选 · 授权 AI 动态切换外观</span></h3>
                   <button type="button" class="btn s" id="btn-add-cstyle">+ 新增样式参数</button>
                 </div>
-                <p class="card-sub">声明交给 AI 控制的样式参数（通过 <code>CMP.style</code> 传入下方 JS），每个参数单独定 AI 权限：<code>固定内容 / 限定范围 / AI 生成</code>，并实时同步到右侧「模型协议」。颜色最多到限定范围。</p>
+                <p class="card-sub">声明交给 AI 控制的样式参数（通过 <code>CMP.style</code> 传入下方 JS），每个参数单独定 AI 权限：<code>固定内容 / 范围限制 / AI 自由生成</code>，并实时同步到右侧「模型协议」。颜色最多到范围限制。</p>
                 <div class="tbl-wrap">
                   <table class="spec-tbl" id="tbl-cstyles">
                     <thead>
@@ -1235,6 +1239,10 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
                 <button type="button" class="on" data-theme="light">浅色</button>
                 <button type="button" data-theme="dark">深色</button>
               </div>
+              <div class="seg" role="group" aria-label="预览设备">
+                <button type="button" class="on" data-pvdev="pc">电脑</button>
+                <button type="button" data-pvdev="phone">手机</button>
+              </div>
             </div>
             <div class="pv-canvas" id="pv-canvas"></div>
           </div>
@@ -1295,9 +1303,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-243"></script>
-<script src="../shared/style-parts.js?v=mx8rdqrp-243"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-243"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-249"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-249"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-249"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1501,10 +1509,10 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   const hasNum = v => String(v ?? '').trim() !== '' && !isNaN(Number(v));
 
   // ===== AI 权限 =====
-  // 内容固化：模型不传参，除「仅运行时」外的参数都按固定内容处理。state 里原来的 AI 权限不动，切回「AI 填写内容」还在
+  // 内容固化：模型不传参，除「禁止」外的参数都按固定内容处理。state 里原来的 AI 权限不动，切回「AI 填写内容」还在
   const isFixedMode = () => state.aiMode === 'ai_fixed';
   const effPerm = f => (isFixedMode() && f.perm !== 'runtime') ? 'fixed' : f.perm;
-  // 限定范围能填什么：枚举和字符串填可选值，数值填区间，数组填项数；布尔和对象没有范围可限
+  // 范围限制能填什么：枚举和字符串填可选值，数值填区间，数组填项数；布尔和对象没有范围可限
   const rangeKind = t => (t === 'enum' || t === 'string') ? 'vals' : t === 'number' ? 'num' : t === 'array' ? 'items' : '';
   // 编辑已有组件时，字符串参数原来限的是字数（minLength / maxLength），这类参数带 rk: 'len'
   const rkOf = f => f.rk || rangeKind(f.type);
@@ -1548,7 +1556,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     }
     return spec;
   }
-  // 参数表里还没填全的地方：限定范围缺取值范围，固定内容缺值
+  // 参数表里还没填全的地方：范围限制缺取值范围，固定内容缺值
   function fieldIssues() {
     const out = [];
     state.fields.forEach(f => {
@@ -1882,6 +1890,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     $('btn-prev').hidden = curIdx === 0;
     const isLast = curIdx === steps.length - 1;
     $('btn-next').hidden = isLast;
+    if (isLast) state.reachedLast = true; // 2026-12-11 用户定：走到最后一步、检查都通过后，右上角「创建并启用」才可点
+    try { syncPublishBtn(); } catch {}
     $('btn-publish').hidden = false; // 2026-12-10：保存草稿、创建并上线放到右上角，一直可点
     if (!isLast) $('btn-next').textContent = "下一步";
   }
@@ -1960,7 +1970,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       if (!open.length) lines.push('没有交给模型填的字段。');
       for (const f of open) {
         const rng = effPerm(f) === 'restrict' ? (rkOf(f) === 'vals' ? '，可选值 ' + splitList(f.vals).join(' | ') : rkOf(f) === 'fmt' ? '，' + f.fmt : (f.min || f.max) ? `，范围 ${f.min || ''}–${f.max || ''}` : '') : '';
-        lines.push(`- \`${f.name.trim()}\`: ${f.type}（${f.req ? '必填' : '可选'}，${effPerm(f) === 'restrict' ? '限定范围' : 'AI 生成'}）${String(f.desc || '').split('：')[0]}${rng}`);
+        lines.push(`- \`${f.name.trim()}\`: ${f.type}（${f.req ? '必填' : '可选'}，${effPerm(f) === 'restrict' ? '范围限制' : 'AI 自由生成'}）${String(f.desc || '').split('：')[0]}${rng}`);
       }
       const fixed = state.fields.filter(f => f.name.trim() && effPerm(f) === 'fixed' && String(f.def ?? '').trim());
       if (fixed.length) { lines.push('', '固定内容（模型不用填）：'); for (const f of fixed) lines.push(`- \`${f.name.trim()}\` = ${String(f.def).trim()}`); }
@@ -1983,7 +1993,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const tbl = $('tbl-fields');
     const anyFixed = state.fields.some(f => effPerm(f) === 'fixed');
     // 「默认值」列：AI 权限是固定内容的行填的是值，必填；内容固化时整列都是值
-    const valHead = '预设值'; // 2026-12-10 用户定：AI 生成、限定范围不用填；固定内容必须填预设值
+    const valHead = '预设值'; // 2026-12-10 用户定：AI 自由生成、范围限制不用填；固定内容必须填预设值
     // 基于内置：字段名、类型是只读文字，叠在一列里，整张表不用横向滚动。空白自定义列多，表可横向滚动，删除列贴右
     tbl.style.minWidth = builtin ? '620px' : '920px';
     // 2026-12-10 用户定：每个参数可以勾「事件回传」，勾上就成为回传数据（Signature 后段），并在 Prompt 里写明会回传
@@ -1993,7 +2003,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         ${builtin
           ? '<th style="width:30%">字段</th>'
           : '<th style="width:116px">字段名</th><th style="width:96px">类型</th>'}
-        <th style="width:112px">取值方式</th>
+        <th style="width:112px">AI 权限</th>
         <th${builtin ? '' : ' style="width:200px"'}>取值</th>
         <th style="width:44px">必填</th>
         ${retCol ? '<th style="width:64px" title="勾选后，用户在这个字段上的选择会在提交时回传">事件回传</th>' : ''}
@@ -2004,7 +2014,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const rank = { allow: 3, restrict: 2, fixed: 1 };
     const permCell = (f, idx) => {
       const eff = effPerm(f);
-      // 基于内置：内置里是固定内容、仅运行时的不能放开，其余只能往下收紧
+      // 基于内置：内置里是固定内容、禁止的不能放开，其余只能往下收紧
       const lockedByBase = builtin && (f.base === 'fixed' || f.base === 'runtime');
       const ceil = builtin ? (rank[f.base] || 0) : 3;
       const opt = (v, text) => {
@@ -2012,13 +2022,13 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         if (v === 'runtime') off = builtin && f.base !== 'runtime';
         else if (rank[v] > ceil) off = true;
         if (v === 'restrict' && !rkOf(f)) off = true;
-        // 内容固化：模型不传参，只能在「固定内容」和「仅运行时」之间选
+        // 内容固化：模型不传参，只能在「固定内容」和「禁止」之间选
         if (fixedAll) off = v === 'allow' || v === 'restrict' || (v === 'runtime' && builtin && f.base !== 'runtime');
         return `<option value="${v}" ${eff === v ? 'selected' : ''} ${off && eff !== v ? 'disabled' : ''}>${text}</option>`;
       };
       const why = lockedByBase ? '内置组件里不交给模型，不能放开' : '';
-      return `<select class="in perm-sel perm-${eff}" data-i="${idx}" data-k="perm" aria-label="取值方式" ${!fixedAll && lockedByBase ? `disabled title="${why}"` : fixedAll ? 'title="内容固化：模型不传参，可选固定内容或仅运行时"' : ''}>
-          ${opt('allow', 'AI 生成')}${opt('restrict', '限定范围')}${opt('fixed', '固定内容')}${opt('runtime', '仅运行时')}
+      return `<select class="in perm-sel perm-${eff}" data-i="${idx}" data-k="perm" aria-label="AI 权限" ${!fixedAll && lockedByBase ? `disabled title="${why}"` : fixedAll ? 'title="内容固化：模型不传参，可选固定内容或禁止"' : ''}>
+          ${opt('allow', 'AI 自由生成')}${opt('restrict', '范围限制')}${opt('fixed', '固定内容')}${opt('runtime', '禁止')}
         </select>`;
     };
     const reqCell = (f, idx) => {
@@ -2047,14 +2057,14 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     };
     const valCell = (f, idx) => {
       const eff = effPerm(f);
-      // AI 生成、限定范围：模型来填，不用预设值；固定内容：必须填预设值
+      // AI 自由生成、范围限制：模型来填，不用预设值；固定内容：必须填预设值
       if (eff !== 'fixed') return `<span class="muted" title="${eff === 'runtime' ? '运行时由接入方传入' : '由模型填写'}">—</span>`;
       const empty = !String(f.def ?? '').trim();
       const ph = f.type === 'array' ? '必填，逗号分隔' : f.type === 'boolean' ? '必填，true 或 false' : '必填';
       return `<input class="in mono${empty ? ' err' : ''}" data-i="${idx}" data-k="def" value="${esc(f.def)}" placeholder="${ph}" aria-label="预设值" aria-required="true">`;
     };
 
-    // 2026-12-10 交互稿 K4：「取值范围」「预设值」合成一列「取值」，按取值方式显示对应的输入
+    // 2026-12-10 交互稿 K4：「取值范围」「预设值」合成一列「取值」，按AI 权限显示对应的输入
     const valueCell = (f, idx) => {
       const eff = effPerm(f);
       if (eff === 'restrict') return rangeCell(f, idx);
@@ -2084,7 +2094,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         const i = Number(el.dataset.i), k = el.dataset.k, f = state.fields[i];
         if (!f) return;
         f[k] = el.type === 'checkbox' ? el.checked : el.value;
-        // 布尔和对象没有范围可限，类型改过去时AI 权限退回 AI 生成
+        // 布尔和对象没有范围可限，类型改过去时AI 权限退回 AI 自由生成
         if (k === 'type') delete f.rk;
         if (k === 'type' && f.perm === 'restrict' && !rkOf(f)) f.perm = 'allow';
         if (k === 'perm' || k === 'type') {
@@ -2238,7 +2248,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     return tplSemanticKeys[state.tpl] || tplSemanticKeys.button;
   }
 
-  // 外观参数最多能开到哪一档：语义色到限定范围；布局类（宽度模式、内边距）只能固定内容；其余可以到 AI 生成
+  // 外观参数最多能开到哪一档：语义色到范围限制；布局类（宽度模式、内边距）只能固定内容；其余可以到 AI 自由生成
   const semCeil = { color: 'range', width: 'fixed', density: 'fixed' };
   const semCeilOf = key => isFixedMode() ? 'fixed' : (semCeil[key] || 'free');
   function semMode(key) {
@@ -2495,7 +2505,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   async function pvRenderBuiltin(slot, entry) {
     if (!slot) return;
     const my = ++pvSeq;
-    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-243').catch(() => null);
+    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-249').catch(() => null);
     const mod = await pvBt;
     if (my !== pvSeq || !slot.isConnected || !mod?.renderBuiltinCard) return;
     let node = null;
@@ -2677,8 +2687,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   function syncPublishBtn() {
     const b = $('btn-publish-top') || $('btn-publish'); if (!b || window.SiaEdit?.active) return;
     const failed = getChecks().filter(c => !c.ok);
-    b.disabled = failed.length > 0;
-    b.title = failed.length ? '还没填完：' + failed.map(c => c.label.replace(/^步骤 \d+ · /, '')).join('、') : '';
+    b.disabled = failed.length > 0 || !state.reachedLast;
+    b.title = failed.length ? '还没填完：' + failed.map(c => c.label.replace(/^步骤 \d+ · /, '')).join('、') : !state.reachedLast ? '完成所有步骤后可创建' : '';
   }
   function renderChecks() {
     const checks = getChecks();
@@ -2693,7 +2703,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     `).join('');
   }
 
-  // 交给模型的参数定义：只有「AI 生成」「限定范围」的参数进。内容固化时模型不传参，定义为空
+  // 交给模型的参数定义：只有「AI 自由生成」「范围限制」的参数进。内容固化时模型不传参，定义为空
   function buildToolParams() {
     const props = {}; const required = [];
     if (isFixedMode()) return { type: 'object', properties: props, required };
@@ -2711,7 +2721,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         const vals = splitList(sp.values);
         const spec = { type: isNum ? 'number' : 'string' };
         if (mode === 'range' && vals.length) spec.enum = isNum ? vals.map(Number).filter(v => !isNaN(v)) : vals;
-        spec.description = mode === 'range' ? '自定义样式参数（限定范围）' : '自定义样式参数（AI 生成）';
+        spec.description = mode === 'range' ? '自定义样式参数（范围限制）' : '自定义样式参数（AI 自由生成）';
         props['style.' + n] = spec;
       });
     } else {
@@ -2807,7 +2817,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
 
 
   // ===== 2026-12-10 用户定：选「内容固化」时，下方直接出现卡片内容的输入框（字段随组件而定）=====
-  // 和第 4 步参数表里的值是同一份；仅运行时的字段由接入方传，不在这里填。
+  // 和第 4 步参数表里的值是同一份；禁止的字段由接入方传，不在这里填。
   const LISTF = () => state.fields, GETF = f => f.def, SETF = (f, v) => { f.def = v; }, VALSF = f => f.vals, AFTERF = () => { renderFieldsTable(); renderPreview(); };
   function renderFixedBox() {
     const box = $('fixed-box');
@@ -2859,7 +2869,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     $('data-src-hint').textContent = fixed
       ? '内容固化：模型不传参，AI 权限全部是固定内容，值在表里直接填。'
       : isCustomComp
-        ? '参数通过 CMP.params 传入代码。只有「AI 生成」「限定范围」的参数进入给模型的参数定义。'
+        ? '参数通过 CMP.params 传入代码。只有「AI 自由生成」「范围限制」的参数进入给模型的参数定义。'
         : '参数来自内置组件，不能增删。「固定内容」的参数不交给模型。';
     const isCustomStyle = state.styleMode === 'custom';
     $('st-theme-view').hidden = isCustomStyle;
@@ -2943,7 +2953,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     liveStyleEl.textContent = scopeCss(raw);
   }
 
-  // 样式参数的 AI 权限：内容固化时都是固定内容；颜色最多到限定范围
+  // 样式参数的 AI 权限：内容固化时都是固定内容；颜色最多到范围限制
   const cstyleMode = sp => isFixedMode() ? 'fixed' : (sp.type === 'color' && sp.mode === 'free' ? 'range' : sp.mode);
 
   function renderCustomStyleProps() {
@@ -2958,8 +2968,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         <td><select class="in mono" data-ci="${idx}" data-ck="type">${['enum','color','number','string'].map(t => `<option value="${t}" ${sp.type===t?'selected':''}>${t}</option>`).join('')}</select></td>
         <td><select class="in" data-ci="${idx}" data-ck="mode" aria-label="AI 权限" ${fixedAll ? 'disabled title="内容固化时参数都是固定内容"' : ''}>
           <option value="fixed" ${mode==='fixed'?'selected':''}>固定内容</option>
-          <option value="range" ${mode==='range'?'selected':''}>限定范围</option>
-          <option value="free" ${mode==='free'?'selected':''} ${sp.type === 'color' ? 'disabled' : ''}>AI 生成</option>
+          <option value="range" ${mode==='range'?'selected':''}>范围限制</option>
+          <option value="free" ${mode==='free'?'selected':''} ${sp.type === 'color' ? 'disabled' : ''}>AI 自由生成</option>
         </select></td>
         <td><input class="in mono" data-ci="${idx}" data-ck="values" value="${esc(sp.values)}" placeholder="如：true, false"></td>
         <td><button type="button" class="btn g s" data-cdel="${idx}" title="删除">✕</button></td>
@@ -3088,7 +3098,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const hintEl = $('sem-style-hint');
     if (hintEl) hintEl.textContent = fixedAll
       ? '内容固化时模型不传参，外观参数全部用这里选定的固定内容。'
-      : '语义色最多设为「限定范围」，宽度只能固定。';
+      : '语义色最多设为「范围限制」，宽度只能固定。';
     if (!listEl) return;
 
     listEl.innerHTML = keys.map(key => {
@@ -3110,13 +3120,13 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         ? `<span class="tag">${fixedAll ? '内容固化 · 固定内容' : '布局类 · 固定内容'}</span>`
         : `<div class="ai-mode-seg" data-semmode="${key}">
               <button type="button" class="${mode==='fixed'?'on':''}" data-am="fixed">固定内容</button>
-              <button type="button" class="${mode==='range'?'on':''}" data-am="range">限定范围</button>
-              ${ceil === 'free' ? `<button type="button" class="${mode==='free'?'on':''}" data-am="free">AI 生成</button>` : ''}
+              <button type="button" class="${mode==='range'?'on':''}" data-am="range">范围限制</button>
+              ${ceil === 'free' ? `<button type="button" class="${mode==='free'?'on':''}" data-am="free">AI 自由生成</button>` : ''}
             </div>`;
       return `
         <div class="st-row">
           <div class="st-row-head">
-            <label>${def.label} <code class="xs muted">${key}</code>${def.note ? ` <span class="xs muted" style="font-weight:400;">· ${def.note}</span>` : ''} ${mode === 'range' ? `<span class="tag blue" style="margin-left:4px;font-weight:500;">限 ${cfg.allowed.length} 项</span>` : mode === 'free' ? `<span class="tag" style="margin-left:4px;background:#ecfdf3;color:#027a48;font-weight:500;">AI 生成</span>` : ''}</label>
+            <label>${def.label} <code class="xs muted">${key}</code>${def.note ? ` <span class="xs muted" style="font-weight:400;">· ${def.note}</span>` : ''} ${mode === 'range' ? `<span class="tag blue" style="margin-left:4px;font-weight:500;">限 ${cfg.allowed.length} 项</span>` : mode === 'free' ? `<span class="tag" style="margin-left:4px;background:#ecfdf3;color:#027a48;font-weight:500;">AI 自由生成</span>` : ''}</label>
             ${seg}
           </div>
           <div class="st-pills">${pillsHtml}</div>
@@ -3177,7 +3187,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       sw.classList.toggle('ai-pick', mode === 'range' && ac.allowed.includes(c));
       sw.classList.toggle('on', mode !== 'range' && state.accent === c);
     });
-    // 限定范围时只能在色板里点选，不开放任意色值
+    // 范围限制时只能在色板里点选，不开放任意色值
     $('st-color-custom').hidden = mode === 'range';
   }
 
@@ -3532,6 +3542,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       E.toast(err.message || '没能保存，请重试', { error: true });
     }
   }
+  // 2026-12-11 用户定：单组件预览分电脑 / 手机
+  document.querySelectorAll('[data-pvdev]').forEach(b => { b.onclick = () => { document.querySelectorAll('[data-pvdev]').forEach(x => x.classList.toggle('on', x === b)); $('pv-canvas').setAttribute('data-dev', b.dataset.pvdev); }; });
   $('head-acts').append($('btn-save-draft'), $('btn-publish'));
   { const _rc = renderChecks; renderChecks = function () { _rc.apply(this, arguments); try { syncPublishBtn(); } catch {} }; }
   $('btn-publish').textContent = '创建并启用'; // 2026-12-10 用户定：信息没填完时置灰
@@ -3734,7 +3746,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       onChange: () => renderPreview(),
       setPreviewState: k => { state.pvState = k; renderPreview(); }
     });
-    // 数据里没有的设置不显示：外观参数权限、主强调色限定范围、样式参数授权、高级设置
+    // 数据里没有的设置不显示：外观参数权限、主强调色范围限制、样式参数授权、高级设置
     E.hide($('sem-style-list').closest('.form-sec'));
     E.hide(document.querySelector('[data-tokenmode="accent"]'));
     E.hide($('tbl-cstyles').closest('.form-sec'));
@@ -3942,7 +3954,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     renderCard: async (q) => {
       const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
       if (!entry) { const src = $('pv-canvas').querySelector('.demo-surface, .chat-bot > :last-child'); return src ? src.cloneNode(true) : null; }
-      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-243').catch(() => null);
+      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-249').catch(() => null);
       const mod = await pvBt; if (!mod?.renderBuiltinCard) return null;
       const p = pvParams(q);
       const node = await mod.renderBuiltinCard(entry.metadata.component_id, p, () => {});
@@ -3974,7 +3986,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 })();
 </script>
-<script src="../shared/nav.js?v=mx8rdqrp-243"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-243"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-249"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-249"></script>
 </body>
 </html>

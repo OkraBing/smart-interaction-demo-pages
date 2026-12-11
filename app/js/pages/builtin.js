@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-243';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-243';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-249';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-249';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -140,9 +140,9 @@ function aiUsage(component) {
 
 // catalog.json 里的 Allow / Restricted / Deny / Runtime Only 只在显示时换成四种 AI 权限。
 const accessMeta = {
-  Allow: ['AI 生成', 'tag-allow'],
-  Restricted: ['限定范围', 'tag-restricted'],
-  'Runtime Only': ['仅运行时', 'tag-runtime'],
+  Allow: ['AI 自由生成', 'tag-allow'],
+  Restricted: ['范围限制', 'tag-restricted'],
+  'Runtime Only': ['禁止', 'tag-runtime'],
   Deny: ['固定内容', 'tag-deny']
 };
 const themeTier = ['跟随主题', 'tag-theme'];
@@ -2063,7 +2063,7 @@ const propertyColumns = [
   column('type', '类型', field => code(field.type), '11%'),
   column('required', '必填', field => field.required && !field.visible_when ? '是' : '否', '6%'),
   column('default', '默认值', propertyDefault, '10%'),
-  column('tier', '取值方式', field => tierTag(tierKey(field)), '10%'),
+  column('tier', 'AI 权限', field => tierTag(tierKey(field)), '10%'),
   column('range', '取值范围', permissionScope, '22%')
 ];
 
@@ -2133,7 +2133,7 @@ function callLimits(component) {
   const runtime = fields.filter(field => field.ai_access?.access === 'Runtime Only');
   return [
     rules.scope && rules.scope !== rules.description ? sentence(rules.scope) : null,
-    '只填写AI 权限为「AI 生成」「限定范围」的 ' + open.length + ' 个字段。',
+    '只填写AI 权限为「AI 自由生成」「范围限制」的 ' + open.length + ' 个字段。',
     ...restricted.map(field => '`' + field.name + '`：' + sentence(field.ai_access.constraints)),
     runtime.length ? runtime.map(field => '`' + field.name + '`').join('、') + ' 由运行时决定。' : null
   ].filter(Boolean);

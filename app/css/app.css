@@ -143,3 +143,7 @@ body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
 /* v2.19 Tricky：问法 Top 条形的填充是行内元素，宽度不生效，条一直是空的 */
 .ca-page .mini-track>.mini-fill{display:block;height:100%;border-radius:inherit}
 .ca-page .q-bar{width:72px!important}
+
+/* 2026-12-11 用户定：内置组件在列表里带明显标签 */
+.lib-gt .tag.lib-bi{background:#EEF2FD!important;color:#2E4CB0!important;border:1px solid #CDD8F6!important;padding:0 6px!important;border-radius:5px!important;font-size:11.5px!important;line-height:18px}
+.lib-gt .tag.lib-bi::before{content:none!important;display:none!important}

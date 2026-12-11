@@ -9,8 +9,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-243', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-243', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-249', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-249', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -896,6 +896,37 @@
     @keyframes tst-fade { from { opacity:0; } to { opacity:1; } }
     @keyframes tst-dot { 0%, 80%, 100% { opacity:.25; } 40% { opacity:1; } }
     @keyframes tst-pulse { from { opacity:.55; } to { opacity:1; } }
+    /* 2026-12-11 用户定：对话调试布局 */
+    .tst-dlg { width:min(800px,94vw); height:min(720px,90vh); }
+    .tst-hd { padding:16px 20px 14px; border-bottom:1px solid var(--line); }
+    .tst-ctl { padding:10px 20px; border-bottom:1px solid var(--line); gap:10px; }
+    .tst-lbl { font-size:12.5px; color:var(--t3); flex:none; }
+    .tst-note { margin-left:auto; font-size:12.5px; color:var(--t3); }
+    .tst-link { display:inline-flex; align-items:center; gap:4px; text-decoration:none; }
+    .tst-link svg { color:var(--t3); }
+    .tst-chat { margin:0; padding:20px 24px; border:0; border-radius:0; background:var(--soft,#FAFBFC); gap:16px; }
+    .tst-empty b { font-size:14px; }
+    .tst-a { flex-direction:row; align-items:flex-start; gap:10px; }
+    .tst-av { flex:none; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:var(--blue-w,#EEF2FD); color:var(--blue,#3E63DD); }
+    .tst-ab { flex:1; min-width:0; display:flex; flex-direction:column; gap:8px; padding-top:3px; }
+    .tst-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; }
+    .tst-call { display:inline-flex; align-items:center; gap:4px; height:22px; padding:0 8px; border-radius:6px; background:var(--panel,#fff); border:1px solid var(--line2); color:var(--t2,#475164); }
+    .tst-call svg { color:var(--green,#16a34a); }
+    .tst-card { max-width:540px; background:var(--panel,#fff); border:1px solid var(--line2); border-radius:12px; padding:4px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    .tst-card { padding:12px 14px; }
+    .tst-card .comp-surface { border-style:solid !important; }
+    .tst-foot { padding:12px 20px 16px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:10px; background:var(--panel,#fff); }
+    .tst-sug { display:flex; align-items:center; gap:8px; min-width:0; }
+    .tst-chips { padding:0; min-height:30px; flex:1; min-width:0; }
+    .tst-chip { padding:4px 10px; font-size:12.5px; }
+    .tst-skel { height:26px; width:130px; }
+    .tst-more { flex:none; border:0; background:none; font:inherit; font-size:12.5px; color:var(--blue-a,#2E4CB0); cursor:pointer; padding:4px 6px; border-radius:6px; }
+    .tst-more:hover { background:var(--blue-w,#EEF2FD); } .tst-more:disabled { color:var(--t3); cursor:default; background:none; }
+    .tst-box { display:flex; align-items:flex-end; gap:8px; padding:8px 8px 8px 14px; border:1px solid var(--line2); border-radius:12px; background:var(--panel,#fff); }
+    .tst-box:focus-within { border-color:var(--blue,#3E63DD); box-shadow:0 0 0 3px color-mix(in srgb, var(--blue,#3E63DD) 14%, transparent); }
+    .tst-in { flex:1; min-width:0; border:0; outline:0; resize:none; font:inherit; font-size:13.5px; line-height:1.6; padding:5px 0; max-height:120px; background:none; color:var(--t1); }
+    .tst-send { flex:none; width:32px; height:32px; border:0; border-radius:8px; background:var(--blue,#3E63DD); color:#fff; display:grid; place-items:center; cursor:pointer; }
+    .tst-send:disabled { background:var(--sunken,#E4E8EF); color:var(--t3); cursor:not-allowed; }
     @media (prefers-reduced-motion: reduce) { .tst-u, .tst-a, .tst-card, .tst-dlg, .tst-mask { animation:none; } }
   `;
   const ICON_MODEL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2"/><path d="M6 1.5v1.5M10 1.5v1.5M6 13v1.5M10 13v1.5M1.5 6H3M1.5 10H3M13 6h1.5M13 10h1.5"/></svg>';
@@ -910,7 +941,7 @@
       return n;
     };
     // 预览工具栏：状态、主题各带一个小标签，「测试」靠右，三组拉开
-    const LBL = { '组件状态': '状态', '明暗模式': '主题' };
+    const LBL = { '组件状态': '状态', '明暗模式': '主题', '预览设备': '设备' };
     toolbar.querySelectorAll(':scope > .seg').forEach(sg => { const g = h('span.pv-grp', {}, [h('span.pv-lbl', {}, LBL[sg.getAttribute('aria-label')] || '')]); sg.before(g); g.append(sg); });
     // 2026-12-10 用户定：「测试」放到预览卡片的标题栏右上角，带对话图标，用白底描边按钮，和蓝色的用户气泡区分开
     const btn = h('button.btn.s.tst-btn', { type: 'button', title: '用测试模型按组件描述生成问题，看组件在对话里怎么出现', html: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18.5V7.5A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v6a2.5 2.5 0 0 1-2.5 2.5H9z"/><path d="M9 10h6M9 13h4"/></svg><span>测试</span>' });
@@ -960,39 +991,51 @@
       const closeMenu = () => { menu?.remove(); menu = null; pick.classList.remove('open'); };
       pick.onclick = e => {
         e.stopPropagation(); if (menu) return closeMenu();
-        menu = h('div.tst-menu', { role: 'listbox' }, st.models.map(m => h('button' + (m.id === st.model?.id ? '.on' : ''), { type: 'button', role: 'option', onclick: ev => { ev.stopPropagation(); saveModel(m); pickLbl.textContent = m.name; closeMenu(); gen.disabled = false; if (!chips.querySelector(".tst-chip")) gen.click(); } }, [m.name, h('small', {}, m.id)])));
+        menu = h('div.tst-menu', { role: 'listbox' }, st.models.map(m => h('button' + (m.id === st.model?.id ? '.on' : ''), { type: 'button', role: 'option', onclick: ev => { ev.stopPropagation(); saveModel(m); pickLbl.textContent = m.name; closeMenu(); gen.disabled = false; input.disabled = false; fit(); if (!chips.querySelector(".tst-chip")) gen.click(); } }, [m.name, h('small', {}, m.id)])));
         pick.classList.add('open'); pick.append(menu);
         (menu.querySelector('.on') || menu.querySelector('button'))?.focus();
       };
-      const chips = h('div.tst-chips', {}, h('span.tst-tip', {}, '按组件描述生成 3 个用户可能的问法'));
-      // 2026-12-10 用户反馈：空态看不懂。打开就生成问法并跑第一条；没有模型时给出明确的下一步
-      const chat = h('div.tst-chat', {}, h('div.tst-empty', { html: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18.5V7.5A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v6a2.5 2.5 0 0 1-2.5 2.5H9z"/><path d="M9 10h6M9 13h4"/></svg><b>选一个问法，看卡片在对话里怎么出现</b><span>问法在上方，点「换一批」可以换</span>' }));
-      const gen = h('button.btn.p.s.tst-gen', { type: 'button', disabled: !st.model }, '生成测试文案');
+      // 2026-12-11 用户定：改成常见的对话调试布局——上面选回答模型（可去接入新模型），中间是对话，底部是推荐问法和输入框，可以自己输入问题
+      const modelsHref = /-design\/?$/.test(location.pathname.replace(/index\.html$/, '')) ? '../#/models' : '#/models';
+      const ICON_EXT = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h4v4M13 3 7.5 8.5M11.5 9.5V12a1 1 0 0 1-1 1h-6.5a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1H6.5"/></svg>';
+      const ICON_SEND = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>';
+      const ICON_BOT = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="10" height="8" rx="2.5"/><path d="M8 2.5V5M6 9h.01M10 9h.01"/></svg>';
+      const ICON_OK = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.6"/></svg>';
+      const link = h('a.btn.s.tst-link', { href: modelsHref, target: '_blank', rel: 'noopener', html: `<span>接入模型</span>${ICON_EXT}` });
+      const chips = h('div.tst-chips');
+      const gen = h('button.tst-more', { type: 'button', disabled: !st.model }, '换一批');
+      const chat = h('div.tst-chat', {}, h('div.tst-empty', {}, [h('b', {}, '输入一个问题，看模型会不会调用这个组件'), h('span', {}, '也可以直接点下方的推荐问法')]));
+      const input = h('textarea.tst-in', { rows: 1, placeholder: '输入用户的问题，Enter 发送', 'aria-label': '测试问题', maxlength: 500 });
+      const send = h('button.tst-send', { type: 'button', 'aria-label': '发送', disabled: true, html: ICON_SEND });
+      const fit = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; send.disabled = !input.value.trim() || !st.model; };
+      input.oninput = fit;
+      const submit = () => { const q = input.value.trim(); if (!q || !st.model) return; input.value = ''; fit(); chips.querySelectorAll('.tst-chip').forEach(c => c.classList.remove('on')); run(q, null); };
+      input.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } };
+      send.onclick = submit;
       gen.onclick = async () => {
         gen.disabled = true; chips.replaceChildren(h('span.tst-skel'), h('span.tst-skel'), h('span.tst-skel'));
-        await sleep(650);
-        st.queries = genQueries(); gen.disabled = false; gen.textContent = '换一批';
+        await sleep(500);
+        st.queries = genQueries(); gen.disabled = false;
         chips.replaceChildren(...st.queries.map(q => h('button.tst-chip', { type: 'button', title: q, onclick: e => run(q, e.currentTarget) }, q)));
-        chips.querySelector('.tst-chip')?.focus({ preventScroll: true }); // 焦点落到第一条问题，不留在模型下拉框上
       };
+      const botRow = kids => h('div.tst-a', {}, [h('span.tst-av', { html: ICON_BOT }), h('div.tst-ab', {}, kids)]);
       async function run(q, chipEl) {
         const my = ++st.seq;
         chips.querySelectorAll('.tst-chip').forEach(c => c.classList.toggle('on', c === chipEl));
         chat.replaceChildren(h('div.tst-u', {}, q));
-        await sleep(350); if (my !== st.seq) return;
+        await sleep(300); if (my !== st.seq) return;
         const think = h('div.tst-think', {}, ['正在思考', h('i'), h('i'), h('i')]);
-        const a = h('div.tst-a', {}, think); chat.append(a);
+        const body = h('div.tst-ab', {}, think);
+        const a = h('div.tst-a', {}, [h('span.tst-av', { html: ICON_BOT }), body]); chat.append(a);
         const t0 = performance.now();
         await sleep(800); if (my !== st.seq) return;
-        think.replaceWith(h('div.tst-meta', {}, [h('b', {}, '选用了本组件'), ` · ${st.model?.name || ''} · 已思考 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`]));
-        const txt = h('div.tst-txt'); a.append(txt);
-        const line = `好的，${(getName() || '这个组件').trim()}可以帮你处理，看下面：`;
-        for (let i = 1; i <= line.length; i++) { if (my !== st.seq) return; txt.textContent = line.slice(0, i); await sleep(24); }
+        const sec = ((performance.now() - t0) / 1000).toFixed(1);
+        think.replaceWith(h('div.tst-meta', {}, [h('span.tst-call', { html: `${ICON_OK}<span>调用了「${(getName() || '本组件').trim()}」</span>` }), h('span', {}, `${st.model?.name || ''} · 用时 ${sec} 秒`)]));
         let node = null;
         try { node = await (renderCard || defaultCard)(q); } catch {}
         if (my !== st.seq) return;
         const card = h('div.tst-card', {}, node || h('div.tst-tip', {}, '这个组件暂时画不出预览'));
-        a.append(card);
+        body.append(card);
         // 2026-12-10 用户定：测试里的卡片可以点。点选项 = 选中；点按钮 = 提交，并以用户身份把选择发回对话（模型据此重新判断意图）
         const OPT = '.opt, .optrow, .plan, .opt-item, [role=radio], [role=option], .ant-radio-wrapper, .ant-checkbox-wrapper, [data-pvopt], [data-pvplan]';
         card.querySelectorAll('[disabled]').forEach(x => { if (!x.closest('[data-keep-disabled]')) x.removeAttribute('disabled'); });
@@ -1011,25 +1054,25 @@
           e.preventDefault();
           const picked = [...card.querySelectorAll('.on, .sel, [aria-checked=true]')].map(x => x.innerText.split('\n')[0].trim()).filter(Boolean);
           const label = b.innerText.trim() || '确认';
-          if (/跳过|取消|不需要|稍后/.test(label) && !picked.length) { card.dataset.done = 1; card.classList.add('tst-done'); chat.append(h('div.tst-u', {}, '先跳过')); chat.scrollTop = chat.scrollHeight; return; }
           card.dataset.done = 1; card.classList.add('tst-done');
+          if (/跳过|取消|不需要|稍后/.test(label) && !picked.length) { chat.append(h('div.tst-u', {}, '先跳过')); chat.scrollTop = chat.scrollHeight; return; }
           chat.append(h('div.tst-u', {}, picked.length ? `${label}：${[...new Set(picked)].join('、')}` : label));
-          const ack = h('div.tst-a', {}, h('div.tst-txt', {}, '收到，已按你的选择继续处理。'));
-          setTimeout(() => { if (ack.isConnected === false) chat.append(ack); chat.scrollTop = chat.scrollHeight; }, 450);
+          setTimeout(() => { if (!chat.isConnected) return; chat.append(botRow(h('div.tst-txt', {}, '收到，已按你的选择继续处理。'))); chat.scrollTop = chat.scrollHeight; }, 450);
           chat.scrollTop = chat.scrollHeight;
         });
         chat.scrollTop = chat.scrollHeight;
       }
       const dlg = h('div.tst-dlg', { role: 'dialog', 'aria-modal': 'true', 'aria-label': '测试组件' }, [
         h('div.tst-hd', {}, [h('b', {}, '测试组件'), h('span', {}, getName() || ''), h('button.x', { type: 'button', 'aria-label': '关闭', onclick: () => close() }, '×')]),
-        h('div.tst-ctl', {}, [pick, h('span', { style: 'flex:1' }), gen]),
-        chips, chat
+        h('div.tst-ctl', {}, [h('span.tst-lbl', {}, '回答模型'), pick, h('span.tst-note', {}, '列表里没有想用的模型？'), link]),
+        chat,
+        h('div.tst-foot', {}, [h('div.tst-sug', {}, [h('span.tst-lbl', {}, '推荐问法'), chips, gen]), h('div.tst-box', {}, [input, send])])
       ]);
       const mask = h('div.tst-mask', { onclick: e => { if (e.target === mask) close(); else closeMenu(); } }, dlg);
       document.body.append(mask);
       document.addEventListener('keydown', onKey);
-      if (st.model) { gen.click(); setTimeout(() => { const c = chips.querySelector('.tst-chip'); if (c && mask.isConnected && !chat.querySelector('.tst-u')) c.click(); }, 800); }
-      else { pick.focus(); chat.querySelector('.tst-empty b').textContent = '先选一个测试模型'; chat.querySelector('.tst-empty span').textContent = '在左上角选模型后，会自动生成问法'; }
+      if (st.model) { gen.click(); input.focus(); }
+      else { pick.focus(); chat.querySelector('.tst-empty b').textContent = '还没有可用的回答模型'; chat.querySelector('.tst-empty span').textContent = '先选一个模型，或者点「接入模型」去模型管理里添加'; input.disabled = true; }
     };
     return { open: () => btn.click() };
   }

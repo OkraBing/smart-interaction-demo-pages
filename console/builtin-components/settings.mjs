@@ -1,4 +1,4 @@
-import {el} from '../../app/js/core.js?v=mx8rdqrp-243';
+import {el} from '../../app/js/core.js?v=mx8rdqrp-249';
 
 const groups = [
   ['basic', '基础属性'],
@@ -18,7 +18,7 @@ const foldTitles = {
 const accessMeta = {
   Allow: ['AI 允许', 'tag-allow'],
   Restricted: ['AI 受限', 'tag-restricted'],
-  'Runtime Only': ['仅运行时', 'tag-runtime'],
+  'Runtime Only': ['禁止', 'tag-runtime'],
   Deny: ['AI 禁止', 'tag-deny']
 };
 

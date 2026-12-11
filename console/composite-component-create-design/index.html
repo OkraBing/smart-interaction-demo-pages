@@ -168,7 +168,7 @@
     .cb-opts > .btn { align-self: flex-start; }
     .cb-edit-ft { display: flex; align-items: center; gap: 8px; } .cb-edit-ft .muted, .cb-edit-ft .sp { flex: 1; }
     .cb-canvas.m > .cb-item.br { grid-column: 1 / span var(--sm, 12) !important; }
-    #pv-canvas[data-dev="phone"] { max-width: 390px; margin-left: auto; margin-right: auto; }
+    #pv-canvas[data-dev="phone"] { width: min(390px, 100%); max-width: 390px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
     .cb-ghost.cb-ghost-row { min-height: 36px; border-style: dashed; }
     /* 2026-12-10 用户定：画布标题和说明一行展示，空间不够时说明省略 */
     .cb-h { flex-wrap: nowrap !important; min-width: 0; }
@@ -183,7 +183,7 @@
     .wb-config > .config-foot { flex: none; position: static !important; }
     /* 2026-12-10 用户定：基本信息里不再选「结构」 */
     #field-derive { display: none !important; }
-    /* 2026-12-10 Tricky：样式步骤的取值方式和参数字段同一顺序、同一配色 */
+    /* 2026-12-10 Tricky：样式步骤的AI 权限和参数字段同一顺序、同一配色 */
     .ai-mode-seg [data-am="free"] { order: 1; } .ai-mode-seg [data-am="range"] { order: 2; } .ai-mode-seg [data-am="fixed"] { order: 3; }
     .ai-mode-seg [data-am="free"].on { background: #EEF2FD !important; color: #2E4CB0 !important; }
     .ai-mode-seg [data-am="range"].on { background: #F3EFFD !important; color: #6A4BC4 !important; }
@@ -380,6 +380,16 @@
       background: var(--panel);
     }
     /* 2026-12-10：标签切换隐藏时，顶栏写「预览」，不留空条 */
+    .stage-top.has-cxtab::before { content: none !important; }
+    .cx-stab button { min-width: 64px; }
+    #stage-data { padding: 4px 20px 20px; }
+    #stage-data .child-props { table-layout: fixed; width: 100%; }
+    #stage-data .child-props th:nth-child(2) { width: 126px !important; } #stage-data .child-props th:nth-child(3) { width: 40% !important; }
+    #stage-data .child-props td { overflow-wrap: anywhere; }
+    #stage-data .child-props .in, #stage-data .child-props .ss-btn { max-width: 100%; }
+    .wb-stage:has(#stage-data:not([hidden])) .stage-foot { display: none; }
+    #stage-data #step-data > .form-sec:first-child { padding-top: 12px; }
+    .cb-canvas.comp-surface { background: var(--panel, #fff) !important; border: 1px solid var(--line2, #E3E7EE) !important; border-style: solid !important; box-shadow: 0 1px 3px rgba(15, 23, 42, .06) !important; padding: max(16px, var(--pv-pad, 16px)); border-radius: var(--pv-radius, 12px); }
     .stage-top:has(> .stage-tabs[hidden])::before { content: "预览"; font-size: 14px; font-weight: 600; color: var(--t1); }
     .stage-tabs {
       display: inline-flex; padding: 3px; background: rgba(15, 23, 42, 0.05);
@@ -1235,7 +1245,6 @@
                         <span class="xs muted">容器与内部所有子组件自动继承全局主色、圆角与字号规范</span>
                       </div>
                     </div>
-                    <button type="button" class="btn s" id="btn-to-custom">自定义覆盖</button>
                   </div>
                 </div>
 
@@ -1245,7 +1254,7 @@
                       <label>主强调色 <code class="xs muted">accent</code> <code class="xs muted" id="st-color-hex">#2563eb</code></label>
                       <div class="ai-mode-seg" id="accent-mode-seg">
                         <button type="button" class="on" data-am="fixed">固定内容</button>
-                        <button type="button" data-am="range">限定范围</button>
+                        <button type="button" data-am="range">范围限制</button>
                       </div>
                     </div>
                     <div class="swatch-row" id="accent-swatches">
@@ -1372,9 +1381,9 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-243"></script>
-<script src="../shared/style-parts.js?v=mx8rdqrp-243"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-243"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-249"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-249"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-249"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1404,7 +1413,7 @@
     { id: 'body', title: '内容' },
     { id: 'footer', title: '底栏' }
   ];
-  const PERMS = [['allow', 'AI 生成'], ['restrict', '限定范围'], ['fixed', '固定内容'], ['runtime', '仅运行时']];
+  const PERMS = [['allow', 'AI 自由生成'], ['restrict', '范围限制'], ['fixed', '固定内容'], ['runtime', '禁止']];
   const PARAM_TYPES = ['string', 'number', 'boolean', 'enum', 'array', 'object'];
   // 颜色交给模型时只能从风格主题的语义色里选
   const SEMANTIC_COLORS = [
@@ -1680,7 +1689,7 @@
     }
   };
 
-  // 布局类（间距、内边距、对齐）只能是固定内容；容器形态可以是固定内容或限定范围
+  // 布局类（间距、内边距、对齐）只能是固定内容；容器形态可以是固定内容或范围限制
   const containerStyleDefs = {
     containerVariant: {
       label: '容器形态', desc: '外层卡片边框与底色层级', canRange: true, cardOnly: true,
@@ -1784,12 +1793,28 @@
   })();
   stepPanes.prompts = promptsPane;
 
+  // ===== 2026-12-11 用户定：「组件编排」和「参数字段」合成一步。右侧栏顶部用标签切换「预览 / 参数字段」 =====
+  delete stepPanes.data;
+  const stageData = document.createElement('div'); stageData.className = 'stage-body'; stageData.id = 'stage-data'; stageData.hidden = true;
+  $('stage-preview').after(stageData); stageData.append($('step-data')); $('step-data').hidden = false;
+  const stageTabs = document.createElement('div'); stageTabs.className = 'seg cx-stab'; stageTabs.setAttribute('role', 'tablist'); stageTabs.setAttribute('aria-label', '右侧栏');
+  stageTabs.innerHTML = '<button type="button" role="tab" data-cxtab="preview">预览</button><button type="button" role="tab" data-cxtab="data">参数字段</button>';
+  document.querySelector('.wb-stage .stage-top').prepend(stageTabs);
+  stageTabs.querySelectorAll('[data-cxtab]').forEach(b => { b.onclick = () => { state.stageTab = b.dataset.cxtab; applyStageTab(); if (state.stageTab === 'data') { if (cb.sel) cb.openF = cb.sel; cbDrawFields(); } }; });
+  function applyStageTab() {
+    const on = state.step === 'compose', tab = on ? (state.stageTab || 'preview') : 'preview';
+    stageTabs.hidden = !on; document.querySelector('.wb-stage .stage-top').classList.toggle('has-cxtab', on);
+    stageTabs.querySelectorAll('[data-cxtab]').forEach(b => { const x = b.dataset.cxtab === tab; b.classList.toggle('on', x); b.setAttribute('aria-selected', String(x)); });
+    $('stage-preview').hidden = tab !== 'preview' || state.stage === 'test';
+    stageData.hidden = tab !== 'data';
+    document.querySelector('.wb-stage .tst-btn')?.toggleAttribute('hidden', tab === 'data');
+  }
+
   function getSteps() {
     return [
       { id: 'basic', title: '基本信息', sub: '起点 · 身份定位' },
       { id: 'ai', title: '组件描述', sub: '是什么 · 场景 · 规则' },
-      { id: 'compose', title: '组件编排', sub: '拖入组件 · 占位宽度' },
-      { id: 'data', title: '参数字段', sub: '逐个子组件 · AI 权限' },
+      { id: 'compose', title: '组件编排', sub: '拖入组件 · 参数字段' },
       { id: 'style', title: '样式', sub: '容器 · 主题' },
       { id: 'prompts', title: '组件 Prompts', sub: '名称 · 描述 · 参数字段' }
     ];
@@ -1878,7 +1903,7 @@
     return false;
   }
 
-  // 沿用内置结构时AI 权限只能收紧：内置是固定内容、仅运行时的不能放开
+  // 沿用内置结构时AI 权限只能收紧：内置是固定内容、禁止的不能放开
   function permOptionAllowed(f, v) {
     if (isFixedMode()) return v === 'fixed' || v === 'runtime'; // 内容固化：模型不传参
     if (v === 'restrict' && !rkOf(f)) return false;
@@ -1990,6 +2015,7 @@
   }
 
   function goStep(id) {
+    if (id === 'data') { id = 'compose'; state.stageTab = 'data'; } // 2026-12-11 用户定：参数字段并进组件编排，在右侧「参数字段」标签里
     const steps = getSteps();
     const target = steps.findIndex(s => s.id === id);
     const composeIdx = steps.findIndex(s => s.id === 'compose');
@@ -2020,10 +2046,13 @@
     });
 
     Object.entries(stepPanes).forEach(([k, el]) => { el.hidden = k !== state.step; });
+    try { applyStageTab(); } catch {}
     $('bar-progress').textContent = `第 ${curIdx + 1} / ${steps.length} 步 · ${steps[curIdx].title}`;
     $('btn-prev').hidden = curIdx === 0;
     const isLast = curIdx === steps.length - 1;
-    $('btn-next').textContent = isLast ? '创建并启用' : "下一步";
+    $('btn-next').hidden = isLast; $('btn-next').textContent = '下一步';
+    if (isLast) state.reachedLast = true; // 2026-12-11 用户定：走到最后一步、检查都通过后，右上角「创建并启用」才可点
+    try { syncPublishBtn(); } catch {}
     updateNextState();
   }
 
@@ -2064,7 +2093,7 @@
   // AI 权限默认取目录里的 AI 权限，只能收紧；固定内容可以填值。设置记在子组件的 propCfg 上。
   let CHILD_CATALOG = null;
   const CHILD_PERM = { Allow: 'allow', Restricted: 'restrict', Deny: 'fixed', 'Runtime Only': 'runtime' };
-  const CHILD_PERM_LABEL = { allow: 'AI 生成', restrict: '限定范围', fixed: '固定内容', runtime: '仅运行时' };
+  const CHILD_PERM_LABEL = { allow: 'AI 自由生成', restrict: '范围限制', fixed: '固定内容', runtime: '禁止' };
   const CHILD_TIGHTER = { allow: ['allow', 'fixed'], restrict: ['restrict', 'fixed'], fixed: ['fixed'], runtime: ['runtime'] };
   const childProps = comp => {
     const entry = CHILD_CATALOG?.[comp];
@@ -2075,17 +2104,17 @@
     return (entry.definable_fields || []).filter(n => byName[n]).map(n => byName[n])
       .map(p => { const base = CHILD_PERM[p.ai_access?.access] || 'fixed'; const content = ['basic', 'data'].includes(p._grp); return { name: p.name, label: p.label, type: p.type, base, dflt: content || base === 'runtime' ? base : 'fixed', vals: p.enum || null, def: p.default }; });
   };
-  // 2026-12-10 交互稿 K6：子组件标题上显示三种取值方式各几个
+  // 2026-12-10 交互稿 K6：子组件标题上显示三种AI 权限各几个
   function modeCounts(c) {
     const cfg = c.propCfg || {}, n = { allow: 0, restrict: 0, fixed: 0 };
     childProps(c.comp).forEach(p => { const k = cfg[p.name]?.perm || p.dflt; if (k in n) n[k]++; });
-    return `<span class="mc mc-allow">AI ${n.allow}</span><span class="mc mc-restrict">限定 ${n.restrict}</span><span class="mc mc-fixed">固定 ${n.fixed}</span>`;
+    return `<span class="mc mc-allow">AI ${n.allow}</span><span class="mc mc-restrict">范围 ${n.restrict}</span><span class="mc mc-fixed">固定 ${n.fixed}</span>`;
   }
   function childPropsHtml(c, locked) {
     const list = childProps(c.comp);
     if (!list.length) return '<div class="xs muted" style="padding:6px 0;">内置组件库里没有这个组件的属性定义。</div>';
     const cfg = c.propCfg || {};
-    return `<table class="spec-tbl child-props"><thead><tr><th>字段</th><th style="width:118px">取值方式</th><th style="width:200px">取值</th></tr></thead><tbody>${list.map(p => {
+    return `<table class="spec-tbl child-props"><thead><tr><th>字段</th><th style="width:136px">AI 权限</th><th style="width:42%">取值</th></tr></thead><tbody>${list.map(p => {
       const cur = cfg[p.name]?.perm || p.dflt;
       let val = cfg[p.name]?.def ?? (p.def == null ? '' : typeof p.def === 'object' ? JSON.stringify(p.def) : String(p.def));
       // 数组值（选项等）显示成「A、B、C」，比 JSON 好读
@@ -2096,7 +2125,7 @@
         : p.vals ? `<select class="in mono" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="def" aria-label="${esc(p.label)}的值" ${locked ? 'disabled' : ''}><option value="">默认</option>${p.vals.map(v => `<option value="${esc(v)}" ${String(v) === val ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`
         : `<input class="in mono" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="def" value="${esc(val)}" placeholder="不填用默认" aria-label="${esc(p.label)}的值" ${locked ? 'disabled' : ''}>`;
       return `<tr><td><code class="mono">${esc(p.name)}</code><div class="xs muted">${esc(p.label)} · ${esc(p.type)}</div></td>
-        <td><select class="in perm-sel perm-${cur}" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="perm" aria-label="${esc(p.label)}的取值方式" ${locked || CHILD_TIGHTER[p.base].length < 2 ? 'disabled' : ''}>${opts}</select></td><td>${valCell}</td></tr>`;
+        <td><select class="in perm-sel perm-${cur}" data-cpp="${c.uid}" data-cpn="${esc(p.name)}" data-cpk="perm" aria-label="${esc(p.label)}的AI 权限" ${locked || CHILD_TIGHTER[p.base].length < 2 ? 'disabled' : ''}>${opts}</select></td><td>${valCell}</td></tr>`;
     }).join('')}</tbody></table>`;
   }
 
@@ -2446,8 +2475,8 @@
     $('param-sub').textContent = fixedMode
       ? '内容固化时模型不传参数，全部字段使用固定内容。'
       : locked
-        ? '字段来自内置组合组件，不能增删，AI 权限只能收紧。只有「AI 生成」「限定范围」的字段交给模型填写。'
-        : '只有「AI 生成」「限定范围」的字段交给模型填写。';
+        ? '字段来自内置组合组件，不能增删，AI 权限只能收紧。只有「AI 自由生成」「范围限制」的字段交给模型填写。'
+        : '只有「AI 自由生成」「范围限制」的字段交给模型填写。';
 
     const perms = state.params.map(effPerm);
     const allFixed = perms.length > 0 && perms.every(p => p === 'fixed');
@@ -2469,7 +2498,7 @@
         <tr class="row-main">
           <td><input class="in mono" data-pi="${idx}" data-pk="name" aria-label="字段名" value="${esc(f.name)}" ${locked ? 'disabled' : ''}></td>
           <td><select class="in mono" data-pi="${idx}" data-pk="type" aria-label="类型" ${locked ? 'disabled' : ''}>${typeOpts}</select></td>
-          <td><select class="in" data-pi="${idx}" data-pk="perm" aria-label="AI 权限" title="${fixedMode ? '内容固化：模型不传参，可选固定内容或仅运行时' : ''}">${permOpts}</select></td>
+          <td><select class="in" data-pi="${idx}" data-pk="perm" aria-label="AI 权限" title="${fixedMode ? '内容固化：模型不传参，可选固定内容或禁止' : ''}">${permOpts}</select></td>
           <td style="text-align:center;"><input type="checkbox" data-pi="${idx}" data-pk="req" aria-label="必填" ${f.req ? 'checked' : ''}></td>
           <td>${rangeCellHtml(f, idx, perm)}</td>
           <td>${valueCell}</td>
@@ -2544,9 +2573,9 @@
     const names = list => list.map(p => p.name.trim() || '未命名').join('、');
     const msgs = [];
     const rangeMissing = getRangeMissing(), fixedMissing = getFixedMissing(), risky = getFactRiskFields();
-    if (rangeMissing.length) msgs.push(`${names(rangeMissing)} 是限定范围，还没填取值范围。`);
+    if (rangeMissing.length) msgs.push(`${names(rangeMissing)} 是范围限制，还没填取值范围。`);
     if (fixedMissing.length) msgs.push(`${names(fixedMissing)} 是固定内容，还没填值。`);
-    if (risky.length) msgs.push(`${names(risky)} 是金额、状态或链接类字段，模型可能编造，建议改成「仅运行时」。`);
+    if (risky.length) msgs.push(`${names(risky)} 是金额、状态或链接类字段，模型可能编造，建议设为「禁止」，由接入方传入。`);
     warn.hidden = msgs.length === 0;
     warn.textContent = msgs.join(' ');
   }
@@ -2812,7 +2841,7 @@
         const tier = def.canRange
           ? `<div class="ai-mode-seg" data-cstmode="${key}">
                <button type="button" class="${ranged ? '' : 'on'}" data-am="fixed">固定内容</button>
-               <button type="button" class="${ranged ? 'on' : ''}" data-am="range" ${fixedMode ? 'disabled title="内容固化时不交给模型"' : ''}>限定范围</button>
+               <button type="button" class="${ranged ? 'on' : ''}" data-am="range" ${fixedMode ? 'disabled title="内容固化时不交给模型"' : ''}>范围限制</button>
              </div>`
           : `<span class="tier-fixed">固定内容</span>`;
         return `
@@ -3210,7 +3239,7 @@
     if (p.testQueries[0]) $('test-query').value = p.testQueries[0].q;
   }
 
-  // 模型实际会传的参数：只有「AI 生成」「限定范围」的字段
+  // 模型实际会传的参数：只有「AI 自由生成」「范围限制」的字段
   function modelProps() {
     const out = {};
     state.params.forEach(f => {
@@ -3254,8 +3283,8 @@
       { label: '步骤 1 · 基本信息', ok: !!($('f-name').value.trim() && $('f-id').value.trim() && !window.slugState?.msg) },
       { label: `步骤 3 · 组件编排（2–${maxChildren()} 个子组件）`, ok: n >= 2 && overLimitCount() === 0 },
       { label: '步骤 2 · 组件描述', ok: $('f-prompt').value.trim().length >= 20 },
-      { label: '步骤 4 · 参数字段与取值范围', ok: state.params.length >= 1 && !getRangeMissing().length && !getFixedMissing().length && !getFactRiskFields().length },
-      { label: '步骤 4 · 参数字段的事件回传', ok: !getUnboundEvents().length && state.returns.every(r => r.name.trim()) },
+      { label: '步骤 3 · 参数字段与取值范围', ok: state.params.length >= 1 && !getRangeMissing().length && !getFixedMissing().length && !getFactRiskFields().length },
+      { label: '步骤 3 · 参数字段的事件回传', ok: !getUnboundEvents().length && state.returns.every(r => r.name.trim()) },
       { label: '候选 token 预算', ok: !budget.over, bad: '超出预算' }
     ];
   }
@@ -3263,8 +3292,8 @@
   function syncPublishBtn() {
     const b = $('btn-publish-top') || $('btn-publish'); if (!b || window.SiaEdit?.active) return;
     const failed = getChecks().filter(c => !c.ok);
-    b.disabled = failed.length > 0;
-    b.title = failed.length ? '还没填完：' + failed.map(c => c.label.replace(/^步骤 \d+ · /, '')).join('、') : '';
+    b.disabled = failed.length > 0 || !state.reachedLast;
+    b.title = failed.length ? '还没填完：' + failed.map(c => c.label.replace(/^步骤 \d+ · /, '')).join('、') : !state.reachedLast ? '完成所有步骤后可创建' : '';
   }
   function renderChecks() {
     renderBudget();
@@ -3280,7 +3309,7 @@
     `).join('');
   }
 
-  // 参数定义按标准 JSON Schema 输出：只有「AI 生成」「限定范围」的字段进入，取值范围写成 enum / minimum / maximum / minItems / maxItems
+  // 参数定义按标准 JSON Schema 输出：只有「AI 自由生成」「范围限制」的字段进入，取值范围写成 enum / minimum / maximum / minItems / maxItems
   function paramSchema(f, perm) {
     const out = { type: f.type === 'enum' ? 'string' : f.type };
     if (f.type === 'array') {
@@ -3414,7 +3443,7 @@
 
 
   // ===== 2026-12-10 用户定：选「内容固化」时，下方直接出现卡片内容的输入框（字段随组件而定）=====
-  // 和第 4 步参数表里的值是同一份；仅运行时的字段由接入方传，不在这里填。
+  // 和第 4 步参数表里的值是同一份；禁止的字段由接入方传，不在这里填。
   const LISTF = () => state.params, GETF = f => f.val, SETF = (f, v) => { f.val = v; }, VALSF = f => f.enumVals, AFTERF = () => { renderParamsTable(); renderPreview(); };
   function renderFixedBox() {
     const box = $('fixed-box');
@@ -3459,7 +3488,7 @@
       const fixed = props.filter(p => (cfg[p.name]?.perm || p.dflt) === 'fixed' && String(cfg[p.name]?.def ?? '').trim()); // 只列用户自己填过值的固定字段，目录默认值不写进 Prompts
       L.push('', `### ${c.alias}（${cbEn(c.comp)}）`);
       if (!open.length) L.push('- 没有交给模型填的字段');
-      for (const p of open) L.push(`- \`${c.uid}.${p.name}\`: ${p.type}（${(cfg[p.name]?.perm || p.dflt) === 'restrict' ? '限定范围' + (p.vals ? '，可选值 ' + p.vals.join(' | ') : '') : 'AI 生成'}）${p.label || ''}`);
+      for (const p of open) L.push(`- \`${c.uid}.${p.name}\`: ${p.type}（${(cfg[p.name]?.perm || p.dflt) === 'restrict' ? '范围限制' + (p.vals ? '，可选值 ' + p.vals.join(' | ') : '') : 'AI 自由生成'}）${p.label || ''}`);
       for (const p of fixed) L.push(`- \`${c.uid}.${p.name}\` = ${String(cfg[p.name].def).trim()}（固定内容）`);
     }
     L.push('', '## 交互', `- 关键动作：${state.children.find(c => c.uid === cx.trigger)?.alias || '未选'}`, `- 点击后：${cx.link === 'jump' ? '跳转 ' + ($('cx-url').value.trim() || '（未填地址）') : cx.link === 'fn' ? '调用函数 ' + ($('cx-fn').value.trim() || '（未填）') : '以用户身份发出「' + ($('cx-utter').value.trim() || '') + '」，回答模型重新判断意图'}`);
@@ -3853,6 +3882,7 @@
   // 参数字段这一步：按画布顺序，每个子组件一组字段
   function cbDrawFields() {
     const box = $('cb-fields'); if (!box) return;
+    if (cb.sel !== cb.lastSel) { cb.lastSel = cb.sel; if (cb.sel) cb.openF = cb.sel; } // 画布上选中哪个子组件，参数字段里就展开哪个
     const locked = isLocked(), list = state.children.filter(c => c.enabled);
     if (!CHILD_CATALOG) { box.innerHTML = '<div class="cb-ph">正在读取内置组件的字段…</div>'; return; }
     box.innerHTML = list.length ? list.map(c => {
@@ -3875,7 +3905,7 @@
         const cfg = (child.propCfg ||= {}), cur = (cfg[el.dataset.cpn] ||= {});
         cur[el.dataset.cpk] = el.value;
         if ((cur.perm || base?.dflt) === base?.dflt && !String(cur.def ?? '').trim()) delete cfg[el.dataset.cpn];
-        // 2026-12-10 用户反馈：切换取值方式后位置会跳。重画前记下滚动位置和焦点，重画后还原
+        // 2026-12-10 用户反馈：切换AI 权限后位置会跳。重画前记下滚动位置和焦点，重画后还原
         const sc = el.closest('.config-scroll'), top = sc?.scrollTop, key = [el.dataset.cpp, el.dataset.cpn, el.dataset.cpk];
         cbDrawFields();
         if (sc) sc.scrollTop = top;
@@ -3910,12 +3940,12 @@
   }
   // 拖进来的组件直接画成真实组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard）
   let cbBt = null;
-  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-243').catch(() => null));
+  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-249').catch(() => null));
   const cbParams = c => {
     const out = {};
     const props = childProps(c.comp);
     for (const [k, v] of Object.entries(c.propCfg || {})) {
-      // 2026-12-10 Tricky：改回「AI 生成」后画布不再显示之前填的固定值
+      // 2026-12-10 Tricky：改回「AI 自由生成」后画布不再显示之前填的固定值
       const perm = v.perm || props.find(p => p.name === k)?.dflt || 'fixed';
       if (perm !== 'fixed') continue;
       const d = String(v.def ?? '').trim(); if (!d) continue;
@@ -4205,7 +4235,6 @@
   document.querySelectorAll('[data-stmode]').forEach(btn => {
     btn.onclick = () => { state.styleMode = btn.dataset.stmode; renderAll(); };
   });
-  $('btn-to-custom').onclick = () => { state.styleMode = 'custom'; renderAll(); };
   $('btn-reset-style').onclick = () => { state.styleMode = 'theme'; renderAll(); };
 
   $('accent-mode-seg').querySelectorAll('[data-am]').forEach(btn => {
@@ -4680,9 +4709,9 @@
       const names = list => list.map(p => p.name.trim() || '未命名').join('、');
       const msgs = [];
       const rangeMissing = getRangeMissing(), miss = fixedMissing(), risky = getFactRiskFields();
-      if (rangeMissing.length) msgs.push(`${names(rangeMissing)} 是限定范围，还没填取值范围。`);
+      if (rangeMissing.length) msgs.push(`${names(rangeMissing)} 是范围限制，还没填取值范围。`);
       if (miss.length) msgs.push(`${names(miss)} 是必填的固定内容，还没填值。`);
-      if (risky.length) msgs.push(`${names(risky)} 是金额、状态或链接类字段，模型可能编造，建议改成「仅运行时」。`);
+      if (risky.length) msgs.push(`${names(risky)} 是金额、状态或链接类字段，模型可能编造，建议设为「禁止」，由接入方传入。`);
       warn.hidden = msgs.length === 0;
       warn.textContent = msgs.join(' ');
       document.querySelectorAll('#tbl-params [data-pk="val"]').forEach(inp => {
@@ -4700,7 +4729,7 @@
       const paramsOk = state.params.length >= 1 && !getRangeMissing().length && !fixedMissing().length && !getFactRiskFields().length;
       return [
         ...getChecks0().map(c => (c.label === '步骤 1 · 基本信息' ? { ...c, label: '步骤 1 · 基本信息（名称 1–20 字）', ok: !!name && name.length <= 20 }
-          : c.label === '步骤 4 · 参数字段与取值范围' ? { ...c, ok: paramsOk } : c)),
+          : c.label === '步骤 3 · 参数字段与取值范围' ? { ...c, ok: paramsOk } : c)),
         { label: 'AI 使用说明 ·「何时使用」至少 6 个字', ok: intent.length >= 6 },
         ...(t ? [{ label: '按钮文案', ok: !!t.submit && (!buttonOf('skip') || !!t.skip) }] : []),
         ...(errors.length ? [{ label: `参数值 · ${errors.join('；')}`, ok: false }] : [])
@@ -4813,6 +4842,7 @@
   const pubTop = document.createElement('button'); pubTop.type = 'button'; pubTop.className = 'btn p'; pubTop.id = 'btn-publish-top'; pubTop.textContent = '创建并启用';
   pubTop.onclick = () => createSave(true);
   $('head-acts').append(pubTop);
+  try { syncPublishBtn(); } catch {}
   // ===== 第一步点「下一步」时校验名称、标识：必填、格式、和已有组件不重复（2026-12-10 用户定） =====
   (() => {
     if (window.SiaEdit?.active) return;
@@ -4856,7 +4886,7 @@
   }).catch(() => {});
 })();
 </script>
-<script src="../shared/nav.js?v=mx8rdqrp-243"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-243"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-249"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-249"></script>
 </body>
 </html>
