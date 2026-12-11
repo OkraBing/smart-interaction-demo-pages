@@ -151,3 +151,6 @@ body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
 .ck input:disabled{cursor:default}
 .ck input:checked:disabled{background-color:color-mix(in srgb,var(--blue) 62%,#fff);border-color:color-mix(in srgb,var(--blue) 62%,#fff)}
 .ck input:not(:checked):disabled{background-color:var(--sunken,#F2F4F7);border-color:var(--line2,#D9DEE7)}
+/* 2026-12-11 用户定：组件库不再分组后，行首不留分组缩进 */
+.lib-flat .lib-grows{padding:6px 8px 8px}
+.lib-flat .lib-grow{padding-left:12px!important}
