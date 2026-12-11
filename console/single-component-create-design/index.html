@@ -132,6 +132,12 @@
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
     .step-node.done .step-dot { border-color: var(--blue-b, #cdd8f6); background: var(--blue-w, #eef2fd); color: var(--blue); }
+    /* 2026-12-11 用户反馈：打勾图标不好看。去掉字符「✓」，换成粗细统一的线性勾 */
+    .step-node.done .step-dot { font-size: 0; border-color: transparent; background: var(--blue-w, #eef2fd); position: relative; }
+    .step-node.done .step-dot::after { content: ""; position: absolute; inset: 0; margin: auto; width: 12px; height: 12px; background: var(--blue, #3E63DD);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4l3 3 6-6.6'/%3E%3C/svg%3E") center/contain no-repeat;
+              mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4l3 3 6-6.6'/%3E%3C/svg%3E") center/contain no-repeat; }
+    .step-node.done:hover .step-dot { background: var(--blue-b, #dbe4fb); }
     .step-meta b { display: block; font-size: 13px; color: var(--t2); line-height: 1.25; }
     .step-node.active .step-meta b { color: var(--blue-a); }
     .step-node.done .step-meta b { color: var(--t1); }
@@ -148,6 +154,7 @@
     /* 2026-12-10 用户定：左右两张卡片高度不超过一屏，底部按钮始终可见，内容在卡片里滚动 */
     .wb-grid { align-items: start !important; }
     .wb-config, .wb-stage { height: calc(100dvh - var(--wb-top, 126px) - var(--wb-pb, 28px)) !important; min-height: 480px; position: sticky !important; top: 16px !important; }
+    .wb-config { overflow: clip !important; } /* 2026-12-11 Tricky：卡片本身不能被程序滚动，否则重画时内容会跳 */
     .wb-config > .config-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     .wb-config > .config-foot { flex: none; position: static !important; }
     /* 2026-12-10 Tricky：样式步骤的取值方式和参数字段同一顺序、同一配色 */
@@ -440,6 +447,11 @@
     .sx-st { padding:5px 8px 5px 22px; font-size:12.5px; color:var(--t2); }
     .sx-part:hover, .sx-st:hover { background:var(--hover,#F0F2F5); }
     .sx-part.on, .sx-st.on { background:var(--blue-w); color:var(--blue-a); }
+    .sx-node.sub .sx-part { padding-left:22px; font-weight:400; font-size:12.5px; }
+    .sx-node.sub .sx-st { padding-left:36px; }
+    .sx-node.off .sx-part > span { color:var(--t3); }
+    .sx-part small { font-size:11px; color:var(--t3); font-weight:400; }
+    .sx-off { margin:0 0 10px; padding:8px 10px; border-radius:8px; background:var(--soft,#F7F8FA); font-size:12px; color:var(--t3); }
     .sx-part em, .sx-st em { margin-left:auto; font-style:normal; font-size:11px; min-width:16px; height:16px; line-height:16px; text-align:center; border-radius:8px; background:var(--blue); color:#fff; }
     .sx-r { border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
     .sx-h { display:flex; align-items:center; gap:8px; padding:4px 0 8px; border-bottom:1px solid var(--line); margin-bottom:4px; }
@@ -1283,8 +1295,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-234"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-234"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-242"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-242"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-242"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -2075,7 +2088,12 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         if (k === 'type') delete f.rk;
         if (k === 'type' && f.perm === 'restrict' && !rkOf(f)) f.perm = 'allow';
         if (k === 'perm' || k === 'type') {
+          // 2026-12-11 Tricky：重画后这一行回到原来的屏幕位置，焦点留在同一个下拉框
+          const y0 = el.getBoundingClientRect().top, key = `[data-i="${i}"][data-k="${k}"]`;
+          let sc = el.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
           renderFieldsTable();      // AI 权限、类型一变，这一行的取值范围和值都要跟着换
+          const now = tbl.querySelector(key) || document.querySelector(`#tbl-fields ${key}`);
+          if (now) { const dy = now.getBoundingClientRect().top - y0; (sc || document.scrollingElement).scrollTop += dy; now.focus({ preventScroll: true }); }
           renderOutputsTable();     // 回传字段能不能做群体回显，看的是选项参数的 AI 权限
         } else {
           if (k === 'def') el.classList.toggle('err', effPerm(f) === 'fixed' && !!f.req && !el.value.trim());
@@ -2477,7 +2495,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   async function pvRenderBuiltin(slot, entry) {
     if (!slot) return;
     const my = ++pvSeq;
-    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-234').catch(() => null);
+    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-242').catch(() => null);
     const mod = await pvBt;
     if (my !== pvSeq || !slot.isConnected || !mod?.renderBuiltinCard) return;
     let node = null;
@@ -2493,15 +2511,10 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   // 左边是组件的结构树（容器、标题、正文、选项、输入框、按钮、提示），有状态的部位下面再分状态；
   // 右边设这个部位的字号、字重、颜色、背景、边框粗细和颜色、圆角、内边距、间距。
   // 设置会生成只作用于这张卡片的 CSS：预览实时生效，保存时随组件存成 tpl_css，对话里的卡片同样生效。
-  const SX_PROPS = {
-    fs: ['字号', 'num', 'font-size', 'px', 10, 32], fw: ['字重', 'sel', 'font-weight', '', [['400', '常规'], ['500', '中等'], ['600', '半粗'], ['700', '粗']]],
-    lh: ['行高', 'num', 'line-height', '', 1, 3, 0.1], color: ['文字颜色', 'color', 'color'], bg: ['背景', 'color', 'background'],
-    bw: ['边框粗细', 'num', 'border-width', 'px', 0, 6], bc: ['边框颜色', 'color', 'border-color'], radius: ['圆角', 'num', 'border-radius', 'px', 0, 32],
-    pad: ['内边距', 'num', 'padding', 'px', 0, 40], px: ['左右内边距', 'num', 'padding-inline', 'px', 0, 40], py: ['上下内边距', 'num', 'padding-block', 'px', 0, 24],
-    h: ['高度', 'num', 'min-height', 'px', 20, 64], gap: ['与下一项间距', 'num', 'margin-bottom', 'px', 0, 32],
-    shadow: ['阴影', 'sel', 'box-shadow', '', [['none', '无'], ['0 1px 2px rgba(16,24,40,.08)', '轻'], ['0 6px 18px -4px rgba(16,24,40,.14)', '中'], ['0 16px 36px -8px rgba(16,24,40,.22)', '重']]]
-  };
-  const SX_TREE = [
+  // 2026-12-11 用户定：样式颗粒度按组件来。每个组件的部位、子部位、状态在 ../shared/style-parts.js（同一份数据生成《组件样式清单》Excel）
+  const SXP = window.SIA_STYLE_PARTS;
+  const SX_PROPS = SXP.PROPS;
+  const SX_GENERIC = [
     { k: 'card', n: '卡片容器', sel: '', props: ['bg', 'bw', 'bc', 'radius', 'pad', 'shadow'] },
     { k: 'title', n: '标题', sel: ':is(h1,h2,h3,h4,strong,.demo-title,.demo-label,legend)', props: ['fs', 'fw', 'color', 'gap'] },
     { k: 'text', n: '正文与说明', sel: ':is(p,.demo-text,.demo-caption,small)', props: ['fs', 'fw', 'color', 'lh'] },
@@ -2515,15 +2528,31 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       states: [['', '可点击'], [':hover:not(:disabled)', '悬停'], [':disabled', '禁用']] },
     { k: 'hint', n: '提示与报错', sel: ':is([role=alert],.err,.demo-alert,.button-demo-err)', props: ['fs', 'color', 'bg', 'radius', 'pad'] }
   ];
+  const sxCompId = () => state.source === 'custom' ? null : 'basic.' + String(state.builtinId || state.tpl || '').replace(/-/g, '');
+  // 部位摊平成一列：d 是层级（0 = 样式，1 = 子样式）
+  function sxParts() {
+    const id = sxCompId(), out = [];
+    const add = (p, d, parent) => { out.push({ ...p, d, parent }); (p.sub || []).forEach(x => add(x, d + 1, p.k)); };
+    (id && SXP.byComp[id] ? SXP.partsFor(id) : SX_GENERIC).forEach(p => add(p, 0));
+    return out;
+  }
+  // 按顶层逗号拆选择器（:is(...) 里的逗号不拆）
+  const sxSplit = sel => { const out = []; let dep = 0, cur = ''; for (const ch of sel) { if (ch === '(') dep++; if (ch === ')') dep--; if (ch === ',' && !dep) { out.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) out.push(cur.trim()); return out; };
+  function sxSelector(part, st, full, root) {
+    if (full) return `${root} ${full}`;
+    if (!part.sel) return `${root}${st}`;
+    if (part.pop) return root.startsWith('#pv-canvas') ? sxSplit(part.sel).map(x => x.replace('.sel-pop', '.sel-pop.sx-pv') + st).join(',') : '';
+    return sxSplit(part.sel).map(x => { x = x.replace(/^:scope\s*>?\s*/, ''); const m = x.match(/^(.*?)(::[a-z-]+)$/); return m ? `${root} ${m[1]}${st}${m[2]}` : `${root} ${x}${st}`; }).join(',');
+  }
   state.sx = state.sx || {};
   state.sxSel = state.sxSel || 'card|';
   // root：预览里是 #pv-canvas .demo-surface；存进组件时用 &（对话卡片外层 .inst 会包一层）
   function sxCss(root) {
     const out = [];
-    for (const part of SX_TREE) for (const [st] of (part.states || [['', '']])) {
-      const v = state.sx[part.k + '|' + st]; if (!v || !Object.keys(v).length) continue;
-      const decl = Object.entries(v).map(([p, val]) => { const d = SX_PROPS[p]; if (!d) return ''; const css = d[2], unit = d[3] || ''; return `${css}:${val}${typeof val === 'number' ? unit : ''} !important;` + (p === 'bw' ? 'border-style:solid !important;' : ''); }).join('');
-      const sel = part.sel ? `${root} ${part.sel}${st}` : `${root}${st}`;
+    for (const part of sxParts()) for (const [st, , full] of (part.states || [['', '']])) {
+      const v = state.sx[part.k + '|' + (full ? '@' + full : st)]; if (!v || !Object.keys(v).length) continue;
+      const decl = Object.entries(v).map(([p, val]) => { const d = SX_PROPS[p]; if (!d) return ''; if (p === 'isz') return `width:${val}px !important;height:${val}px !important;`; const css = d[2], unit = d[3] || ''; return `${css}:${val}${typeof val === 'number' ? unit : ''} !important;` + (p === 'bw' ? 'border-style:solid !important;' : ''); }).join('');
+      const sel = sxSelector(part, st, full, root); if (!sel) continue;
       out.push(`${sel}{${decl}}`);
     }
     return out.join('\n');
@@ -2532,20 +2561,33 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     let el = document.getElementById('sx-live'); if (!el) { el = document.createElement('style'); el.id = 'sx-live'; document.head.append(el); }
     el.textContent = state.styleMode === 'custom' ? sxCss('#pv-canvas .demo-surface') : '';
   }
+  // 预览里的下拉面板挂在页面最外层：从预览打开的面板打上 sx-pv，自定义的面板样式只作用于它
+  { let fromPv = false;
+    document.addEventListener('pointerdown', e => { fromPv = !!e.target.closest?.('#pv-canvas'); }, true);
+    document.addEventListener('keydown', e => { fromPv = !!document.activeElement?.closest?.('#pv-canvas'); }, true);
+    new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('sel-pop') && fromPv) n.classList.add('sx-pv'); }).observe(document.body, { childList: true }); }
   function renderSxTree() {
     const host = $('sx-tree'); if (!host) return;
     host.hidden = state.styleMode !== 'custom';
     if (host.hidden) { sxApply(); return; }
     const [pk, ps] = state.sxSel.split('|');
-    const part = SX_TREE.find(p => p.k === pk) || SX_TREE[0];
+    const parts = sxParts();
+    const part = parts.find(p => p.k === pk) || parts[0];
     const key = part.k + '|' + ps, cur = state.sx[key] || {};
     const count = k => Object.keys(state.sx[k] || {}).length;
-    const tree = SX_TREE.map(p => {
+    const sk = s => s[2] ? '@' + s[2] : s[0];
+    // 预览里有没有这个部位：没有的灰显，告诉用户要填什么才出现
+    const surf = document.querySelector('#pv-canvas .demo-surface');
+    const has = p => { if (!surf || !p.sel || p.pop) return true; try { return sxSplit(p.sel).some(x => surf.querySelector(x.replace(/^:scope\s*>?\s*/, '').replace(/::[a-z-]+$/, ''))); } catch { return true; } };
+    const why = p => p.pv === false ? '预览还没画出这个部位，设置会在真实卡片里生效' : (['label', 'req'].includes(p.k) ? '填了「字段标签」才会出现' : p.k === 'help' ? '填了「辅助说明」才会出现' : p.k === 'ctitle' ? '卡片有标题时才会出现' : '当前示例数据里没有这个部位');
+    const tree = parts.map(p => {
       const sts = p.states || [['', '']];
-      const n = sts.reduce((a, [st]) => a + count(p.k + '|' + st), 0);
-      return `<div class="sx-node"><button type="button" class="sx-part ${p.k === pk && (!p.states || ps === '') ? 'on' : ''}" data-sxk="${p.k}|"><span>${p.n}</span>${n ? `<em>${n}</em>` : ''}</button>${p.states ? `<div class="sx-sts">${p.states.slice(1).map(([st, t]) => `<button type="button" class="sx-st ${p.k === pk && ps === st ? 'on' : ''}" data-sxk="${p.k}|${esc(st)}">${t}${count(p.k + '|' + st) ? `<em>${count(p.k + '|' + st)}</em>` : ''}</button>`).join('')}</div>` : ''}</div>`;
+      const n = sts.reduce((a, s) => a + count(p.k + '|' + sk(s)), 0);
+      const off = !has(p) || p.pv === false;
+      return `<div class="sx-node${p.d ? ' sub' : ''}${off ? ' off' : ''}"><button type="button" class="sx-part ${p.k === pk && ps === sk(sts[0]) ? 'on' : ''}" data-sxk="${p.k}|${esc(sk(sts[0]))}" ${off ? `title="${esc(why(p))}"` : ''}><span>${p.n}</span>${p.pop ? '<small>展开后可见</small>' : ''}${n ? `<em>${n}</em>` : ''}</button>${p.states && p.states.length > 1 ? `<div class="sx-sts">${p.states.slice(1).map(s => `<button type="button" class="sx-st ${p.k === pk && ps === sk(s) ? 'on' : ''}" data-sxk="${p.k}|${esc(sk(s))}">${s[1]}${count(p.k + '|' + sk(s)) ? `<em>${count(p.k + '|' + sk(s))}</em>` : ''}</button>`).join('')}</div>` : ''}</div>`;
     }).join('');
-    const stName = (part.states || []).find(([st]) => st === ps)?.[1] || '默认';
+    const stName = (part.states || []).find(s => sk(s) === ps)?.[1] || '默认';
+    const offNote = (!has(part) || part.pv === false) ? `<p class="sx-off">${esc(why(part))}</p>` : '';
     const rows = part.props.map(p => {
       const [label, kind, , unit, a, b, step] = SX_PROPS[p]; const v = cur[p];
       const reset = v != null ? `<button type="button" class="sx-x" data-sxreset="${p}" title="恢复跟随主题" aria-label="${label}恢复跟随主题">×</button>` : '<span class="sx-follow">跟随主题</span>';
@@ -2556,7 +2598,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       return `<div class="sx-prop"><span class="nm">${label}</span><span class="ctl">${ctl}</span>${reset}</div>`;
     }).join('');
     host.innerHTML = `<div class="sx-l" role="tree" aria-label="组件结构">${tree}</div>
-      <div class="sx-r"><div class="sx-h"><b>${part.n}</b>${part.states ? `<span class="tag">${stName}</span>` : ''}<span class="sp"></span><button type="button" class="btn g s" id="sx-clear-part" ${Object.keys(cur).length ? '' : 'disabled'}>清空这一项</button></div>${rows}</div>`;
+      <div class="sx-r"><div class="sx-h"><b>${part.n}</b>${part.states ? `<span class="tag">${stName}</span>` : ''}${part.parent ? `<span class="xs muted">属于「${esc(parts.find(x => x.k === part.parent)?.n || '')}」</span>` : ''}<span class="sp"></span><button type="button" class="btn g s" id="sx-clear-part" ${Object.keys(cur).length ? '' : 'disabled'}>清空这一项</button></div>${offNote}${rows}</div>`;
     host.querySelectorAll('[data-sxk]').forEach(b => { b.onclick = () => { state.sxSel = b.dataset.sxk; renderSxTree(); }; });
     const set = (p, val) => { const o = (state.sx[key] ||= {}); if (val === '' || val == null || Number.isNaN(val)) delete o[p]; else o[p] = val; if (!Object.keys(o).length) delete state.sx[key]; sxApply(); };
     host.querySelectorAll('[data-sxp]').forEach(el => {
@@ -3900,7 +3942,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     renderCard: async (q) => {
       const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
       if (!entry) { const src = $('pv-canvas').querySelector('.demo-surface, .chat-bot > :last-child'); return src ? src.cloneNode(true) : null; }
-      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-234').catch(() => null);
+      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-242').catch(() => null);
       const mod = await pvBt; if (!mod?.renderBuiltinCard) return null;
       const p = pvParams(q);
       const node = await mod.renderBuiltinCard(entry.metadata.component_id, p, () => {});
@@ -3932,7 +3974,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   }
 })();
 </script>
-<script src="../shared/nav.js?v=mx8rdqrp-234"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-234"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-242"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-242"></script>
 </body>
 </html>

@@ -5,7 +5,8 @@
   if (!canvas) return;
   const seg = () => document.querySelector('.pv-toolbar .seg[aria-label="组件状态"]');
   const PICK = '[role=radio]:not([disabled]), [role=option], .opt:not([disabled]), .optrow:not([disabled]), .plan:not([disabled]), input[type=radio]:not([disabled]), input[type=checkbox]:not([disabled])';
-  const ANY = PICK + ', button:not([disabled]), input, select, textarea, a[href]';
+  // 2026-12-11 Tricky：「点击后」按钮会变成禁用，判断有没有可交互元素时禁用的也算，否则会被切回「待点击」
+  const ANY = PICK + ', button, input, select, textarea, a[href], [role=radio], [role=option]';
   let raf = 0;
   const sync = () => {
     raf = 0;

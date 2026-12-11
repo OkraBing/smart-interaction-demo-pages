@@ -108,3 +108,38 @@ body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
 .view>.page>.phead+.lib-tabsticky{top:calc(var(--phead-h,108px) - 24px)!important;margin-left:-32px!important;margin-right:-32px!important;padding-left:32px!important;padding-right:32px!important;box-shadow:0 1px 0 var(--line)}
 /* 2026-12-10：内容刚好比一屏多出底部留白时，不为留白单独滚动 */
 .view>.page.pg-fit{padding-bottom:0!important}
+/* 2026-12-11：吸顶页签行整行一条分隔线，下方一层很淡的阴影，滚过去的内容不会被生硬截断 */
+.view>.page>.phead+.lib-tabsticky{box-shadow:0 1px 0 var(--line),0 10px 14px -12px rgba(15,23,42,.22)!important}
+.lib-tabsticky.ca-tabrow>.tabs{border-bottom:0!important;box-shadow:none!important}
+.lib-tabsticky.ca-tabrow>#f-days{margin:0!important;align-self:center}
+/* v2.19 少线少底色：组件库 */
+.view>.page>.phead+.lib-tabsticky{box-shadow:none!important}
+.view>.page.scrolled>.phead+.lib-tabsticky{box-shadow:0 8px 12px -10px rgba(15,23,42,.18)!important}
+.view>.page:has(>.lib-tabsticky)>.phead{box-shadow:none!important}
+.lib-sec{border-top:0!important}
+.lib-gh{border-bottom:0!important;padding-bottom:6px!important}
+.lib-gh:hover{background:transparent!important}
+.lib-gh:hover b{color:var(--blue-a)}
+.lib-grows{background:transparent!important;padding:0 8px 8px!important}
+.lib-grow{border-top:0!important;border-radius:10px;padding-left:48px!important}
+.lib-grow:hover{background:var(--soft)!important}
+.lib-grow .lib-dc-th{background:#fff!important}
+.lib-gt .mono,.lib-gt .chip.mono,.lib-gt code{background:transparent!important;padding:0!important;color:var(--t3)!important}
+.lib-idc{background:transparent!important;padding:0 2px!important;color:var(--t3)!important;font-family:var(--mono,ui-monospace,monospace)}
+.lib-idc:hover{color:var(--blue-a)!important;text-decoration:underline}
+.lib-gt .tag{background:transparent!important;border:0!important;padding:0!important;color:var(--t3)!important;font-size:var(--fs-12)!important;height:auto!important}
+.lib-gt .tag::before{content:"·";margin-right:8px;color:var(--t4,#B4BBC7)}
+.lib-gt{column-gap:6px!important}.lib-gt .tag::before{margin-right:6px}
+/* v2.19 少线少底色：内置组件库列表 */
+.bl-gh{border-bottom:0!important;padding-bottom:6px!important}
+.bl-gh:hover{background:transparent!important}
+.bl-gh:hover b{color:var(--blue-a)}
+.bl-rows{background:transparent!important;padding:0 8px 8px!important}
+.bl-row{border-top:0!important;border-radius:10px;padding-left:48px!important}
+.bl-row:hover{background:var(--soft)!important}
+.bl-idc{background:transparent!important;padding:0 2px!important;color:var(--t3)!important}
+.bl-tag-sub{background:transparent!important;padding:0!important}
+.bl-tag-sub::before{content:"·";margin-right:6px;color:var(--t4,#B4BBC7)}
+/* v2.19 Tricky：问法 Top 条形的填充是行内元素，宽度不生效，条一直是空的 */
+.ca-page .mini-track>.mini-fill{display:block;height:100%;border-radius:inherit}
+.ca-page .q-bar{width:72px!important}

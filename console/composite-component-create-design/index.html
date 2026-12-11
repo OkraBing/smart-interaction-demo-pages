@@ -134,6 +134,12 @@
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
     .step-node.done .step-dot { border-color: var(--blue-b, #cdd8f6); background: var(--blue-w, #eef2fd); color: var(--blue); }
+    /* 2026-12-11 用户反馈：打勾图标不好看。去掉字符「✓」，换成粗细统一的线性勾 */
+    .step-node.done .step-dot { font-size: 0; border-color: transparent; background: var(--blue-w, #eef2fd); position: relative; }
+    .step-node.done .step-dot::after { content: ""; position: absolute; inset: 0; margin: auto; width: 12px; height: 12px; background: var(--blue, #3E63DD);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4l3 3 6-6.6'/%3E%3C/svg%3E") center/contain no-repeat;
+              mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4l3 3 6-6.6'/%3E%3C/svg%3E") center/contain no-repeat; }
+    .step-node.done:hover .step-dot { background: var(--blue-b, #dbe4fb); }
     .step-meta b { display: block; font-size: 13px; color: var(--t2); line-height: 1.25; }
     .step-node.active .step-meta b { color: var(--blue-a); }
     .step-node.done .step-meta b { color: var(--t1); }
@@ -172,6 +178,7 @@
     /* 2026-12-10 用户定：左右两张卡片高度不超过一屏，底部按钮始终可见，内容在卡片里滚动 */
     .wb-grid { align-items: start !important; }
     .wb-config, .wb-stage { height: calc(100dvh - var(--wb-top, 126px) - var(--wb-pb, 28px)) !important; min-height: 480px; position: sticky !important; top: 16px !important; }
+    .wb-config { overflow: clip !important; } /* 2026-12-11 Tricky：卡片本身不能被程序滚动，否则重画时内容会跳 */
     .wb-config > .config-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     .wb-config > .config-foot { flex: none; position: static !important; }
     /* 2026-12-10 用户定：基本信息里不再选「结构」 */
@@ -302,6 +309,34 @@
     .cb-slot.over { border-color:var(--blue); background:var(--blue-w); color:var(--blue-a); }
     .cb-canvas.m .cb-slot { display:none; }
     .cb-ph { padding: 14px 10px; border-radius: 8px; border: 1px dashed var(--line2); background: var(--soft, #FAFBFC); font-size: 12px; color: var(--t3); text-align: center; }
+    /* 2026-12-11 样式 · 部位细调（和单组件同一套结构树） */
+    .sx { display:grid; grid-template-columns:200px minmax(0,1fr); gap:14px; }
+    .sx-l { border:1px solid var(--line); border-radius:10px; padding:6px; background:var(--soft,#FAFBFC); align-self:start; max-height:520px; overflow:auto; }
+    .sx-part, .sx-st { display:flex; align-items:center; gap:6px; width:100%; border:0; background:none; border-radius:6px; font:inherit; text-align:left; cursor:pointer; color:var(--t1); }
+    .sx-part { padding:7px 8px; font-size:13px; font-weight:500; }
+    .sx-part > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .sx-st { padding:5px 8px 5px 22px; font-size:12.5px; color:var(--t2); }
+    .sx-part:hover, .sx-st:hover { background:var(--hover,#F0F2F5); }
+    .sx-part.on, .sx-st.on { background:var(--blue-w); color:var(--blue-a); }
+    .sx-node.grp { margin-top:6px; } .sx-node.grp .sx-part { font-weight:600; }
+    .sx-node.d1 .sx-part { padding-left:20px; font-weight:400; font-size:12.5px; } .sx-node.d1 .sx-st { padding-left:34px; }
+    .sx-node.d2 .sx-part { padding-left:32px; font-weight:400; font-size:12.5px; } .sx-node.d2 .sx-st { padding-left:46px; }
+    .sx-node.off .sx-part > span { color:var(--t3); }
+    .sx-part small { font-size:11px; color:var(--t3); font-weight:400; flex:none; }
+    .sx-part em, .sx-st em { margin-left:auto; font-style:normal; font-size:11px; min-width:16px; height:16px; line-height:16px; text-align:center; border-radius:8px; background:var(--blue); color:#fff; flex:none; }
+    .sx-r { border:1px solid var(--line); border-radius:10px; padding:10px 14px; align-self:start; }
+    .sx-h { display:flex; align-items:center; gap:8px; padding:4px 0 8px; border-bottom:1px solid var(--line); margin-bottom:4px; flex-wrap:wrap; }
+    .sx-h b { font-size:13.5px; } .sx-h .sp { flex:1; }
+    .sx-off { margin:6px 0; padding:8px 10px; border-radius:8px; background:var(--soft,#F7F8FA); font-size:12px; color:var(--t3); }
+    .sx-prop { display:grid; grid-template-columns:96px minmax(0,1fr) 72px; align-items:center; gap:8px; padding:6px 0; }
+    .sx-prop .nm { font-size:12.5px; color:var(--t2); }
+    .sx-prop .ctl { display:flex; align-items:center; gap:6px; min-width:0; }
+    .sx-prop .ctl .in { height:30px; width:96px; } .sx-prop .ctl select.in { width:120px; }
+    .sx-prop input[type=color] { width:30px; height:30px; padding:0; border:1px solid var(--line2); border-radius:6px; background:none; cursor:pointer; }
+    .sx-follow { font-size:11.5px; color:var(--t3); text-align:right; }
+    .sx-x { justify-self:end; width:24px; height:24px; border:0; border-radius:6px; background:none; color:var(--t3); cursor:pointer; }
+    .sx-x:hover { background:var(--hover,#F0F2F5); color:var(--t1); }
+    #cx-sx-wrap > .st-row-head { margin-bottom:8px; }
     .cb-empty { grid-column: 1 / -1; padding: 36px 16px; text-align: center; color: var(--t3); font-size: 13px; }
     .cb-empty b { display: block; color: var(--t1); font-size: 14px; margin-bottom: 4px; }
     .cb-starters { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
@@ -1337,8 +1372,9 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-234"></script>
-<script src="../shared/component-edit.js?v=mx8rdqrp-234"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-242"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-242"></script>
+<script src="../shared/component-edit.js?v=mx8rdqrp-242"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -3040,6 +3076,25 @@
     return '64% 选择第 1 项';
   }
 
+  // 点击后：主按钮变「已提交」并禁用，其余按钮禁用；失败：按钮恢复可点，下面给出失败提示
+  function pvStateSim(canvas) {
+    const surf = canvas.querySelector('.comp-surface'); if (!surf) return;
+    const k = state.pvState;
+    // 告诉 pv-state.js 这里已经处理过，不再去点卡片里的东西
+    [surf, ...surf.querySelectorAll('.builtin-page')].forEach(n => { n.dataset.pvSim = k; });
+    if (k !== 'selected' && k !== 'failed') return;
+    const btns = [...surf.querySelectorAll('.demo-btn, .button-demo, .btn')];
+    const main = btns.find(b => /v-primary|v-danger|\bp\b/.test(b.className) || b.dataset.variant === 'primary') || btns[0];
+    if (k === 'selected') {
+      btns.forEach(b => { b.disabled = true; b.style.opacity = b === main ? '1' : '.6'; });
+      if (main) { main.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M3.5 8.4l3 3 6-6.6"/></svg>已提交'; main.style.cursor = 'default'; }
+      if (!surf.querySelector('.opt-item.on')) surf.querySelector('.opt-item')?.classList.add('on');
+    } else {
+      const p = document.createElement('p'); p.className = 'pv-fail';
+      p.textContent = '没提交成功，请重试'; p.style.cssText = 'margin:8px 0 0;font-size:12.5px;color:var(--red,#D92D20)';
+      surf.append(p);
+    }
+  }
   function renderPreview() {
     try { renderFixedBox(); } catch {}
     const p = presets[state.preset] || presets.entity_detail_card;
@@ -3132,6 +3187,8 @@
         else $('pv-log').innerHTML = `${head} → ${esc(act.name)}（<code>${esc(act.id)}</code>）· ${esc(Actions.typeLabel(act.type))}${eventConfirm(evCfg) ? ' · 二次确认通过' : ''}`;
       };
     });
+    // 2026-12-11 Tricky：预览切到「点击后」「失败」时卡片要有变化（之前没反应）
+    pvStateSim(canvas);
 
     renderSchema();
     renderChecks();
@@ -3526,7 +3583,9 @@
   const cbNewChild = comp => ({
     fromLib: true,
     uid: `c_${Date.now().toString(36).slice(-4)}${Math.floor(Math.random() * 1296).toString(36)}`,
-    slot: 'body', comp, alias: cbCn(comp), variant: defaultVariantForComp(comp, 'body'), req: false, enabled: true,
+    slot: 'body', comp, alias: cbCn(comp), req: false, enabled: true,
+    // 2026-12-11 用户反馈：拖进来的按钮要是蓝色。卡片里还没有主按钮时，新按钮就是主按钮
+    variant: comp === 'Button' ? (state.children.some(x => x.comp === 'Button' && ['primary', 'danger'].includes(x.variant)) ? 'default' : 'primary') : defaultVariantForComp(comp, 'body'),
     cond: { type: 'always', field: '', value: '' }, repeat: null, isPresetChild: false, span: 12
   });
   const cbFull = () => state.children.length >= MAX_CHILDREN;
@@ -3549,7 +3608,9 @@
     const b = state.bindings.find(x => x.childUid === c.uid && x.prop === t.prop);
     if (c.propCfg?.[t.prop]?.def) return c.propCfg[t.prop].def;
     if (b) return b.source === 'fixed' ? b.expr : (paramValue(b.expr) ?? '');
-    const d = childProps(c.comp).find(p => p.name === t.prop)?.def; return d == null ? '' : String(d);
+    const d = childProps(c.comp).find(p => p.name === t.prop)?.def; if (d != null && d !== '') return String(d);
+    // 2026-12-11 Tricky：画布上没绑定时显示的是子组件名（如按钮上的「确认核销」），编辑框也带出它，不留空
+    return ['label', 'text', 'title', 'description', 'content', 'message'].includes(t.prop) ? (c.alias || '') : '';
   }
   // 选项类子组件：画布上直接增删、改选项。只改这个字段的值（固定内容），字段本身和其他参数不变
   function cbOptProp(c) {
@@ -3599,10 +3660,11 @@
       const bi = state.bindings.findIndex(x => x.childUid === c.uid && x.prop === prop);
       if (v != null && v !== '') { const nb = { childUid: c.uid, prop, source: 'fixed', expr: v }; bi >= 0 ? (state.bindings[bi] = nb) : state.bindings.push(nb); } else if (bi >= 0) state.bindings.splice(bi, 1);
     };
+    const t0 = t ? String(cbTextValue(c, t)).trim() : '';
     const done = save => {
       if (closed) return; closed = true; document.removeEventListener('pointerdown', outside, true);
       if (save) {
-        if (t) setVal(t.prop, box.querySelector('[data-k=text]').value.trim());
+        if (t) { const nv = box.querySelector('[data-k=text]').value.trim(); if (nv !== t0) setVal(t.prop, nv); }
         if (o) { sync(); const clean = opts.filter(x => cbOptLabel(x).trim()); if (clean.length) setVal(o.prop, clean); }
       }
       box.remove(); refreshAfterStructureChange();
@@ -3724,6 +3786,10 @@
       n.onclick = e => {
         const act = e.target.closest('[data-act]')?.dataset.act, i = state.children.findIndex(c => c.uid === uid);
         if (act === 'edit') { cbEditText(n, state.children[i]); return; }
+        // 2026-12-11 Tricky：第一下点击会重画画布，真实双击的第二下落在新节点上，dblclick 触发不了；第二下直接进编辑
+        if (!act && e.detail >= 2 && !locked && !e.target.closest('.cb-edit')) { const c0 = state.children[i]; if (cbTextProp(c0) || cbOptProp(c0)) { cb.sel = uid; cbEditText(n, c0); return; } }
+        // 已选中的组件再点一下不重画，避免闪动
+        if (!act && cb.sel === uid && !e.target.closest('.cb-edit')) return;
         if (act === 'del') { cbUndoable(uid); cbRemove(uid); }
         else if (act === 'prev' && i > 0) [state.children[i - 1], state.children[i]] = [state.children[i], state.children[i - 1]];
         else if (act === 'next' && i < state.children.length - 1) [state.children[i + 1], state.children[i]] = [state.children[i], state.children[i + 1]];
@@ -3844,7 +3910,7 @@
   }
   // 拖进来的组件直接画成真实组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard）
   let cbBt = null;
-  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-234').catch(() => null));
+  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-242').catch(() => null));
   const cbParams = c => {
     const out = {};
     const props = childProps(c.comp);
@@ -3854,6 +3920,12 @@
       if (perm !== 'fixed') continue;
       const d = String(v.def ?? '').trim(); if (!d) continue;
       try { out[k] = /^[\[{]|^(true|false|-?\d+(\.\d+)?)$/.test(d) ? JSON.parse(d) : d; } catch { out[k] = d; }
+    }
+    // 按钮：样式跟着子组件的样式走，没填文案时用组件名，不显示成禁用
+    if (c.comp === 'Button') {
+      if (!out.variant) out.variant = c.variant === 'danger' ? 'primary' : (c.variant === 'primary' ? 'primary' : 'default');
+      if (c.variant === 'danger' && out.danger === undefined) out.danger = true;
+      if (!String(out.label ?? '').trim()) out.label = c.alias || '按钮';
     }
     return out;
   };
@@ -4028,6 +4100,108 @@
   });
   $('f-routing').onchange = () => { renderSchema(); renderChecks(); };
 
+  // ===== 2026-12-11 用户定：样式 · 部位细调。卡片容器 → 每个子组件 → 部位 → 子部位 → 状态，逐项覆盖 =====
+  // 部位数据在 ../shared/style-parts.js（同一份数据生成《组件样式清单》Excel）。
+  state.sxc = state.sxc || {};
+  state.sxcSel = state.sxcSel || 'card|';
+  const SXC = window.SIA_STYLE_PARTS;
+  const sxcSplit = sel => { const out = []; let dep = 0, cur = ''; for (const ch of String(sel || '')) { if (ch === '(') dep++; if (ch === ')') dep--; if (ch === ',' && !dep) { out.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) out.push(cur.trim()); return out; };
+  const sxcFind = (list, k) => { for (const p of list || []) { if (p.k === k) return p; const x = sxcFind(p.sub, k); if (x) return x; } return null; };
+  function sxcNodes() {
+    const out = [{ id: 'card', scope: 'card', k: 'card', n: '卡片容器', d: 0, sel: '', props: ['bg', 'bw', 'bc', 'radius', 'pad', 'shadow', 'ig'], states: [['', '默认'], [':hover', '悬停']] }];
+    for (const c of state.children) {
+      const bid = CB_REG[c.comp]?.id, bt = cbUseBt(c);
+      const parts = !bt && SXC.atomic[c.comp] ? SXC.atomic[c.comp] : (SXC.byComp[bid] || []);
+      const other = !bt && SXC.atomic[c.comp] ? SXC.byComp[bid] : SXC.atomic[c.comp];
+      out.push({ id: c.uid, scope: c.uid, k: 'cell', n: c.alias || cbCn(c.comp), cn: cbCn(c.comp), d: 0, grp: true, sel: '', props: ['bg', 'bw', 'bc', 'radius', 'pad'] });
+      const add = (p, d, parent) => {
+        const alt = sxcFind(other, p.k)?.sel;
+        out.push({ ...p, id: c.uid + '.' + p.k, scope: c.uid, d, parent, selAll: [p.sel, alt].filter(Boolean).join(', ') });
+        (p.sub || []).forEach(x => add(x, d + 1, c.uid + '.' + p.k));
+      };
+      parts.forEach(p => add(p, 1, c.uid));
+    }
+    return out;
+  }
+  const sxcSk = s => s[2] ? '@' + s[2] : s[0];
+  function sxcSel(n, s, root) {
+    const base = n.scope === 'card' ? root : `${root} :is([data-pvcuid="${n.scope}"],[data-cuid="${n.scope}"])`;
+    if (s[2]) return `${base} ${s[2]}`;
+    const sel = n.selAll ?? n.sel;
+    if (!sel) return `${base}${s[0]}`;
+    if (n.pop) return root.startsWith('#pv-canvas') ? sxcSplit(n.sel).map(x => x.replace('.sel-pop', '.sel-pop.sx-pv') + s[0]).join(',') : '';
+    return sxcSplit(sel).map(x => { x = x.replace(/^:scope\s*>?\s*/, ''); const m = x.match(/^(.*?)(::[a-z-]+)$/); return m ? `${base} ${m[1]}${s[0]}${m[2]}` : `${base} ${x}${s[0]}`; }).join(',');
+  }
+  function sxcCss(root) {
+    const out = [];
+    for (const n of sxcNodes()) for (const s of (n.states || [['', '']])) {
+      const v = state.sxc[n.id + '|' + sxcSk(s)]; if (!v || !Object.keys(v).length) continue;
+      const decl = Object.entries(v).map(([p, val]) => { const d = SXC.PROPS[p]; if (!d) return ''; if (p === 'isz') return `width:${val}px !important;height:${val}px !important;`; return `${d[2]}:${val}${typeof val === 'number' ? (d[3] || '') : ''} !important;` + (p === 'bw' ? 'border-style:solid !important;' : ''); }).join('');
+      const sel = sxcSel(n, s, root); if (sel) out.push(`${sel}{${decl}}`);
+    }
+    return out.join('\n');
+  }
+  // 保存进组件：CSS 前面带一段注释记下结构树，编辑时还原（对话卡片渲染会去掉注释）
+  const sxcSaved = () => state.styleMode === 'custom' && Object.keys(state.sxc).length ? `/*sx:${JSON.stringify(state.sxc).replace(/\*\//g, '* /')}*/\n` + sxcCss('& .cmp') : '';
+  function sxcApply() {
+    let el = document.getElementById('cx-sx-live'); if (!el) { el = document.createElement('style'); el.id = 'cx-sx-live'; document.head.append(el); }
+    el.textContent = state.styleMode === 'custom' ? sxcCss('#pv-canvas .comp-surface') : '';
+  }
+  { let fromPv = false;
+    document.addEventListener('pointerdown', e => { fromPv = !!e.target.closest?.('#pv-canvas'); }, true);
+    new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('sel-pop') && fromPv) n.classList.add('sx-pv'); }).observe(document.body, { childList: true }); }
+  function renderSxc() {
+    let wrap = $('cx-sx-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div'); wrap.id = 'cx-sx-wrap'; wrap.className = 'st-row';
+      wrap.innerHTML = '<div class="st-row-head"><label>部位细调</label><span class="xs muted">卡片和每个子组件的部位、状态逐项设置，没改的跟随主题</span></div><div id="cx-sx" class="sx"></div>';
+      const reset = $('btn-reset-style')?.parentElement; reset ? reset.before(wrap) : $('st-controls').append(wrap);
+    }
+    wrap.removeAttribute('data-sia-hide');
+    const host = $('cx-sx');
+    const nodes = sxcNodes();
+    let [nid, ps] = state.sxcSel.split('|');
+    let node = nodes.find(n => n.id === nid); if (!node) { node = nodes[0]; ps = ''; state.sxcSel = 'card|'; }
+    const key = node.id + '|' + ps, cur = state.sxc[key] || {};
+    const count = k => Object.keys(state.sxc[k] || {}).length;
+    const surf = document.querySelector('#pv-canvas .comp-surface');
+    const has = n => { if (!surf || n.grp || n.scope === 'card' || n.pop) return true; const cell = surf.querySelector(`[data-pvcuid="${n.scope}"]`); if (!cell) return false; const sel = n.selAll ?? n.sel; if (!sel) return true; try { return sxcSplit(sel).some(x => cell.querySelector(x.replace(/^:scope\s*>?\s*/, '').replace(/::[a-z-]+$/, ''))); } catch { return true; } };
+    const why = n => !surf?.querySelector(`[data-pvcuid="${n.scope}"]`) ? '这个子组件当前没显示（关闭了或条件不满足），设置会在显示时生效' : n.pv === false ? '预览还没画出这个部位，设置会在对话卡片里生效' : '当前示例数据里没有这个部位';
+    const tree = nodes.map(n => {
+      const sts = n.states || [['', '']];
+      const tot = sts.reduce((a, s) => a + count(n.id + '|' + sxcSk(s)), 0) + (n.grp ? nodes.filter(x => x.scope === n.scope && !x.grp).reduce((a, x) => a + (x.states || [['', '']]).reduce((b, s) => b + count(x.id + '|' + sxcSk(s)), 0), 0) : 0);
+      const off = !has(n) || n.pv === false;
+      return `<div class="sx-node${n.grp ? ' grp' : ''}${n.d ? ' d' + Math.min(n.d, 2) : ''}${off ? ' off' : ''}"><button type="button" class="sx-part ${n.id === nid && ps === sxcSk(sts[0]) ? 'on' : ''}" data-sxc="${esc(n.id)}|${esc(sxcSk(sts[0]))}" ${off ? `title="${esc(why(n))}"` : ''}><span>${esc(n.n)}</span>${n.grp ? `<small>${esc(n.cn)}</small>` : n.pop ? '<small>展开后可见</small>' : ''}${tot ? `<em>${tot}</em>` : ''}</button>${sts.length > 1 ? `<div class="sx-sts">${sts.slice(1).map(s => `<button type="button" class="sx-st ${n.id === nid && ps === sxcSk(s) ? 'on' : ''}" data-sxc="${esc(n.id)}|${esc(sxcSk(s))}">${esc(s[1])}${count(n.id + '|' + sxcSk(s)) ? `<em>${count(n.id + '|' + sxcSk(s))}</em>` : ''}</button>`).join('')}</div>` : ''}</div>`;
+    }).join('');
+    const stName = (node.states || []).find(s => sxcSk(s) === ps)?.[1];
+    const owner = node.scope !== 'card' && !node.grp ? nodes.find(x => x.id === node.scope)?.n : '';
+    const rows = node.props.map(p => {
+      const [label, kind, , unit, a, b, step] = SXC.PROPS[p]; const v = cur[p];
+      const reset = v != null ? `<button type="button" class="sx-x" data-sxcreset="${p}" title="恢复跟随主题" aria-label="${label}恢复跟随主题">×</button>` : '<span class="sx-follow">跟随主题</span>';
+      let ctl = '';
+      if (kind === 'num') ctl = `<input type="number" class="in mono" data-sxcp="${p}" min="${a}" max="${b}" step="${step || 1}" value="${v ?? ''}" placeholder="跟随" aria-label="${label}">${unit ? `<span class="xs muted">${unit}</span>` : ''}`;
+      else if (kind === 'color') ctl = `<input type="color" data-sxcp="${p}" value="${/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#000000'}" aria-label="${label}"><code class="xs muted">${v || '—'}</code>`;
+      else ctl = `<select class="in" data-sxcp="${p}" aria-label="${label}"><option value="">跟随</option>${a.map(([val, t]) => `<option value="${esc(val)}" ${String(v) === val ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+      return `<div class="sx-prop"><span class="nm">${label}</span><span class="ctl">${ctl}</span>${reset}</div>`;
+    }).join('');
+    const offNote = (!has(node) || node.pv === false) ? `<p class="sx-off">${esc(why(node))}</p>` : '';
+    host.innerHTML = `<div class="sx-l" role="tree" aria-label="卡片结构">${tree}</div>
+      <div class="sx-r"><div class="sx-h"><b>${esc(node.grp ? node.n + ' · 单元格' : node.n)}</b>${stName ? `<span class="tag">${esc(stName)}</span>` : ''}${owner ? `<span class="xs muted">属于「${esc(owner)}」</span>` : ''}<span class="sp"></span><button type="button" class="btn g s" id="sxc-clear" ${Object.keys(cur).length ? '' : 'disabled'}>清空这一项</button></div>${offNote}${rows}</div>`;
+    const keepL = host.querySelector('.sx-l');
+    host.querySelectorAll('[data-sxc]').forEach(b => { b.onclick = () => { const st = host.querySelector('.sx-l').scrollTop; state.sxcSel = b.dataset.sxc; renderSxc(); host.querySelector('.sx-l').scrollTop = st; }; });
+    const set = (p, val) => { const o = (state.sxc[key] ||= {}); if (val === '' || val == null || Number.isNaN(val)) delete o[p]; else o[p] = val; if (!Object.keys(o).length) delete state.sxc[key]; sxcApply(); };
+    const redraw = () => { const st = host.querySelector('.sx-l').scrollTop; renderSxc(); host.querySelector('.sx-l').scrollTop = st; };
+    host.querySelectorAll('[data-sxcp]').forEach(el => {
+      const p = el.dataset.sxcp, kind = SXC.PROPS[p][1];
+      el.oninput = () => { set(p, kind === 'num' ? (el.value === '' ? '' : Number(el.value)) : el.value); if (kind === 'color') el.nextElementSibling.textContent = el.value; };
+      el.onchange = redraw;
+    });
+    host.querySelectorAll('[data-sxcreset]').forEach(b => { b.onclick = () => { set(b.dataset.sxcreset, ''); redraw(); }; });
+    $('sxc-clear').onclick = () => { delete state.sxc[key]; sxcApply(); redraw(); };
+    sxcApply();
+  }
+  { const _ra = renderAll; renderAll = function () { const r = _ra.apply(this, arguments); try { if (state.styleMode === 'custom') renderSxc(); else sxcApply(); } catch (e) { console.error(e); } return r; }; }
+
   document.querySelectorAll('[data-stmode]').forEach(btn => {
     btn.onclick = () => { state.styleMode = btn.dataset.stmode; renderAll(); };
   });
@@ -4189,6 +4363,7 @@
         group: await E.currentGroup(state.scope),
         shape: 'composite', tpl: isBuiltin ? state.preset : 'blank', label: isBuiltin ? $('f-tpl').selectedOptions[0]?.textContent || '' : '从基础组件拼',
         sample: JSON.parse(JSON.stringify(state.mockContext || {})), publish,
+        ...(sxcSaved() ? { tplCss: sxcSaved(), styleTree: JSON.parse(JSON.stringify(state.sxc)) } : {}),
         // 绑定的授权动作记在组件上：动作清单的「被引用」和对话里点按钮都按它算
         actionIds: state.events.map(ev => ev.actionId).filter(id => id && Actions.get(id)),
         // 子组件结构和每个子组件的属性的 AI 权限：存进组件，编辑时能接着改（沿用内置结构的只作记录）
@@ -4440,6 +4615,7 @@
     // ----- 样式：跟随风格主题，或覆盖主色和圆角 -----
     const st = comp.style || {};
     state.styleMode = Object.keys(st).length ? 'custom' : 'theme';
+    { const m = String(comp.tpl_css || '').match(/^\/\*sx:([\s\S]*?)\*\//); if (m) { try { state.sxc = JSON.parse(m[1]); state.styleMode = 'custom'; } catch {} } }
     if (typeof st.primary === 'string') state.accent = st.primary;
     if (st.radius != null && st.radius !== '') state.radius = `${parseInt(st.radius, 10) || 0}px`;
     if (/^#[0-9a-f]{6}$/i.test(state.accent)) $('st-color-custom').value = state.accent;
@@ -4488,6 +4664,7 @@
       outputs: interactive ? state.returns.map(r => ({ name: r.name, orig: r.orig, type: r.type, loadedType: r.loadedType, req: !!r.req, desc: r.desc ?? '' })) : null,
       code: null,
       style: { mode: state.styleMode, accent: state.accent, radius: state.radius, tokens: sx.sty },
+      tplCss: sxcSaved(),
       compose: (() => { const cur = composeChildren(null, null); return comp.compose || JSON.stringify(cur) !== kids0 ? { mode: comp.compose?.mode === 'blank' ? 'blank' : 'copy', children: cur } : null; })(),
       loadedStyle
     });
@@ -4679,7 +4856,7 @@
   }).catch(() => {});
 })();
 </script>
-<script src="../shared/nav.js?v=mx8rdqrp-234"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-234"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-242"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-242"></script>
 </body>
 </html>

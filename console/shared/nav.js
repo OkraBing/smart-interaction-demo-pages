@@ -25,6 +25,7 @@
 .design-nav .nav-row[aria-current="page"]{background:#EEF2FD;color:#2E4CB0;font-weight:600}
 .design-nav .nav-row[aria-current="page"] .i{stroke:#2E4CB0;color:#2E4CB0}
 .design-nav .tp{margin:16px 0 2px!important;padding:0 12px;font-size:12px;color:#667085}
+.design-nav a.brand{text-decoration:none;color:inherit;cursor:pointer;border-radius:8px}.design-nav a.brand:hover{background:#F2F4F7}
 .design-nav .nav-user{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid #E4E7EC}
 .design-nav .nav-user .av{width:28px;height:28px;border-radius:50%;background:#EEF0F4;display:grid;place-items:center;font-size:12px;font-weight:600;color:#344054}
 .design-nav .nav-user b{display:block;font-size:13px}.design-nav .nav-user small{font-size:11px;color:#667085}`;
@@ -32,7 +33,9 @@
     const nav = document.querySelector(".design-nav");
     if (!nav) return;
     const cur = nav.dataset.current || "library";
-    const brand = nav.querySelector(".brand")?.outerHTML || "";
+    // 2026-12-11 用户定：点左上角 logo 回首页
+    const b0 = nav.querySelector(".brand");
+    const brand = b0 ? `<a class="brand" href="../#/home" aria-label="回到首页" title="回到首页">${b0.innerHTML}</a>` : "";
     nav.innerHTML = brand + NAV.map(([g, rows]) => `<div class="tp">${g}</div>` + rows.map(([k, t]) =>
       `<a class="nav-row" href="../#/${k}"${k === cur ? ' aria-current="page"' : ""}>${IC[k]}<span>${t}</span></a>`).join("")).join("") +
       `<div class="nav-user"><span class="av">Z</span><div><b>ZHANG</b><small>用户账户</small></div></div>`;

@@ -3,11 +3,11 @@
 import {
   api, el, clear, I, seg, menu, toast, dialog, confirm, copyText, failed,
   productBar, guardLeave, replaceRoute, curProductId, state as coreState
-} from "../core.js?v=mx8rdqrp-234";
+} from "../core.js?v=mx8rdqrp-242";
 import {
   renderInstance, applyStyle, normTheme, deriveDark,
   FONT_LIST, SHADOW_STOPS, PAD_STOPS, shadowCss
-} from "../cards.js?v=mx8rdqrp-234";
+} from "../cards.js?v=mx8rdqrp-242";
 
 const STYLE = `
     /* ==========================================================================
@@ -142,6 +142,9 @@ const STYLE = `
       background: var(--soft);
     }
 
+    .tz-pick-btn { height: 34px !important; border-radius: 9px !important; box-shadow: none !important; padding: 0 10px !important; }
+    .tz-pick-btn:hover { box-shadow: none !important; }
+    .tz-more-btn { width: 34px !important; height: 34px !important; border-radius: 9px !important; box-shadow: none !important; }
     .tz2-head-acts {
       display: flex;
       align-items: center;
@@ -1084,12 +1087,13 @@ const MARKUP = `
                 <h1>风格主题</h1>
                 <span class="head-sep" aria-hidden="true"></span>
                 <div id="prod-switcher-mount"></div>
-                <div id="theme-picker-mount"></div>
-                <button type="button" class="tz-more-btn" id="btn-theme-more" aria-label="当前主题更多操作" title="重命名、复制、导出或删除"></button>
               </div>
               <p class="head-d">管理卡片的颜色、形状和字体，绑定到产品后生效。</p>
             </div>
             <div class="acts tz2-head-acts">
+              <!-- 2026-12-11 用户反馈：主题切换卡片悬在标题中间很怪，挪到右侧操作区，和按钮同高 -->
+              <div id="theme-picker-mount"></div>
+              <button type="button" class="tz-more-btn" id="btn-theme-more" aria-label="当前主题更多操作" title="重命名、复制、导出或删除"></button>
               <button type="button" class="btn p" id="btn-new-theme"></button>
             </div>
           </div>

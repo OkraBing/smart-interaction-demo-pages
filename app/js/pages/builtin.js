@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-234';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-234';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-242';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-242';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -3511,7 +3511,7 @@ export async function builtin(container, params = []) {
                       el('span', {style: 'font-size:12px;color:var(--t3)'}, '组件描述和参数字段拼在一起，进入候选时交给模型'),
                       el('button.btn.s', {type: 'button', style: 'margin-left:auto', onclick: () => copyText(text)}, '复制')
                     ]),
-                    el('pre.agent-prompt', {tabindex: 0, style: 'max-height:60vh;overflow:auto'}, el('code', {}, text))
+                    el('pre.agent-prompt', {tabindex: 0, style: 'max-height:60vh;overflow:auto;white-space:pre-wrap;word-break:break-word'}, el('code', {style: 'white-space:inherit'}, text))
                   ])
                 });
               }}, '查看完整组件 Prompts');
@@ -3631,8 +3631,11 @@ async function renderBuiltinList(container) {
     ]);
   };
   function draw() {
-    const okN = all.filter(okOf).length;
-    seg.replaceChildren(...[['all', '全部', all.length], ['ok', '可直接调用', okN], ['sub', '不能直接调用', all.length - okN]].map(([k, t, n]) =>
+    // 2026-12-11 Tricky：分段上的数字跟着搜索词变（之前搜出 6 个还显示全部 52）
+    const t = input.value.trim().toLowerCase();
+    const hit = all.filter(c => { const m = c.metadata; return !t || [m.name, m.display_name, m.component_id].some(v => String(v || '').toLowerCase().includes(t)); });
+    const okN = hit.filter(okOf).length;
+    seg.replaceChildren(...[['all', '全部', hit.length], ['ok', '可直接调用', okN], ['sub', '不能直接调用', hit.length - okN]].map(([k, t, n]) =>
       el('button', {type: 'button', class: ai === k ? 'on' : '', 'aria-pressed': String(ai === k), onclick: () => { ai = k; draw(); }}, [t, el('span', {}, String(n))])));
     const filtering = Boolean(input.value.trim()) || ai !== 'all';
     const cards = groups.map(([g, l]) => {

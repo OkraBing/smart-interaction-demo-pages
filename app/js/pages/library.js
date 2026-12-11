@@ -1,4 +1,4 @@
-import{setCurProduct as Da,curProductId as Bn,productBar as An,curProductName as wt,api as N,el as e,clear as _,I as w,toast as F,dialog as ht,confirm as Fe,menu as Rt,busy as Ee,pct as $i,n0 as Ut,when as Ht,fullTime as _i,head as kt,crumbs as Vt,empty as At,emptyS as Kt,loading as Tt,failed as ai,alert as Ei,tabs as ri,seg as $t,table as Tn,st as oi,tag as dt,meter as qn,go as Be,viewState as La,setViewState as Ia,redirectTo as Ja,guardLeave as Qi,copyText as Fi,replaceRoute as _t,state as Ci,tzParts as Pn,toggle as Ra}from"../core.js?v=mx8rdqrp-234";import{renderInstance as qt,applyStyle as Nn,normTheme as si,deriveDark as Et,FONT_LIST as rt,SHADOW_STOPS as zi,PAD_STOPS as Ft,shadowCss as Mn}from"../cards.js?v=mx8rdqrp-234";import{editProductDrawer as Ua,productLogo as Ha}from"./products.js?v=mx8rdqrp-234";import{ECHO_NO as Va,ECHO_FIELDS as Ka,echoBaseline as Dn,echoOK as Si,echoNorm as Ln}from"../echo.js?v=mx8rdqrp-6";document.querySelector('style[data-page="library"]')||document.head.append(e("style",{"data-page":"library",html:`
+import{setCurProduct as Da,curProductId as Bn,productBar as An,curProductName as wt,api as N,el as e,clear as _,I as w,toast as F,dialog as ht,confirm as Fe,menu as Rt,busy as Ee,pct as $i,n0 as Ut,when as Ht,fullTime as _i,head as kt,crumbs as Vt,empty as At,emptyS as Kt,loading as Tt,failed as ai,alert as Ei,tabs as ri,seg as $t,table as Tn,st as oi,tag as dt,meter as qn,go as Be,viewState as La,setViewState as Ia,redirectTo as Ja,guardLeave as Qi,copyText as Fi,replaceRoute as _t,state as Ci,tzParts as Pn,toggle as Ra}from"../core.js?v=mx8rdqrp-242";import{renderInstance as qt,applyStyle as Nn,normTheme as si,deriveDark as Et,FONT_LIST as rt,SHADOW_STOPS as zi,PAD_STOPS as Ft,shadowCss as Mn}from"../cards.js?v=mx8rdqrp-242";import{editProductDrawer as Ua,productLogo as Ha}from"./products.js?v=mx8rdqrp-242";import{ECHO_NO as Va,ECHO_FIELDS as Ka,echoBaseline as Dn,echoOK as Si,echoNorm as Ln}from"../echo.js?v=mx8rdqrp-6";document.querySelector('style[data-page="library"]')||document.head.append(e("style",{"data-page":"library",html:`
 .lib-mb3{margin-bottom:var(--s3)}.lib-mb4{margin-bottom:var(--s4)}.lib-mb5{margin-bottom:var(--s5)}.lib-mt3{margin-top:var(--s3)}.lib-mt4{margin-top:var(--s4)}
 .lib-full{width:100%}
 .cp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s4);align-items:start}
@@ -461,6 +461,9 @@ div.lib-src{cursor:default;border-style:solid;background:#F7F8FA}
 .lib-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lib-filters .lib-fchips{order:3;margin-left:8px}
 .lib-filters .lib-fchip{height:32px;display:inline-flex;align-items:center}
+/* 2026-12-11 Tricky：下拉框里的数字随筛选变化，定宽，旁边的类型标签不再跟着移动 */
+.lib-filters .sel-trig.lib-fsel{width:136px;flex:none;justify-content:space-between}
+.lib-filters .sel-trig.lib-fsel>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lib-groups{display:flex;flex-direction:column;gap:12px}
 .lib-grp{overflow:hidden}
 .lib-groups>.lib-grp{margin:0!important}
@@ -1456,7 +1459,7 @@ e("div.lib-gt",{},[e("b",{title:p.name},p.name),idChip(p),p.sample?e("span.tag",
 e("div.lib-gs",{title:p.desc||""},[p.desc||"",p.version?` · ${p.version}`:"",p.updated?[" · ",p.updated]:null].flat().filter(x=>x!==""&&x!=null)),
 ...[].concat(p.extra||[])
 ]),
-p.status&&!p.live&&dr?e("span.lib-gst",{},p.status):null,
+null,/* 2026-12-11 用户定：草稿箱不显示「待启用」，已发布用开关表示状态 */
 acts.length?e("div.row-acts.keep",{onclick:x=>x.stopPropagation()},acts):null
 ]);
 return r};
@@ -1888,7 +1891,8 @@ function libBatchBar(list,{clear,reload}){
   const run=async(btn,fn,msg)=>{btn.disabled=!0;try{await fn();F(msg);clear();reload()}catch(er){F(er.message,{error:!0});btn.disabled=!1}};
   const gate=(btn,tip)=>tip?e("span.lib-gate",{"data-tip":tip,tabindex:0},btn):btn;
   const bOn=e("button.btn.s",{type:"button",disabled:!off.length,onclick:ev=>run(ev.currentTarget,async()=>{await libBudgetCheck(off.map(c=>({comp:c})));for(const c of off)c.status==="offline"?await N(`/api/v2/components/${he(c.id)}/offline`,{body:{offline:!1}}):await bn(c,!0,null)},`已启用 ${off.length} 个组件`)},[w("check"),"启用"]);
-  const bOff=e("button.btn.s",{type:"button",disabled:!live.length,onclick:ev=>run(ev.currentTarget,async()=>{for(const c of live)await bn(c,!1,null)},`已关闭 ${live.length} 个组件`)},[w("x"),"关闭"]);
+  /* 2026-12-11 Tricky：批量关闭线上组件一点就生效，补「撤销」 */
+  const bOff=e("button.btn.s",{type:"button",disabled:!live.length,onclick:async ev=>{const btn=ev.currentTarget;btn.disabled=!0;try{for(const c of live)await bn(c,!1,null);F(`已关闭 ${live.length} 个组件`,{ms:6e3,action:"撤销",onAction:async()=>{try{for(const c of live)await bn(c,!0,null);F(`已重新启用 ${live.length} 个组件`);reload()}catch(er){F(er.message,{error:!0})}}});clear();reload()}catch(er){F(er.message,{error:!0});btn.disabled=!1}}},[w("x"),"关闭"]);
   const bDel=e("button.btn.s.lib-bbar-del",{type:"button",disabled:!del.length,onclick:ev=>{ev.stopPropagation();ur(ev.currentTarget,del,"delete",()=>{clear();reload()})}},[w("trash"),"删除"]);
   const skipDel=list.length-del.length;
   const bar=e("div.lib-bbar",{role:"toolbar","aria-label":"批量操作"},[
@@ -1899,5 +1903,7 @@ function libBatchBar(list,{clear,reload}){
     e("span.lib-bbar-sep"),e("button.btn.s.g",{type:"button",onclick:clear},"取消选择")]);
   if(libBarEl&&libBarEl.isConnected)libBarEl.replaceWith(bar);else page.append(bar);
   libBarEl=bar;
+  /* Esc 取消选择（有弹窗或菜单开着时不处理） */
+  if(!libBatchBar.esc){libBatchBar.esc=ev=>{if(ev.key!=="Escape"||!libBarEl?.isConnected||document.querySelector("[aria-modal=true],body > .menu"))return;libBarEl.querySelector(".lib-bbar .btn.g:last-child")?.click()};addEventListener("keydown",libBatchBar.esc)}
   const pos=()=>{if(!bar.isConnected)return removeEventListener("resize",pos);const r=page.getBoundingClientRect();bar.style.left=Math.round(r.left+r.width/2)+"px"};pos();addEventListener("resize",pos);
 }

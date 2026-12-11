@@ -9,8 +9,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-234', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-234', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-242', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-242', here).href;
   const editId = (new URLSearchParams(location.search).get('edit') || '').trim();
   const enc = encodeURIComponent;
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -266,7 +266,7 @@
     let blocked = '', blockedKind = '';
     if (reviewing) blocked = comp.status === 'draft' ? `「${comp.name}」在审核中，审核完再改` : '有改动在审核，处理后才能编辑';
     else if (comp.status !== 'draft' && scope && comp.group && (scope.kind !== 'product' || comp.group !== scope.id)) blocked = `这是「${comp.group_name || comp.group}」的专属组件，切到这个产品后再编辑`;
-    else if (comp.status === 'active' && enabledHere(comp, scope)) { blocked = `在「${scope?.name || '当前产品'}」上线中，先下线才能编辑`; blockedKind = 'online'; }
+    else if (comp.status === 'active' && enabledHere(comp, scope)) { blocked = `已在「${scope?.name || '当前产品'}」启用，关闭后才能编辑`; blockedKind = 'online'; }
     const base = baseOf(comp, all);
     const editOf = comp.edit_of ? all.find(c => c.id === comp.edit_of) || null : null;
     return { comp, all, scope, base, editOf, blocked, blockedKind, onlineHere: enabledHere(comp, scope) };
@@ -403,6 +403,8 @@
     body.style = buildStyle(comp, form.style, form.loadedStyle);
     // 组合组件的子组件结构（只有「复制并调整」「从基础组件拼」建的才能改）
     if (form.compose) body.compose = clone(form.compose);
+    // 样式 · 部位细调生成的 CSS（空字符串表示清掉）
+    if (form.tplCss !== undefined && (form.tplCss || comp.tpl_css)) body.tpl_css = form.tplCss;
     return { body, errors };
   }
   const LABELS = { name: '名称', description: '组件描述', keywords: '关键词', prompt: 'AI 使用说明', params_schema: '参数', echo: '固定内容', texts: '按钮文案', values_schema: '回传字段', code: '代码', style: '样式', compose: '子组件结构' };
@@ -767,7 +769,7 @@
   const ready = () => document.documentElement.classList.remove('sia-edit-loading');
   const hide = el => { if (el) el.setAttribute('data-sia-hide', ''); };
   const escHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const STATUS = { draft: ['草稿', 'rev'], active: ['已上线', 'ok'], offline: ['所有产品已下线', 'off'] };
+  const STATUS = { draft: ['草稿', 'rev'], active: ['已启用', 'ok'], offline: ['未启用', 'off'] };
   function header({ title, comp, editOf, onlineHere = true }) {
     document.title = comp ? `${title} · ${comp.name}` : title;
     const head = document.querySelector('.wizard-head');
@@ -828,7 +830,7 @@
   function blockedLink(ctx) {
     if (ctx.blockedKind !== 'online') return { href: detailUrl(ctx.comp.id), text: '查看组件' };
     return {
-      text: '下线并编辑',
+      text: '关闭并编辑',
       onClick: async btn => {
         if (!window.confirm(`下线「${ctx.comp.name}」？\n下线后所有产品的对话里都不再出这张卡片，改完后要重新上线。`)) return;
         btn.disabled = true;
