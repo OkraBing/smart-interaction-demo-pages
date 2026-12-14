@@ -1,4 +1,4 @@
-import {el,head,I,tabs,toast} from '../core.js?v=mx8rdqrp-272';
+import {el,head,I,tabs,toast} from '../core.js?v=mx8rdqrp-273';
 
 const prefix='sia-basic-code:';
 const list='#/builtin/browse';

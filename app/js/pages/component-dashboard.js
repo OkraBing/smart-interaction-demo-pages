@@ -1,4 +1,4 @@
-import { el, clear, head, I, productBar } from '../core.js?v=mx8rdqrp-272';
+import { el, clear, head, I, productBar } from '../core.js?v=mx8rdqrp-273';
 import { createExampleTurns } from '../mock/component-turns.js?v=exposure4';
 
 export function mountComponentDashboard(root, { safeCell, downloadBlob }) {

@@ -1,9 +1,9 @@
 // 智能对话（2026-12-04 用户定）：把用户端的对话助手放进配置端，开发可以像 playground 一样边配边试。
 // 三栏：配置端导航｜对话历史｜对话流（复用用户端的对话页）；对话流标题栏右上角列出这段对话里的文件（上传的、生成的）。
-import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-272';
-import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-272-themes6';
+import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-273';
+import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-273-themes6';
 import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-6';
-import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-272';
+import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-273';
 
 let q = '', convs = [];
 
@@ -112,7 +112,7 @@ export async function trial(view, params) {
   const bar = el('div.try-bar', {}, [el('div.try-t', {}, [el('b', {}, '对话体验')]), el('button.btn.s', { type: 'button', onclick: () => setMode(mode, true) }, [I('plus'), '新建对话'])]);
   clear(view, el('div.pg.pg-one', {}, [Object.assign(wrap, {}), null]));
   wrap.append(bar, main); drawMode();
-  Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: () => setMode(mode, true), topActs: null, hero: () => ({ ...MODES[mode], switcher: () => segBox }), // 2026-12-14 用户定：模式切换放在输入框上方 noCards: () => mode === 'route', composerLead: null,
+  Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: () => setMode(mode, true), topActs: null, hero: () => ({ ...MODES[mode], switcher: () => segBox }) /* 2026-12-14 用户定：模式切换放在输入框上方 */, noCards: () => mode === 'route', composerLead: null,
     cardExtra: (inst, node) => { if (!inst.component_id) return; node.classList.add('try-card'); node.append(el('button.try-info', { type: 'button', 'aria-label': `查看「${inst.component_name}」的组件详情`, onclick: e => { e.stopPropagation(); compDrawer(inst.component_id, inst); } }, [I('info'), inst.version ? `组件详情 v${inst.version}` : '组件详情'])); } }); // v2.16 L-1633：把这张卡片实例传进去，组件样式按实例上的样式快照
   // v2.16 U-1645：后退回到已结束的体验对话（离开时已删掉）：换成空白体验页，不显示「对话不存在」
   if (id) { const ok = await api('/api/v2/conversations/' + encodeURIComponent(id)).then(d => !!d.conversation?.trial, e => (e.status === 404 ? false : true)); if (!ok) { history.replaceState(null, '', '#/try'); toast('上一轮体验已结束，已为你新开一轮'); return trial(view, []); } }
