@@ -1,7 +1,7 @@
 import {customBasics, editBasic, codePreview} from './basic-code.js';
 import {additions,sortableList} from '../../../console/builtin-components/additions.mjs?v=extra1';
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-271';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-271';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-272';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-272';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];

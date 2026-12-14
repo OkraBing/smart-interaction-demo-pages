@@ -1,5 +1,5 @@
 import {creationUrl} from './component-picker.js?v=basic4';
-import {el, tabs, table, head, I, copyText, loading, failed} from '../core.js?v=mx8rdqrp-271';
+import {el, tabs, table, head, I, copyText, loading, failed} from '../core.js?v=mx8rdqrp-272';
 import {libraryPager} from './library-pager.js';
 
 const state = {query: '', category: '', mode: 'all', pager: {page: 1}};

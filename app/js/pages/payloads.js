@@ -6,7 +6,7 @@ import {
   I,
   api,
   curProductId,
-} from '../core.js?v=mx8rdqrp-271';
+} from '../core.js?v=mx8rdqrp-272';
 import { hasExampleRecords, exampleRecords, exampleImpressions } from '../mock/payload-records.js?v=drawer1';
 
 const stamp = (time = Date.now()) =>

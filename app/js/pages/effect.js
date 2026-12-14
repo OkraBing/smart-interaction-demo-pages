@@ -1,5 +1,5 @@
 import { mountComponentDashboard } from './component-dashboard.js?v=exposure4';
-import { el, clear, toast, go, head, I, productBar, curProductId, api } from '../core.js?v=mx8rdqrp-271';
+import { el, clear, toast, go, head, I, productBar, curProductId, api } from '../core.js?v=mx8rdqrp-272';
 
 const STYLE_ID = 'sia-analytics-v3-style';
 
