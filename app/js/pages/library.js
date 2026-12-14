@@ -1,6 +1,6 @@
 import {libraryPager} from './library-pager.js';
 import { isSystemComponent } from "../component-source.js";
-import{setCurProduct as Da,curProductId as Bn,productBar as An,curProductName as wt,api as N,el as e,clear as _,I as w,toast as F,dialog as ht,confirm as Fe,menu as Rt,busy as Ee,pct as $i,n0 as Ut,when as Ht,fullTime as _i,head as kt,crumbs as Vt,empty as At,emptyS as Kt,loading as Tt,failed as ai,alert as Ei,tabs as ri,seg as $t,table as Tn,st as oi,tag as dt,meter as qn,go as Be,viewState as La,setViewState as Ia,redirectTo as Ja,guardLeave as Qi,copyText as Fi,replaceRoute as _t,state as Ci,tzParts as Pn,toggle as Ra}from"../core.js?v=mx8rdqrp-262";import{renderInstance as qt,applyStyle as Nn,normTheme as si,deriveDark as Et,FONT_LIST as rt,SHADOW_STOPS as zi,PAD_STOPS as Ft,shadowCss as Mn}from"../cards.js?v=mx8rdqrp-262";import{editProductDrawer as Ua,productLogo as Ha}from"./products.js?v=mx8rdqrp-262";import{ECHO_NO as Va,ECHO_FIELDS as Ka,echoBaseline as Dn,echoOK as Si,echoNorm as Ln}from"../echo.js?v=mx8rdqrp-6";document.querySelector('style[data-page="library"]')||document.head.append(e("style",{"data-page":"library",html:`
+import{setCurProduct as Da,curProductId as Bn,productBar as An,curProductName as wt,api as N,el as e,clear as _,I as w,toast as F,dialog as ht,confirm as Fe,menu as Rt,busy as Ee,pct as $i,n0 as Ut,when as Ht,fullTime as _i,head as kt,crumbs as Vt,empty as At,emptyS as Kt,loading as Tt,failed as ai,alert as Ei,tabs as ri,seg as $t,table as Tn,st as oi,tag as dt,meter as qn,go as Be,viewState as La,setViewState as Ia,redirectTo as Ja,guardLeave as Qi,copyText as Fi,replaceRoute as _t,state as Ci,tzParts as Pn,toggle as Ra}from"../core.js?v=mx8rdqrp-271";import{renderInstance as qt,applyStyle as Nn,normTheme as si,deriveDark as Et,FONT_LIST as rt,SHADOW_STOPS as zi,PAD_STOPS as Ft,shadowCss as Mn}from"../cards.js?v=mx8rdqrp-271";import{editProductDrawer as Ua,productLogo as Ha}from"./products.js?v=mx8rdqrp-271";import{ECHO_NO as Va,ECHO_FIELDS as Ka,echoBaseline as Dn,echoOK as Si,echoNorm as Ln}from"../echo.js?v=mx8rdqrp-6";document.querySelector('style[data-page="library"]')||document.head.append(e("style",{"data-page":"library",html:`
 .lib-mb3{margin-bottom:var(--s3)}.lib-mb4{margin-bottom:var(--s4)}.lib-mb5{margin-bottom:var(--s5)}.lib-mt3{margin-top:var(--s3)}.lib-mt4{margin-top:var(--s4)}
 .lib-full{width:100%}
 .cp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s4);align-items:start}
@@ -1498,6 +1498,7 @@ function libraryTable(rows,{pickAll,foot,nav,draft=false,sortKey,sortDir,onSort,
   const columns=[];
   if(pickAll) columns.push({key:"pick",label:pickAll,w:"44px",cls:"lib-ckcol"});
   columns.push({key:"live",label:"状态",w:"110px",render:p=>draft?p.status:p.acts[0]});
+  // 2026-12-14 敏鸣：列按重要程度从左到右——先看是什么（交互类型、结构），再看从哪来、哪一版、什么时候改的
   columns.push(
     {key:"thumb",label:"预览",w:"102px",render:p=>_thWrap(p.thumb,p.comp)},
     {key:"name",label:"组件信息",render:p=>e("div.lib-tcell",{},[
@@ -1507,14 +1508,14 @@ function libraryTable(rows,{pickAll,foot,nav,draft=false,sortKey,sortDir,onSort,
       p.desc?e("div.lib-summary",{title:p.desc},p.desc):null,
       ...(p.extra||[])
     ])},
-    {key:"version",label:"版本",w:"68px",nowrap:true,render:p=>componentVersionTag(p)||"—"},
-    {key:"source",label:"来源",w:"72px",render:p=>e("span.lib-source",{},p.source)},
     {key:"type",label:"交互类型",w:"86px",nowrap:true},
     {key:"shape",label:"组件结构",w:"86px",nowrap:true,render:p=>libShape(p.comp)},
-    {key:"method",label:"创建方式",w:"100px",nowrap:true,render:p=>libCreationMethod(p.comp)},
+    {key:"source",label:"来源",w:"72px",render:p=>e("span.lib-source",{},p.source)},
+    {key:"version",label:"版本",w:"68px",nowrap:true,render:p=>componentVersionTag(p)||"—"},
+    {key:"updated",label:timeLabel,w:"100px",cls:"muted lib-time",sort:!!onSort},
     {key:"echo",label:"群体回显",w:"86px",render:p=>p.comp.echo?.on
       ?e("span.lib-echo.enabled",{},"开启"):e("span.lib-echo",{},"关闭")},
-    {key:"updated",label:timeLabel,w:"100px",cls:"muted lib-time",sort:!!onSort}
+    {key:"method",label:"创建方式",w:"100px",nowrap:true,render:p=>libCreationMethod(p.comp)}
   );
   columns.push({key:"acts",label:"操作",w:"162px",align:"right",
     render:p=>e("div.row-acts.keep",{onclick:ev=>ev.stopPropagation()},draft?p.acts:p.acts.slice(1))});

@@ -1380,8 +1380,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-262"></script>
-<script src="../shared/style-parts.js?v=mx8rdqrp-262"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-271"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-271"></script>
 <script src="../../app/js/param-range.js"></script>
 <script src="../shared/range-input.js"></script>
 <script src="../shared/component-edit.js?v=range-extra1"></script>
@@ -3257,6 +3257,13 @@
         const evCfg = state.events.find(ev => ev.childUid === btn.dataset.fireuid);
         const act = evCfg ? Actions.get(evCfg.actionId) : null;
         const head = `事件回传：<code>${esc(child?.alias)}.onClick</code>`;
+        // 2026-12-14 走查：关键动作按「绑定动作」里的配置回传（之前读旧的事件表，选了关键动作仍显示未绑定）
+        if (btn.dataset.fireuid === cx.trigger) {
+          const utter = ($('cx-utter')?.value || '').trim(), after = cx.link === 'jump' ? `跳转 ${esc($('cx-url').value.trim() || '（未填地址）')}` : cx.link === 'fn' ? `调用函数 ${esc($('cx-fn')?.value.trim() || '（未填函数名）')}` : `以用户身份发出「${esc(utter || '（未填）')}」`;
+          document.querySelector('[data-state="selected"]')?.click();
+          $('pv-log').innerHTML = `${head} → 提交（关键动作）${cx.ret ? ' · 回传数据' : ''} · ${after}`;
+          return;
+        }
         if (!evCfg) $('pv-log').innerHTML = `${head} → 未绑定动作`;
         else if (!act) $('pv-log').innerHTML = `${head} → 动作未登记`;
         else $('pv-log').innerHTML = `${head} → ${esc(act.name)}（<code>${esc(act.id)}</code>）· ${esc(Actions.typeLabel(act.type))}${eventConfirm(evCfg) ? ' · 二次确认通过' : ''}`;
@@ -4153,7 +4160,7 @@
   }
   // 拖进来的组件直接画成真实组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard）
   let cbBt = null;
-  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-262-extra1').catch(() => null));
+  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-271-extra1').catch(() => null));
   const cbParams = c => {
     const out = {};
     const props = childProps(c.comp);
@@ -5177,7 +5184,7 @@
 })();
 </script>
 <script src="../shared/component-view.js"></script>
-<script src="../shared/nav.js?v=mx8rdqrp-262-nav3"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-262"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-271-nav3"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-271"></script>
 </body>
 </html>

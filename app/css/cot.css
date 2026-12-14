@@ -148,3 +148,6 @@ details.rd-row[open]>.rd-h .chev{transform:rotate(180deg)}
 .cot.rc[data-live] .rd-row:nth-child(2){animation-delay:.08s}.cot.rc[data-live] .rd-row:nth-child(3){animation-delay:.16s}
 @keyframes rc-reveal{from{clip-path:inset(0 100% 0 0);opacity:.2}to{clip-path:inset(0 0 0 0);opacity:1}}
 @media (prefers-reduced-motion: reduce){.cot.rc::details-content{transition:none}.cot.rc[data-live] .tl-h .v,.cot.rc[data-live] .tl-h .m,.cot.rc[data-live] .rd-row{animation:none}}
+/* 2026-12-14 选模型的理由：和第二名对比 */
+.rc-why{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px;padding:8px 10px;border-radius:8px;background:var(--blue-w);font-size:var(--fs-12);line-height:1.6;color:var(--t2)}
+.rc-why b{font-size:var(--fs-13);font-weight:600;color:var(--t1)}

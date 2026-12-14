@@ -1,9 +1,9 @@
 // 智能对话（2026-12-04 用户定）：把用户端的对话助手放进配置端，开发可以像 playground 一样边配边试。
 // 三栏：配置端导航｜对话历史｜对话流（复用用户端的对话页）；对话流标题栏右上角列出这段对话里的文件（上传的、生成的）。
-import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-262';
-import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-262-themes6';
+import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-271';
+import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-271-themes6';
 import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-6';
-import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-262';
+import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-271';
 
 let q = '', convs = [];
 
@@ -96,34 +96,23 @@ export async function trial(view, params) {
     route: { name: '模型路由', icon: 'route', desc: '选路由策略，看每个问题交给了哪个模型、为什么', title: '体验模型路由', sub: '选一个路由策略再提问，回答上方会列出意图识别、选中的模型和用时', placeholder: '问一个问题，看它被交给哪个模型',
       starters: [['code', '用 Python 写一个去重并保持顺序的函数'], ['edit', '帮我把这封催款邮件改得客气一点'], ['book', '解释一下什么是向量数据库'], ['list', '给我一份新人入职第一周的安排']] },
     ix: { name: '智能交互', icon: 'layers', desc: '看回答怎样变成可以直接操作的卡片，以及卡片用的是哪个组件', title: '体验智能交互', sub: '回答会变成表格、图表和可以直接操作的卡片，鼠标移到卡片上可以看组件详情', placeholder: '问一个需要选择、填写或确认的问题', noRoute: true,
-      starters: [['layers', '预算 3 万以内，有什么客服系统套餐推荐'], ['list', '比较几家快递公司的报价和时效'], ['clock', '帮我预约下周上门安装'], ['chart', '把各地区订单量做成柱状图']] },
+      starters: [['layers', '预算 3 万以内，有什么客服系统套餐推荐'], ['list', '比较几家快递公司的报价和时效'], ['clock', '帮我预约下周上门安装'], ['chart', '把各地区订单量做成柱状图'], ['users', '下季度团建去哪，帮我发起个投票'], ['chart', '把近 8 周的营收做成趋势图']] },
   };
   const MODE_KEY = 'sia-try-mode';
   let mode = MODES[localStorage.getItem(MODE_KEY)] ? localStorage.getItem(MODE_KEY) : 'ix';
   const wrap = el('div.try-wrap'), segBox = el('span.try-mode');
-  const drawMode = () => { wrap.dataset.mode = mode; const t = bar?.querySelector('.try-mtag'); if (t) t.textContent = MODES[mode].name + '模式'; };
+  // 2026-12-14 敏鸣：两种能力不要藏在输入框里，直接在页头并列
+  const drawMode = () => { wrap.dataset.mode = mode; clear(segBox, seg([['ix', MODES.ix.name], ['route', MODES.route.name]], mode, v => setMode(v))); };
   async function setMode(v, fresh = false) {
     if (v !== mode) { mode = v; localStorage.setItem(MODE_KEY, v); }
     drawMode();
     if (fresh || location.hash === '#/try') { if (location.hash === '#/try') await reset(); else go('try'); }
     else { if (typeof stop === 'function') stop(); clear(main); stop = await conversation(main, [id]); } // 对话进行中切模式：同一段对话按新模式重新展示
   }
-  // 新建对话：先选场景
-  async function pickScene() {
-    let pick = mode;
-    const cards = el('div.try-scenes', { role: 'radiogroup', 'aria-label': '体验场景' });
-    const draw = () => clear(cards, ...Object.entries(MODES).map(([k, m]) => el('button.try-scene' + (k === pick ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': String(k === pick), onclick: () => { pick = k; draw(); } }, [
-      el('span.try-scene-ic', {}, I(m.icon)), el('b', {}, m.name), el('span', {}, m.desc)])));
-    draw();
-    const ok = await dialog({ title: '选择体验场景', okText: '开始对话', body: cards, onOk: async () => true });
-    if (ok) await setMode(pick, true);
-  }
-  const bar = el('div.try-bar', {}, [el('div.try-t', {}, [el('b', {}, '对话体验'), el('span.try-mtag', {}, '')]), el('button.btn.s', { type: 'button', onclick: pickScene }, [I('plus'), '新建对话'])]); // 2026-12-10 用户定：模式切换挪进输入框
+  const bar = el('div.try-bar', {}, [el('div.try-t', {}, [el('b', {}, '对话体验')]), el('button.btn.s', { type: 'button', onclick: () => setMode(mode, true) }, [I('plus'), '新建对话'])]);
   clear(view, el('div.pg.pg-one', {}, [Object.assign(wrap, {}), null]));
   wrap.append(bar, main); drawMode();
-  const SWAP = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5h10l-2.5-2.5M13.5 10.5h-10l2.5 2.5"/></svg>';
-  const composerLead = () => { const other = mode === 'ix' ? 'route' : 'ix'; const b = el('button.try-modesw', { type: 'button', 'aria-label': `当前${MODES[mode].name}模式，点击切换到${MODES[other].name}`, 'data-tip': `切换到${MODES[other].name}`, onclick: () => setMode(other) }); b.innerHTML = SWAP; b.append(el('span', {}, MODES[mode].name)); return b; };
-  Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: pickScene, topActs: null, hero: () => MODES[mode], noCards: () => mode === 'route', composerLead,
+  Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: () => setMode(mode, true), topActs: null, hero: () => ({ ...MODES[mode], switcher: () => segBox }), // 2026-12-14 用户定：模式切换放在输入框上方 noCards: () => mode === 'route', composerLead: null,
     cardExtra: (inst, node) => { if (!inst.component_id) return; node.classList.add('try-card'); node.append(el('button.try-info', { type: 'button', 'aria-label': `查看「${inst.component_name}」的组件详情`, onclick: e => { e.stopPropagation(); compDrawer(inst.component_id, inst); } }, [I('info'), inst.version ? `组件详情 v${inst.version}` : '组件详情'])); } }); // v2.16 L-1633：把这张卡片实例传进去，组件样式按实例上的样式快照
   // v2.16 U-1645：后退回到已结束的体验对话（离开时已删掉）：换成空白体验页，不显示「对话不存在」
   if (id) { const ok = await api('/api/v2/conversations/' + encodeURIComponent(id)).then(d => !!d.conversation?.trial, e => (e.status === 404 ? false : true)); if (!ok) { history.replaceState(null, '', '#/try'); toast('上一轮体验已结束，已为你新开一轮'); return trial(view, []); } }

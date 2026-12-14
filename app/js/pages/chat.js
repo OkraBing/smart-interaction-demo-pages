@@ -1,8 +1,8 @@
 // 对话：新建对话（落地页）、对话页、对话历史。所有内容来自后端，思考过程来自真实调用记录（trace）。
-import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-262';
-import { renderInstance } from '../cards.js?v=mx8rdqrp-262-themes6';
+import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-271';
+import { renderInstance } from '../cards.js?v=mx8rdqrp-271-themes6';
 import { utter } from '../utter.js?v=mx8rdqrp-6c';
-import { markdown, plainText } from '../md.js?v=mx8rdqrp-262';
+import { markdown, plainText } from '../md.js?v=mx8rdqrp-271';
 import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-6';
 
 const TASK = { coding: '代码', creative: '写作', judgment: '学术写作', chat: '对话聊天', knowledge: '知识问答', data: '数据分析', planning: '多步规划' };
@@ -337,7 +337,7 @@ export async function newChat(view) {
   view.append(el('div.hero', {}, [
     el('div.greet', {}, [brandMark('lg'), el('h1', {}, hk?.title || (fe ? fe.greeting || `你好，我是${fe.product.name}` : greet()))]),
     hk?.sub ? el('p.hero-sub', {}, hk.sub) : null,
-    idChip, c.node, notice,
+    idChip, hk?.switcher ? el('div.hero-sw', {}, hk.switcher()) : null, c.node, notice,
     el('div.quick', {}, tpl.map(([ic, v]) => el('button', { type: 'button', onclick: () => sendNow(v) }, [I(ic), el('span', {}, el('b', {}, v))]))),
   ]));
   const carried = sessionStorage.getItem('draft:new'); // 对话在别处被删除时没发出去的草稿（P1-62）
@@ -579,6 +579,16 @@ function rankTbl(t, nm) {
   return ui ? tbl(['模型', '任务', '领域', '组件能力', '质量', '便宜', '综合'], t.ranking.map(r => [nm(r.model_id), f3(r.task_quality), r.domain_quality == null ? '—' : f3(r.domain_quality), cell(r), f3(r.quality), f3(r.cheap), f3(r.score)]), win, [1, 2, 4, 5, 6])
     : tbl(['模型', '任务', '领域', '质量', '便宜', '综合'], t.ranking.map(r => [nm(r.model_id), f3(r.task_quality), r.domain_quality == null ? '—' : f3(r.domain_quality), f3(r.quality), f3(r.cheap), f3(r.score)]), win, [1, 2, 3, 4, 5]);
 }
+// 2026-12-14 敏鸣：选模型要讲清理由——和第二名比，赢在哪几项、输在哪几项
+function whyPick(t, nm) {
+  const needUi = (t.ranking || []).some(x => x.ui != null), r = [...(t.ranking || [])].filter(x => !needUi || x.supports !== false).sort((a, b) => b.score - a.score); // 只有需要组件的一轮才排除不支持组件的模型
+  const w = r.find(x => x.model_id === t.final_model), s2 = r.find(x => x !== w);
+  if (!w || !s2) return null;
+  const dims = [['任务质量', 'task_quality'], ['领域匹配', 'domain_quality'], ['组件能力', 'ui'], ['便宜', 'cheap']].filter(([, k]) => w[k] != null && s2[k] != null).map(([l, k]) => [l, w[k] - s2[k]]);
+  const up = dims.filter(([, d]) => d > 0.005).map(([l, d]) => `${l} +${f3(d)}`), down = dims.filter(([, d]) => d < -0.005).map(([l, d]) => `${l} −${f3(-d)}`);
+  return el('div.rc-why', {}, [el('b', {}, `选 ${nm(w.model_id)}，不选 ${nm(s2.model_id)}`),
+    el('span', {}, `综合分 ${f3(w.score)} 对 ${f3(s2.score)}${up.length ? `；领先：${up.join('、')}` : ''}${down.length ? `；落后：${down.join('、')}` : ''}`)]);
+}
 function routeCot(t0, open, x, live, failed, insts) {
   const t = live ? { ...(live.route || live.intent || {}), ...Object.fromEntries(Object.entries(t0 || {}).filter(([, v]) => v != null)) } : (t0 || {});
   const calls = t.calls || [], u = t.ui_decision || {}, sg = live?.stage;
@@ -600,7 +610,7 @@ function routeCot(t0, open, x, live, failed, insts) {
     const fm = t.final_model ? nm(t.final_model) : sg?.model || '', how = t.switch_result === 'fallback' || sg?.fallback ? '兜底' : '';
     const win = t.ranking && t.final_model ? t.ranking.find(r => r.model_id === t.final_model) : null;
     steps.push({ k: 'pick', mode: 'ok', value: [fm || '—', win ? `综合分 ${f3(win.score)}` : manual ? '手动指定' : '', how].filter(Boolean).join(' · '), meta: t.policy_name || '',
-      body: t.ranking ? [peek(`查看 ${t.ranking.length} 个候选模型的打分`, [rankTbl(t, nm),
+      body: t.ranking ? [whyPick(t, nm), peek(`查看 ${t.ranking.length} 个候选模型的打分`, [rankTbl(t, nm),
         el('div.note', {}, [`综合分 = α × 质量 + (1 − α) × 便宜${t.effective_alpha != null ? `，α（成本—效果偏好）= ${t.effective_alpha}` : ''}。`, t.domain_weight && t.domain ? `质量 = (1 − β) × 任务分 + β × 领域匹配，β = ${t.domain_weight}。` : '', t.ranking.some(r => r.ui != null) ? `需要组件：综合分 = 0.8 × 上式 + 0.2 × 组件能力；不支持组件调用的模型不参与。` : ''])]), ...ignoredNote(t, manual)] : ignoredNote(t, manual) });
   }
   // 3 模型聚合（有才出现）
@@ -846,7 +856,7 @@ export async function conversation(view, [id]) {
       else if (m.text) bodyEl.append(el('div.txt.streaming', {}, markdown(m.text)));
       groupCards(bodyEl);
     } else {
-      const open = cotOpen.get(m.id) ?? (!inConsole() && pref().cot_default === 'expanded'); // 配置端：结束后默认折叠
+      const open = cotOpen.get(m.id) ?? (inConsole() ? !!chatHooks.noCards?.() : pref().cot_default === 'expanded'); // 配置端：结束后默认折叠；对话体验的模型路由模式默认展开（2026-12-14 敏鸣：要让人一眼看到为什么选这个模型）
       const think = (inConsole() && m.trace) || m.trace || m.reasoning || m.searches?.length || m.sources?.length ? cot(m.trace, open, m.instances || [], { user: true, reasoning: m.reasoning, searches: m.searches, sources: m.sources, expired: !m.trace && !!m.trace_expired, onToggle: v => keepOpen(m, v) }) : null;
       if (think) bodyEl.append(think);
       else if (m.trace_expired) bodyEl.append(el('div.xs.muted.cot-gone', { title: '只保留最近 2000 轮' }, '思考过程已过保留期'));

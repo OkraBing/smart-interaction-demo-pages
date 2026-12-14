@@ -1,4 +1,4 @@
-import {el as e} from '../core.js?v=mx8rdqrp-262';
+import {el as e} from '../core.js?v=mx8rdqrp-271';
 
 export function libraryPager(redraw, state={page:1}) {
   let {page,filterKey}=state;
