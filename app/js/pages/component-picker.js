@@ -1,8 +1,8 @@
-import {el, head, I, loading, failed, copyText} from '../core.js?v=mx8rdqrp-295';
+import {el, head, I, loading, failed, copyText} from '../core.js?v=mx8rdqrp-302';
 
 const storageKey='sia-component-picker';
 const common=['Button','Input','Select','Radio','Checkbox','Switch','DatePicker','TimePicker','InputNumber','Slider','Rate','Typography'];
-const width=n=>({12:'整行',8:'三分之二',6:'半行',4:'三分之一',3:'四分之一'}[n]||'自适应');
+const width=n=>({12:'1/1',8:'2/3',6:'1/2',4:'1/3',3:'1/4'}[n]||'自适应');
 const button=(label,onclick,cls='')=>el('button'+cls,{type:'button',onclick},label);
 
 export function creationUrl(m) {
@@ -39,8 +39,10 @@ export async function pickComponent(container,loadCatalog,selection,preview,fres
   const count=el('span.pick-count',{'aria-live':'polite'});
   const filters=el('div.pick-filters',{role:'group','aria-label':'组件分类'});
   const grid=el('div.pick-grid');
+  // 2026-12-14 用户定：操作按钮放在左侧卡片底部，和下一页「下一步」的位置一致
+  const foot=el('div.pick-footer.pick-lfoot');
   const list=el('div.pick-list',{},[
-    el('div.pick-search',{},[el('label.search',{},[I('search'),search]),count]),filters,grid
+    el('div.pick-search',{},[el('label.search',{},[I('search'),search]),count]),filters,grid,foot
   ]);
   const panel=el('section.pick-panel',{'aria-label':'组件试用'});
   host.replaceChildren(list,panel);
@@ -70,9 +72,10 @@ export async function pickComponent(container,loadCatalog,selection,preview,fres
         meta('组件 ID',el('button.mono',{type:'button',title:'复制组件 ID',onclick:()=>copyText(state.id)},state.id)),
         meta('交互类型',m.component_type),
         meta('推荐宽度','电脑端 '+width(m.layout_width?.pc)+'　手机端 '+width(m.layout_width?.mobile))
-      ]),
-      el('div.pick-footer',{},[el('a.btn',{href:(m.kind==='custom'?'#/builtin/code/':'#/builtin/browse/')+encodeURIComponent(state.id)},m.kind==='custom'?'查看代码':'查看详情'),link])
+      ])
     );
+    foot.replaceChildren(el('span.pick-sel',{},['已选 ',el('b',{},m.display_name),el('span.mono',{},m.component_id)]),
+      el('div.pick-acts',{},[el('a.btn',{href:(m.kind==='custom'?'#/builtin/code/':'#/builtin/browse/')+encodeURIComponent(state.id)},m.kind==='custom'?'查看代码':'查看详情'),link]));
     reset();
   }
   const fit=new ResizeObserver(entries=>{
@@ -96,9 +99,9 @@ export async function pickComponent(container,loadCatalog,selection,preview,fres
     if(!rows.length){
       const clear=()=>{state.query=search.value='';state.category='全部';draw();search.focus()};
       grid.append(el('div.pick-none',{},['未找到匹配的组件',button('清除筛选',clear,'.btn.s')]));
-      panel.hidden=true;remember();return;
+      panel.hidden=true;foot.hidden=true;remember();return;
     }
-    panel.hidden=false;
+    panel.hidden=false;foot.hidden=false;
     for(const c of rows){
       const m=c.metadata;
       const sample=el('div.builtin-page.pick-mini',{inert:true,'aria-hidden':'true'});

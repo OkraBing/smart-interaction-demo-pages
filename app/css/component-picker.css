@@ -42,3 +42,11 @@
 .pick-panel[hidden]{display:none}
 @media(max-width:1150px){.pick-body{grid-template-columns:minmax(0,1fr) 310px;gap:12px}.pick-list{padding:14px}.pick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pick-stage{padding:14px}}
 @media(max-width:880px){.pick-body{display:flex;flex-direction:column;flex:none}.pick-grid{max-height:340px}.pick-stage{max-height:340px;flex:auto}.pick-art{height:100px}.pick-list{flex:none}.pick-caption{padding:0 8px}.pick-caption small{display:none}}
+/* 2026-12-14 用户定：操作按钮放在左侧卡片底部 */
+.pick-lfoot{margin:auto -20px -20px;padding:14px 20px;background:var(--panel)}
+.pick-lfoot[hidden]{display:none}
+.pick-sel{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:var(--fs-13);color:var(--t3)}
+.pick-sel b{color:var(--t1);font-weight:600}
+.pick-sel .mono{font-size:var(--fs-12);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-acts{display:flex;gap:8px;flex:none}
+@media (max-width:1100px){.pick-lfoot{margin:auto -14px -14px;padding:12px 14px}}

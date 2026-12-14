@@ -1,10 +1,10 @@
-import {creationUrl} from './component-picker.js?v=mx8rdqrp-295-basic4';
-import {el, tabs, table, head, I, copyText, loading, failed} from '../core.js?v=mx8rdqrp-295';
-import {libraryPager} from './library-pager.js?v=mx8rdqrp-295';
+import {creationUrl} from './component-picker.js?v=mx8rdqrp-302-basic4';
+import {el, tabs, table, head, I, copyText, loading, failed} from '../core.js?v=mx8rdqrp-302';
+import {libraryPager} from './library-pager.js?v=mx8rdqrp-302';
 
 const state = {query: '', category: '', mode: 'all', pager: {page: 1}};
 const detail = item => item.files ? '#/builtin/code/'+encodeURIComponent(item.metadata.component_id) : '#/builtin/browse/' + encodeURIComponent(item.metadata.component_id);
-const width = value => ({12:'整行', 8:'三分之二', 6:'半行', 4:'三分之一', 3:'四分之一'}[value] || (value ? value + '/12' : '—'));
+const width = value => ({12:'1/1', 8:'2/3', 6:'1/2', 4:'1/3', 3:'1/4'}[value] || (value ? value + '/12' : '—'));
 
 export async function browseComponents(container, loadCatalog, selection, preview) {
   document.title = '基础组件 · 配置端';

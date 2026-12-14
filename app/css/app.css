@@ -254,3 +254,32 @@ body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
 .try-colh .try-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:var(--r-pill);background:var(--mode-w);color:var(--mode-t);font-size:var(--fs-12);font-weight:500}
 .try-body.split .try-colh{align-items:center;height:44px}
 .try-colh.smart b{color:var(--t1)}
+
+/* 2026-12-14 路由参数弹窗：标题下说明作用范围 */
+.cb-form .cb-scope{margin:-6px 0 14px}
+/* 2026-12-14 用户定：未登录 / 当前 Agent 没配好时只能用示例问题，3 轮后收起输入框 */
+.try-lock{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--s2) var(--s3);margin-top:var(--s4);font-size:var(--fs-13);color:var(--t2)}
+.try-lock .btn{text-decoration:none}
+.composer-wrap.ended .composer{display:none}
+.composer-wrap.ended .foot-note{display:none}
+.try-end{display:flex;align-items:center;justify-content:center;gap:var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel);font-size:var(--fs-14);color:var(--t1)}
+.try-done .msgs .inst button,.try-done .msgs .inst input,.try-done .msgs .inst select,.try-done .msgs .inst textarea,.try-done .msgs .inst label{pointer-events:none}
+.try-done .msgs .inst{opacity:.85}
+/* 2026-12-14 用户定：普通对话栏和智能对话栏等宽、样式相同 */
+.try-body.split .try-plain{flex:1 1 0;max-width:none;min-width:0;background:var(--panel)}
+.try-body.split .try-smart{flex:1 1 0}
+.try-plain .tp-scroll{padding:var(--s8) 0 var(--s6);gap:0;display:block}
+.try-plain .msgs{width:calc(100% - 48px)}
+.tp-mark{background:var(--sunken);color:var(--t3)}
+.tp-mark .i{width:15px;height:15px}
+.tp-txt{white-space:pre-wrap;word-break:break-word;font-size:var(--fs-15);line-height:1.7;color:var(--t1)}
+.tp-txt.streaming::after{content:"";display:inline-block;width:7px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--t3);animation:tpBlink 1s steps(2) infinite}
+@keyframes tpBlink{50%{opacity:0}}
+.try-back{margin-left:-6px}
+/* 2026-12-14 性能：切换页面时顶部一条细进度条 */
+body.route-busy::before{content:"";position:fixed;left:0;top:0;z-index:2147483000;height:2px;width:30%;background:var(--blue);animation:routeBusy 1s ease-in-out infinite}
+@keyframes routeBusy{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}
+/* 2026-12-14 用户定：普通对话栏底色和智能对话栏微微拉开 */
+.try-body.split .try-plain{background:#F7F8FA}
+.try-plain .u{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.try-plain .try-colh{background:#F7F8FA}

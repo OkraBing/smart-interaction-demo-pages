@@ -467,8 +467,10 @@
       cursor: pointer; font-family: var(--mono);
     }
     .prompt-pill:hover { border-color: var(--blue); color: var(--blue-a); background: var(--blue-w); }
+    /* 2026-12-14 用户定：取值列的下拉和输入框定宽 */
+    .child-props td > input.in[data-cpk="def"], .child-props td > select.in[data-cpk="def"] + .sel-trig { width: 200px !important; min-width: 0 !important; max-width: 100%; box-sizing: border-box; }
     .prompt-ta {
-      display: block; width: 100%; min-height: 320px; resize: vertical;
+      display: block; width: 100%; height: 320px; resize: none;
       border: 0; outline: 0; padding: 14px 16px;
       background: transparent; color: var(--t1);
       font: 12.5px/1.72 var(--mono);
@@ -581,6 +583,17 @@
     .act-meta code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11.5px; color: var(--t3); }
     .spec-tbl td.cell-empty { padding: 9px 14px; font-size: 12px; color: var(--t3); }
     .spec-tbl .add-row td { padding: 6px 10px 10px; }
+    /* 2026-12-14 用户定：组件列表做成从左侧滑出的面板 */
+    #cb .cb-lib, .cb-lib { position: fixed !important; left: 0; top: 0; bottom: 0; z-index: 60; width: 320px; max-height: none !important; margin: 0 !important; border-radius: 0 14px 14px 0; border-left: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; box-shadow: 8px 0 32px rgba(16, 24, 40, .14); }
+    #cb .cb-lib[hidden] { display: none; }
+    #cb .cb-lib:not([hidden]) { animation: cbLibIn .2s ease-out; }
+    @keyframes cbLibIn { from { transform: translateX(-100%); } to { transform: none; } }
+    .cb-lib-h { display: flex; align-items: baseline; gap: 8px; }
+    .cb-lib-h b { font-size: 15px; }
+    .cb-lib-x { margin-left: auto; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--t3); font-size: 18px; line-height: 1; cursor: pointer; }
+    .cb-lib-x:hover { background: var(--hover); color: var(--t1); }
+    #cb-lib-list { flex: 1; min-height: 0; overflow: auto; }
+    .cb-empty .cb-openlib { display: block; margin: 10px auto 12px; }
     .add-child { width: 100%; height: 34px; border: 1px dashed var(--line2); border-radius: 8px; background: transparent; color: var(--blue-a, var(--blue)); font: inherit; font-size: 13px; cursor: pointer; }
     .add-child:hover { background: var(--blue-w); border-color: var(--blue-b); }
     .lock-note {
@@ -1380,8 +1393,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-295"></script>
-<script src="../shared/style-parts.js?v=mx8rdqrp-295"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-302"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-302"></script>
 <script src="../../app/js/param-range.js"></script>
 <script src="../shared/range-input.js"></script>
 <script src="../shared/component-edit.js?v=range-extra1"></script>
@@ -3836,8 +3849,6 @@
     if (newRow && state.children[pos + 1]) state.children[pos + 1].br = true;
     cb.sel = child.uid;
     cb.style = false;
-    $('cb-lib').hidden = true;
-    $('cb-add').setAttribute('aria-expanded', 'false');
     cb.preview = false;
     syncWorkspace();
     refreshAfterStructureChange();
@@ -3892,7 +3903,7 @@
     document.querySelectorAll('[data-cbdev]').forEach(b => b.classList.toggle('on', b.dataset.cbdev === (cb.device || 'pc')));
     ['--pv-accent', '--pv-radius', '--pv-pad', '--pv-gap'].forEach(k => cv.style.setProperty(k, $('pv-canvas').style.getPropertyValue(k)));
     if (!state.children.length) {
-      cv.innerHTML = `<div class="cb-empty"><b>拖入子组件</b>或从常用结构开始
+      cv.innerHTML = `<div class="cb-empty"><b>拖入子组件</b>${locked ? '' : '<button type="button" class="btn s p cb-openlib" data-openlib>＋ 添加组件</button>'}或从常用结构开始
         <div class="cb-starters">${CB_STARTERS.map(([k, t]) => `<button type="button" class="btn s" data-starter="${k}">${t}</button>`).join('')}</div></div>`;
     } else {
       // 2026-12-10 用户定：一行没占满（比如只有一个 1/2 的组件），行里剩下的地方显示成空位，可以把组件拖进去，不再挤到左边
@@ -4119,17 +4130,21 @@
       root.innerHTML = `<div class="cb-h"><h3>组件编排</h3><span id="cb-foot" class="cb-foot"></span><span class="sp"></span>
         <button class="btn s" type="button" id="cb-add" aria-expanded="false" aria-controls="cb-lib">＋ 添加组件</button>
         <button class="btn g s" type="button" id="cb-clear">清空</button></div>
-        <aside class="cb-lib" id="cb-lib" aria-label="组件库" hidden><input id="cb-q" class="in" type="search" placeholder="搜索组件" aria-label="搜索组件"><div id="cb-lib-list"></div></aside>
+        <aside class="cb-lib" id="cb-lib" aria-label="添加组件" hidden><div class="cb-lib-h"><b>添加组件</b><span class="xs muted">点选或拖到画布</span><button type="button" class="cb-lib-x" id="cb-lib-x" aria-label="收起组件列表">×</button></div><input id="cb-q" class="in" type="search" placeholder="搜索组件" aria-label="搜索组件"><div id="cb-lib-list"></div></aside>
         <div id="cb-park" hidden><div class="cb-stage" id="cb-stage"><div id="cb-canvas"></div></div></div>`;
-      $('cb-add').onclick = () => {
+      // 2026-12-14 用户定：组件列表从左侧滑出；没有子组件时默认打开，加完一个不收起，× 或 Esc 收起
+      const setLib = (open, focus = true) => {
         const lib = $('cb-lib');
-        lib.hidden = !lib.hidden;
-        $('cb-add').setAttribute('aria-expanded', String(!lib.hidden));
-        if (!lib.hidden) {
-          document.querySelector('[data-cbmode=edit]').click();
-          $('cb-q').focus();
-        }
+        if (open && (isLocked() || window.SiaEdit?.viewOnly)) return;
+        lib.hidden = !open;
+        $('cb-add').setAttribute('aria-expanded', String(open));
+        document.body.classList.toggle('cb-lib-open', open);
+        if (open) { document.querySelector('[data-cbmode=edit]')?.click(); if (focus) $('cb-q').focus({ preventScroll: true }); }
       };
+      window.__cbSetLib = setLib;
+      $('cb-add').onclick = () => setLib($('cb-lib').hidden);
+      $('cb-lib-x').onclick = () => { setLib(false); $('cb-add').focus(); };
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cb-lib').hidden) { setLib(false); $('cb-add').focus(); } });
       $('cb-modes').querySelectorAll('button').forEach(b => {
         b.onclick = () => {
           cb.preview = b.dataset.cbmode === 'preview';
@@ -4154,13 +4169,14 @@
       stage.ondragover = e => { if (!cb.drag) return; e.preventDefault(); $('cb-canvas').classList.add('dragging'); cbGhostAt(e); };
       stage.ondragleave = e => { if (!stage.contains(e.relatedTarget)) cbClearMarks(); };
       stage.ondrop = e => { e.preventDefault(); const at = cb.ghostIdx, nr = !!cb.ghostNewRow; cbClearMarks(); cbDropAt(at ?? state.children.length, nr); };
-      stage.onclick = e => { if (!e.target.closest('.cb-item, button')) selectField(null); };
+      stage.onclick = e => { if (e.target.closest('[data-openlib]')) { setLib(true); return; } if (!e.target.closest('.cb-item, button')) selectField(null); };
+      if (!state.children.length) setLib(true, false);
     }
     cbDrawLib(); cbDrawCanvas(); cbDrawInsp(); cbDrawFields();
   }
   // 拖进来的组件直接画成真实组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard）
   let cbBt = null;
-  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-295-extra1').catch(() => null));
+  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-302-extra1').catch(() => null));
   const cbParams = c => {
     const out = {};
     const props = childProps(c.comp);
@@ -5184,7 +5200,7 @@
 })();
 </script>
 <script src="../shared/component-view.js"></script>
-<script src="../shared/nav.js?v=mx8rdqrp-295-nav3"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-295"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-302-nav3"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-302"></script>
 </body>
 </html>

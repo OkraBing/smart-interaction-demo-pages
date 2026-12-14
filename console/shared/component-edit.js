@@ -9,8 +9,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-295', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-295', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-302', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-302', here).href;
   const viewOnly = new URLSearchParams(location.search).get('view') === 'detail';
   // 复制模式只读取原件，直到用户保存才创建新组件。
   const query = new URLSearchParams(location.search);

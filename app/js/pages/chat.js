@@ -1,9 +1,9 @@
 // 对话：新建对话（落地页）、对话页、对话历史。所有内容来自后端，思考过程来自真实调用记录（trace）。
-import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-295';
-import { renderInstance } from '../cards.js?v=mx8rdqrp-295-themes6';
-import { utter } from '../utter.js?v=mx8rdqrp-295-mx8rdqrp-6c';
-import { markdown, plainText } from '../md.js?v=mx8rdqrp-295';
-import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-295-mx8rdqrp-6';
+import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-302';
+import { renderInstance } from '../cards.js?v=mx8rdqrp-302';
+import { utter } from '../utter.js?v=mx8rdqrp-302-mx8rdqrp-6c';
+import { markdown, plainText } from '../md.js?v=mx8rdqrp-302';
+import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-302-mx8rdqrp-6';
 
 const TASK = { coding: '代码', creative: '写作', judgment: '学术写作', chat: '对话聊天', knowledge: '知识问答', data: '数据分析', planning: '多步规划' };
 const ROLE = { router: '路由器', answer: '回答', aggregator: '聚合', aggregate: '聚合', fallback: '兜底', test: '测试', generator: '组件生成', title: '生成标题' };
@@ -34,7 +34,7 @@ const bc = typeof BroadcastChannel === 'function' ? new BroadcastChannel('smart-
 if (bc) bc.onmessage = e => { dispatchEvent(new Event('conv:changed')); for (const id of [].concat(e.data?.deleted || [])) dispatchEvent(new CustomEvent('conv:deleted', { detail: id })); if (e.data?.id) dispatchEvent(new CustomEvent('conv:remote', { detail: e.data.id })); }; // v2.5 R-A514：带对话 id 的变化，正在看这个对话的其他标签页重新取
 // 2026-12-04：配置端「智能对话」复用这个对话页，用这里的钩子在标题栏右侧加按钮（用户端不设置）
 const goNew = () => (chatHooks.goNew ? chatHooks.goNew() : go('new'));
-export const chatHooks = { pickOnly: null, cardExtra: null, topActs: null, newBody: null, openConv: null, goNew: null, hero: null, noCards: null, composerLead: null }; // hero：对话体验按模式换落地页（标题、说明、示例问题、要不要路由选项）；noCards：模型路由模式不出卡片 // newBody：新建对话时多带的字段；openConv / goNew：配置端「对话体验」用自己的地址
+export const chatHooks = { onData: null, pickOnly: null, cardExtra: null, topActs: null, newBody: null, openConv: null, goNew: null, hero: null, noCards: null, composerLead: null }; // hero：对话体验按模式换落地页（标题、说明、示例问题、要不要路由选项）；noCards：模型路由模式不出卡片 // newBody：新建对话时多带的字段；openConv / goNew：配置端「对话体验」用自己的地址
 export const changed = (info = {}) => { dispatchEvent(new Event('conv:changed')); try { bc?.postMessage(info); } catch {} };
 // 使用者看到的报错：配置类问题（Key、余额、模型接入、策略）统一说成服务暂时不可用，原始原因在思考过程里
 const friendly = e => (/Key|余额|模型接入|策略|Base URL|HTTPS|未配置|不可用|可用的模型|模型名称/.test(e || '') ? '模型服务暂时不可用' : e || '');
@@ -248,39 +248,37 @@ function modelRow(get, set, { candidates, busy: isBusy } = {}) {
       menu(anchor, [{ header: '回答模型' }, ...avail.map(m => ({ label: m.name, checked: m.model_id === shown(), onClick: async () => { try { await set(m.model_id); redraw(); } catch (e) { toast(e.message, { error: true }); } } }))], { align: 'right' }); } };
 }
 // 本对话的路由参数：聚合开关、成本—效果偏好、手动聚合的第二回答模型与聚合模型、组件识别；策略不允许的项显示为不可改
-const ALPHA_OPTS = [[null, '跟随策略'], [0, '成本优先'], [0.2, '偏向成本'], [0.5, '均衡'], [0.8, '偏向效果'], [1, '效果优先']];
+const ALPHA_OPTS = [[null, '跟随策略'], [0, '只看成本'], [0.2, '偏成本'], [0.5, '均衡'], [0.8, '偏效果'], [1, '只看效果']]; // 2026-12-14 与路由策略的档位叫法一致
+const alphaName = v => ALPHA_OPTS.slice(1).reduce((b, o) => (Math.abs(o[0] - (v ?? 0.5)) < Math.abs(b[0] - (v ?? 0.5)) ? o : b))[1];
 function routeRow({ policy, get, set, busy: isBusy, manualModel }) {
   if (!policy) return null;
   const r = () => get() || {};
+  // 2026-12-14 用户定：路由参数只留「是否聚合」和「成本-效果偏好」
   const summary = () => { const x = r(), parts = [];
     if (x.aggregate === 'on' || x.aggregate === 'off') parts.push(x.aggregate === 'on' ? '聚合开' : '聚合关');
-    if (x.alpha != null) parts.push(ALPHA_OPTS.find(([v]) => v === x.alpha)?.[1]);
-    if (x.second_model || x.aggregator_model) parts.push('已指定聚合模型');
-    if (x.ui_intent === false) parts.push('组件识别关');
+    if (x.alpha != null) parts.push(alphaName(x.alpha));
     return parts.filter(Boolean).join(' · '); };
   return { icon: 'gear', label: '路由参数', value: () => summary() || '跟随策略', changed: () => !!summary(), open: (anchor, redraw) => routeDialog({ policy, r, set, isBusy, manualModel, done: redraw }) };
 }
-async function routeDialog({ policy, r, set, isBusy, manualModel, done }) {
+async function routeDialog({ policy, r, set, isBusy, done }) {
   if (isBusy?.()) return toast('回答生成中，完成后再调整路由参数');
-  const x = { aggregate: r().aggregate || 'auto', alpha: r().alpha ?? null, second_model: r().second_model || '', aggregator_model: r().aggregator_model || '', ui_intent: r().ui_intent !== false };
+  const defAgg = policy.default_aggregation === 'on' ? 'on' : 'off', defAlpha = ALPHA_OPTS.slice(1).find(o => o[1] === alphaName(policy.alpha))[0];
   const cands = policy.candidates || [], manual = policy.route_type === 'manual';
-  const aggWhy = !policy.allow_aggregation ? '这条策略不允许聚合' : !policy.allow_agg_override ? `策略固定为默认${policy.default_aggregation === 'on' ? '开' : '关'}` : cands.length < 2 ? '至少需要两个候选模型' : '';
+  const aggWhy = !policy.allow_aggregation ? '这条策略不允许聚合' : !policy.allow_agg_override ? `这条策略固定为${defAgg === 'on' ? '开' : '关'}` : cands.length < 2 ? '至少需要两个候选模型' : '';
   const costWhy = manual ? '手动路由不按成本排序' : !policy.allow_cost_effect_preference ? '这条策略不允许调整' : '';
+  const x = { aggregate: ['on', 'off'].includes(r().aggregate) ? r().aggregate : defAgg, alpha: r().alpha ?? defAlpha };
   const body = el('div.cb-form');
-  const sel = (val, opts, on, label, disabled) => { const s0 = el('select.in', { 'aria-label': label, disabled: !!disabled, onchange: e => on(e.target.value) }, opts.map(([v, t]) => el('option', { value: v ?? '', selected: String(v ?? '') === String(val ?? '') }, t))); return s0; };
   const field = (label, ctl, help) => el('div.field', {}, [el('label', {}, label), ctl, help ? el('div.help', {}, help) : null]);
-  // v2.16 L-1632：策略不允许改聚合时，开关整组置灰（不可点），说明写原因
-  const aggSeg = () => { const g = seg([['auto', `跟随策略（默认${policy.default_aggregation === 'on' ? '开' : '关'}）`], ['on', '本对话开'], ['off', '本对话关']], aggWhy ? 'auto' : x.aggregate, k => { if (aggWhy) return; x.aggregate = k; draw(); });
+  const aggSeg = () => { const g = seg([['on', '开'], ['off', '关']], aggWhy ? defAgg : x.aggregate, k => { if (aggWhy) return; x.aggregate = k; draw(); });
     if (aggWhy) { g.classList.add('dis'); g.setAttribute('aria-disabled', 'true'); g.querySelectorAll('button').forEach(b => { b.disabled = true; }); } return g; };
+  const alphaSel = () => el('select.in', { 'aria-label': '成本-效果偏好', disabled: !!costWhy, onchange: e => { x.alpha = Number(e.target.value); } }, ALPHA_OPTS.slice(1).map(([v, t]) => el('option', { value: v, selected: v === (costWhy ? defAlpha : x.alpha) }, t)));
   const draw = () => clear(body,
-    field('双模型聚合', aggSeg(), aggWhy || '两个模型分别回答后汇总，效果更好，调用更多模型'), // v2.16 C-1635
-    field('成本—效果偏好', sel(x.alpha, ALPHA_OPTS, v => { x.alpha = v === '' ? null : Number(v); }, '成本—效果偏好', costWhy), costWhy),
-    manual && !aggWhy ? el('div.grid2', {}, [
-      field('第二回答模型', sel(x.second_model, [['', '按候选顺序'], ...cands.filter(m => m.model_id !== (manualModel?.() || cands[0]?.model_id)).map(m => [m.model_id, m.name])], v => { x.second_model = v; }, '第二回答模型')),
-      field('聚合模型', sel(x.aggregator_model, [['', '第一个回答模型'], ...cands.map(m => [m.model_id, m.name])], v => { x.aggregator_model = v; }, '聚合模型'))]) : null,
-    field('组件识别', seg([[true, policy.ui_intent ? '跟随策略（开）' : '策略已关闭'], [false, '本对话关闭']], x.ui_intent, k => { if (!policy.ui_intent) return; x.ui_intent = k; draw(); }), policy.ui_intent ? '关闭后只用文字回答，不出卡片' : null));
+    el('div.help.cb-scope', {}, '只影响本次对话，保存后从下一轮开始生效'),
+    field('是否聚合', aggSeg(), aggWhy || '两个模型分别回答后汇总，效果更好；费用和耗时约为单模型的两倍'),
+    field('成本-效果偏好', alphaSel(), costWhy));
   draw();
-  const ok = await dialog({ title: '本对话的路由参数', okText: '保存', body, onOk: async () => { await set({ aggregate: aggWhy ? 'auto' : x.aggregate, alpha: costWhy ? null : x.alpha, second_model: x.second_model, aggregator_model: x.aggregator_model, ui_intent: x.ui_intent }); return true; } });
+  const ok = await dialog({ title: '本对话的路由参数', okText: '保存', body, onOk: async () => {
+    await set({ aggregate: aggWhy || x.aggregate === defAgg ? 'auto' : x.aggregate, alpha: costWhy || x.alpha === defAlpha ? null : x.alpha }); return true; } });
   if (ok) { done?.(); toast('从下一轮开始生效'); }
 }
 
@@ -339,7 +337,7 @@ export async function newChat(view) {
   view.append(el('div.hero', {}, [
     el('div.greet', {}, [brandMark('lg'), el('h1', {}, hk?.title || (fe ? fe.greeting || `你好，我是${fe.product.name}` : greet()))]),
     hk?.sub ? el('p.hero-sub', {}, hk.sub) : null,
-    idChip, hk?.switcher ? el('div.hero-sw', {}, hk.switcher()) : null, c.node, notice,
+    idChip, hk?.switcher ? el('div.hero-sw', {}, hk.switcher()) : null, c.node, notice, hk?.note?.() || null,
     el('div.quick', {}, tpl.map(([ic, v]) => el('button', { type: 'button', onclick: () => sendNow(v) }, [I(ic), el('span', {}, el('b', {}, v))]))),
   ]));
   const carried = sessionStorage.getItem('draft:new'); // 对话在别处被删除时没发出去的草稿（P1-62）
@@ -799,6 +797,7 @@ export async function conversation(view, [id]) {
   }
   const msgCache = new Map(); // 消息 id → { sig：画它时的内容, node }
   function drawMsgs() {
+    chatHooks.onData?.(data, main); // 对话体验：示例数据只有 3 轮，到了就收起输入框
     { const t = data.theme, dark = matchMedia('(prefers-color-scheme: dark)').matches && t?.dark && !document.body.classList.contains('pg-on'); /* 配置端的智能对话没有深色模式 */ const bg = (dark && t.dark.page_bg) || t?.page_bg; body.style.backgroundColor = bg || ''; body.style.colorScheme = dark ? 'dark' : ''; darkShell(dark ? t.dark : null); } // 主题的「对话区背景」；深色时整个用户端一起换（v2.8 V-B802）
     // v2.4 U-C407：每次拿到对话都带着联网的当前状态，管理员中途关掉后开关立即变灰，不用等窗口重新获得焦点
     if (data.web_state && state.boot && JSON.stringify(data.web_state) !== JSON.stringify(state.boot.web_search)) { state.boot.web_search = data.web_state; dispatchEvent(new Event('web:changed')); }

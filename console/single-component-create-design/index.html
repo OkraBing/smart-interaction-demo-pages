@@ -282,8 +282,10 @@
       cursor: pointer; font-family: var(--mono);
     }
     .prompt-pill:hover { border-color: var(--blue); color: var(--blue-a); background: var(--blue-w); }
+    /* 2026-12-14 用户定：取值列的输入框定宽 */
+    td > input.in[data-k="def"] { width: 200px !important; min-width: 0 !important; max-width: 100%; box-sizing: border-box; }
     .prompt-ta {
-      display: block; width: 100%; min-height: 320px; resize: vertical;
+      display: block; width: 100%; height: 320px; resize: none;
       border: 0; outline: 0; padding: 14px 16px;
       background: transparent; color: var(--t1);
       font: 12.5px/1.72 var(--mono);
@@ -1310,8 +1312,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-295"></script>
-<script src="../shared/style-parts.js?v=mx8rdqrp-295"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-302"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-302"></script>
 <script src="../../app/js/param-range.js"></script>
 <script src="../shared/range-input.js"></script>
 <script src="../shared/component-edit.js?v=range-extra1-ai1"></script>
@@ -2546,7 +2548,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   async function pvRenderBuiltin(slot, entry) {
     if (!slot) return;
     const my = ++pvSeq;
-    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-295-extra1').catch(() => null);
+    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-302-extra1').catch(() => null);
     const mod = await pvBt;
     if (my !== pvSeq || !slot.isConnected || !mod?.renderBuiltinCard) return;
     let node = null;
@@ -4255,7 +4257,7 @@ values.forEach((value, index) => {
     renderCard: async (q) => {
       const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
       if (!entry) { const src = $('pv-canvas').querySelector('.demo-surface, .chat-bot > :last-child'); return src ? src.cloneNode(true) : null; }
-      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-295-extra1').catch(() => null);
+      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-302-extra1').catch(() => null);
       const mod = await pvBt; if (!mod?.renderBuiltinCard) return null;
       const p = pvParams(q);
       const node = await mod.renderBuiltinCard(entry.metadata.component_id, p, () => {});
@@ -4304,7 +4306,7 @@ values.forEach((value, index) => {
 })();
 </script>
 <script src="../shared/component-view.js"></script>
-<script src="../shared/nav.js?v=mx8rdqrp-295-nav3"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-295"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-302-nav3"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-302"></script>
 </body>
 </html>

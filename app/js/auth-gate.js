@@ -15,6 +15,39 @@
   });
   if (state !== "out" && state !== "expired") return;
 
+  // 2026-12-14 用户定：未登录也能先体验对话——只开放对话体验，只能点示例问题
+  var GUEST = "sia-guest";
+  var guest = false;
+  try { guest = sessionStorage.getItem(GUEST) === "1"; } catch (e) {}
+  window.__siaLogin = function () {
+    try { sessionStorage.removeItem(GUEST); } catch (e) {}
+    location.replace(location.pathname + location.search);
+  };
+  if (guest) {
+    if (!/^#\/try(\/|$)/.test(location.hash)) location.replace(location.pathname + location.search + "#/try");
+    window.addEventListener("hashchange", function () {
+      if (!/^#\/try(\/|$)/.test(location.hash)) location.replace(location.pathname + location.search + "#/try");
+    });
+    document.documentElement.classList.add("guest");
+    var gcss = "html.guest #nav{display:none}html.guest .shell{flex-direction:column}" +
+      ".guest-bar{flex:none;display:flex;align-items:center;gap:var(--s3);height:48px;padding:0 var(--s5);background:var(--panel);border-bottom:1px solid var(--line);font-family:var(--font);font-size:var(--fs-13);color:var(--t2)}" +
+      ".guest-bar img{width:22px;height:22px;display:block}.guest-bar b{color:var(--t1);font-size:var(--fs-14);font-weight:600}.guest-bar .sp{flex:1}" +
+      ".guest-bar button{height:var(--h-sm,28px);padding:0 var(--s3);border:0;border-radius:var(--rc);background:var(--blue);color:var(--t-inv);font:inherit;font-weight:500;cursor:pointer}.guest-bar button:hover{background:var(--blue-h)}";
+    var mountGuest = function () {
+      var st = document.createElement("style"); st.textContent = gcss; document.head.appendChild(st);
+      var bar = document.createElement("div"); bar.className = "guest-bar"; bar.setAttribute("role", "banner");
+      var img = document.createElement("img"); img.src = "../app/img/logo.svg"; img.alt = "";
+      var name = document.createElement("b"); name.textContent = "智能交互助手";
+      var tip = document.createElement("span"); tip.textContent = "未登录 · 示例体验";
+      var sp = document.createElement("span"); sp.className = "sp";
+      var btn = document.createElement("button"); btn.type = "button"; btn.textContent = "登录"; btn.onclick = window.__siaLogin;
+      bar.append(img, name, tip, sp, btn);
+      var shell = document.querySelector(".shell"); shell ? shell.prepend(bar) : document.body.prepend(bar);
+    };
+    if (document.body) mountGuest(); else document.addEventListener("DOMContentLoaded", mountGuest);
+    return;
+  }
+
   var css = [
     "html.auth-locked,html.auth-locked body{overflow:hidden}",
     "html.auth-locked .shell{visibility:hidden}",
@@ -45,6 +78,8 @@
     ".auth-submit:hover{background:var(--blue-h)}",
     ".auth-submit:focus-visible{outline:none;box-shadow:var(--ring)}",
     ".auth-submit[disabled]{opacity:.6;cursor:default}",
+    ".auth-try{width:100%;max-width:400px;height:var(--h-lg);margin-top:var(--s3);border:1px solid var(--u-ctl-bd);border-radius:var(--rc);background:var(--panel);color:var(--t1);font:inherit;font-size:var(--fs-14);cursor:pointer}",
+    ".auth-try:hover{border-color:var(--u-ctl-bd-h);background:var(--hover)}",
     ".auth-foot{margin-top:var(--s5);font-size:var(--fs-12);color:var(--t3);text-align:center}"
   ].join("");
 
@@ -114,6 +149,7 @@
         try {
           localStorage.removeItem(KEY);
           localStorage.setItem(LAST, v);
+          sessionStorage.removeItem(GUEST);
         } catch (e) {}
         var url = new URL(location.href);
         url.searchParams.delete("auth");
@@ -122,12 +158,19 @@
       }, 500);
     });
 
+    var tryBtn = el("button", { class: "auth-try", type: "button", text: "不登录，先体验" });
+    tryBtn.addEventListener("click", function () {
+      try { sessionStorage.setItem(GUEST, "1"); } catch (e) {}
+      location.replace(location.pathname + location.search + "#/try");
+      location.reload();
+    });
     var wrap = el("div", { class: "auth", role: "main" }, [
       el("div", { class: "auth-brand" }, [
         el("img", { src: "../app/img/logo.svg", alt: "" }),
         el("div", {}, [el("b", { text: "智能交互助手" }), el("small", { text: "配置端" })])
       ]),
       form,
+      tryBtn,
       el("div", { class: "auth-foot", text: "还没有账号，请联系管理员开通" })
     ]);
     document.body.appendChild(wrap);

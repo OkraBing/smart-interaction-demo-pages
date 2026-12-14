@@ -6,8 +6,8 @@ import {
   I,
   api,
   curProductId,
-} from '../core.js?v=mx8rdqrp-295';
-import { hasExampleRecords, exampleRecords, exampleImpressions } from '../mock/payload-records.js?v=mx8rdqrp-295-drawer1';
+} from '../core.js?v=mx8rdqrp-302';
+import { hasExampleRecords, exampleRecords, exampleImpressions } from '../mock/payload-records.js?v=mx8rdqrp-302-drawer1';
 
 const stamp = (time = Date.now()) =>
   new Date(time + 8 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
@@ -793,14 +793,10 @@ export function mountPayloads(
     initial = params[0];
   function updateRecords() {
     const selected = initial || cmp.value;
-    helpBox.querySelector('.help-note span').textContent = live.size
-      ? '按当前产品已保存的提交及编辑记录统计。'
-      : examples
-        ? '当前为示例数据。'
-        : '';
-    data = live.size
-      ? [...live.values()].sort((a, b) => b.提交时间.localeCompare(a.提交时间))
-      : examples || [];
+    helpBox.querySelector('.help-note span').textContent = examples
+      ? (live.size ? '真实提交和示例数据一起展示。' : '当前为示例数据。')
+      : live.size ? '按当前产品已保存的提交及编辑记录统计。' : '';
+    data = [...live.values(), ...(examples || [])].sort((a, b) => b.提交时间.localeCompare(a.提交时间));
     const options = new Map();
     for (const [id, c] of catalog)
       if (c.cap === 'submittable' && (live.size || !examples || initial))
@@ -995,7 +991,7 @@ export function mountPayloads(
       for (const event of submissions)
         live.set(event.event_id, mapEvent(event));
       const useExamples =
-        !hasSubmissions && !examples && hasExampleRecords(pid) && !params[0];
+        !examples && hasExampleRecords(pid) && !params[0]; // 2026-12-14 用户定：示例数据和真实提交一起展示，页面不再变空
       if (useExamples) {
         const now = Date.now();
         examples = exampleRecords(
@@ -1011,13 +1007,9 @@ export function mountPayloads(
         impressionsChanged ||
         useExamples ||
         count !== live.size ||
-        (hasSubmissions && examples) ||
+
         !cmp.dataset.ready
       ) {
-        if (hasSubmissions && examples) {
-          cmp.value = '';
-          examples = null;
-        }
         updateRecords();
         cmp.dataset.ready = 'true';
       } else info.querySelector('.stat').textContent = syncLabel();

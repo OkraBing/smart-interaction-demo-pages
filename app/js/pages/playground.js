@@ -1,9 +1,10 @@
 // 智能对话（2026-12-04 用户定）：把用户端的对话助手放进配置端，开发可以像 playground 一样边配边试。
 // 三栏：配置端导航｜对话历史｜对话流（复用用户端的对话页）；对话流标题栏右上角列出这段对话里的文件（上传的、生成的）。
-import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-295';
-import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-295-themes6';
-import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-295-mx8rdqrp-6';
-import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-295';
+import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText, curProductId } from '../core.js?v=mx8rdqrp-302';
+import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-302';
+import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-302-mx8rdqrp-6';
+import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-302';
+import { mockAnswer } from '../mock/script.js?v=mx8rdqrp-302-mx8rdqrp-6b';
 
 let q = '', convs = [];
 
@@ -99,6 +100,18 @@ export async function trial(view, params) {
       starters: [['layers', '预算 3 万以内，有什么客服系统套餐推荐'], ['list', '比较几家快递公司的报价和时效'], ['clock', '帮我预约下周上门安装'], ['chart', '把各地区订单量做成柱状图'], ['users', '下季度团建去哪，帮我发起个投票'], ['chart', '把近 8 周的营收做成趋势图']] },
   };
   const MODE_KEY = 'sia-try-mode';
+  // 2026-12-14 用户定：未登录、或当前 Agent 还没配好路由策略和交互组件时，只能点示例问题（示例数据，最多 3 轮）；配好后可以自由提问
+  const guest = document.documentElement.classList.contains('guest');
+  const scopeId = (() => { const v = curProductId(); return v && v !== 'common' && v !== 'all' ? v : 'assistant'; })();
+  let ready = { route: false, comps: 0, name: '' };
+  if (!guest) try { ready = await api('/api/v2/trial/readiness?scope=' + encodeURIComponent(scopeId)); } catch {}
+  const locked = guest || !(ready.route && ready.comps > 0), LIMIT = 3;
+  const lockNote = () => {
+    if (!locked) return null;
+    if (guest) return el('div.try-lock', { role: 'note' }, el('span', {}, '登录后配好路由策略和交互组件，就可以问自己的问题'));
+    const miss = [!ready.route ? ['路由策略', '#/policies'] : null, !ready.comps ? ['交互组件', '#/library'] : null].filter(Boolean);
+    return el('div.try-lock', { role: 'note' }, [el('span', {}, `「${ready.name || '当前 Agent'}」还没配好${miss.map(x => x[0]).join('和')}，先用示例问题体验`), ...miss.map(([n, h]) => el('a.btn.s', { href: h }, `配置${n}`))]);
+  };
   let mode = MODES[localStorage.getItem(MODE_KEY)] ? localStorage.getItem(MODE_KEY) : 'ix';
   const wrap = el('div.try-wrap'), segBox = el('span.try-mode');
   // 2026-12-14 敏鸣：两种能力不要藏在输入框里，直接在页头并列
@@ -107,32 +120,45 @@ export async function trial(view, params) {
     if (v !== mode) { mode = v; localStorage.setItem(MODE_KEY, v); }
     drawMode();
     if (fresh || location.hash === '#/try') { if (location.hash === '#/try') await reset(); else go('try'); }
-    else { if (typeof stop === 'function') stop(); clear(main); stop = await conversation(main, [id]); } // 对话进行中切模式：同一段对话按新模式重新展示
+    else { pane = null; if (typeof stop === 'function') stop(); clear(main); stop = await conversation(main, [id]); } // 对话进行中切模式：同一段对话按新模式重新展示
   }
-  const bar = el('div.try-bar', {}, [el('div.try-t', {}, [el('b', {}, '对话体验')]), el('button.btn.s', { type: 'button', onclick: () => setMode(mode, true) }, [I('plus'), '新建对话'])]);
+  // 2026-12-14 用户定：对话里补一个返回，回到对话体验首页
+  const bar = el('div.try-bar', {}, [el('div.try-t', {}, [id ? el('button.ib.try-back', { type: 'button', 'aria-label': '返回对话体验首页', 'data-tip': '返回', onclick: () => go('try') }, I('left')) : null, el('b', {}, '对话体验')]), el('button.btn.s', { type: 'button', onclick: () => setMode(mode, true) }, [I('plus'), '新建对话'])]);
   clear(view, el('div.pg.pg-one', {}, [Object.assign(wrap, {}), null]));
   // 2026-12-14 用户定：提问后左右两个对话流——左边普通对话（示例数据），右边智能对话；去掉顶部对比条
   const plainBox = el('section.try-plain', { 'aria-label': '普通对话' }), smartHead = el('div.try-colh.smart');
   const smartBox = el('section.try-smart', {}, [smartHead, main]), body = el('div.try-body', {}, [plainBox, smartBox]);
   wrap.append(bar, body); drawMode();
-  async function split(cid) {
-    body.classList.remove('split'); clear(plainBox); clear(smartHead);
-    if (!cid) return;
-    let d; try { d = await api('/api/v2/conversations/' + encodeURIComponent(cid)); } catch { return; }
-    const q = (d.messages || []).find(m => m.role === 'user')?.text?.trim() || '';
-    if (!hasPlain(mode, q)) return;
-    clear(plainBox, [el('div.try-colh', {}, el('b', {}, '普通对话')), plainCol(mode, q)]);
-    clear(smartHead, [el('b', {}, '智能对话'), el('span.try-tag', {}, mode === 'route' ? '智能路由' : '智能交互')]);
-    body.classList.add('split');
+  // 2026-12-14 用户定：右边每问一句，左边同步流式给出普通对话的回答（只回文字 / 固定模型），样式不同、形成对比
+  let pane = null;
+  function syncPane(d) {
+    const cid = d.conversation?.id; if (!cid) return;
+    const typed = (d.messages || []).filter(m => m.role === 'user' && m.kind !== 'card_submit' && m.text);
+    if (!typed.length) return;
+    if (!pane || pane.cid !== cid || !pane.box.isConnected) {
+      const q = typed[0].text.trim(), fresh = Date.now() - Date.parse(d.conversation?.created_at || 0) < 20000;
+      const p = plainCol(mode, q, fresh && hasPlain(mode, q));
+      pane = { cid, box: p.box, add: p.add, n: hasPlain(mode, q) ? 1 : 0 };
+      clear(plainBox, [el('div.try-colh', {}, el('b', {}, '普通对话')), p.box]);
+      clear(smartHead, [el('b', {}, '智能对话'), el('span.try-tag', {}, mode === 'route' ? '智能路由' : '智能交互')]);
+      body.classList.add('split');
+      while (pane.n < typed.length) { pane.add(typed[pane.n].text, plainReply(mode, typed[pane.n].text, pane.n), fresh); pane.n++; }
+      return;
+    }
+    while (pane.n < typed.length) { pane.add(typed[pane.n].text, plainReply(mode, typed[pane.n].text, pane.n), true); pane.n++; }
   }
-  Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: () => setMode(mode, true), topActs: null, hero: () => ({ ...MODES[mode], switcher: () => segBox }) /* 2026-12-14 用户定：模式切换放在输入框上方 */, noCards: () => mode === 'route', composerLead: null, pickOnly: big => (big ? '从下方选一个问题开始体验' : '这轮体验只能用示例问题，新建对话可以换一个'),
+  Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: () => setMode(mode, true), topActs: null, hero: () => ({ ...MODES[mode], ...(locked ? {} : { sub: MODES[mode].sub + '，也可以直接输入自己的问题' }), switcher: () => segBox, note: lockNote }) /* 2026-12-14 用户定：模式切换放在输入框上方 */, noCards: () => mode === 'route', composerLead: null, pickOnly: big => (!locked ? null : big ? '从下方选一个问题开始体验' : '这轮体验只能用示例问题，新建对话可以换一个'),
+    onData: (d, box) => { syncPane(d); if (!locked) return; const rounds = (d.messages || []).filter(m => m.role === 'user').length, busy = (d.messages || []).some(m => m.status === 'running'), wrapEl = box.querySelector('.composer-wrap'), done = rounds >= LIMIT && !busy;
+      box.classList.toggle('try-done', done); if (!wrapEl) return;
+      wrapEl.querySelector('.try-end')?.remove(); wrapEl.classList.toggle('ended', done);
+      if (done) wrapEl.append(el('div.try-end', { role: 'status' }, [el('span', {}, '已完成案例体验，是否新建对话？'), el('button.btn.s.p', { type: 'button', onclick: () => setMode(mode, true) }, [I('plus'), '新建对话'])])); },
     cardExtra: (inst, node) => { if (!inst.component_id) return; node.classList.add('try-card'); node.append(el('button.try-info', { type: 'button', 'aria-label': `查看「${inst.component_name}」的组件详情`, onclick: e => { e.stopPropagation(); compDrawer(inst.component_id, inst); } }, [I('info'), inst.version ? `组件详情 v${inst.version}` : '组件详情'])); } }); // v2.16 L-1633：把这张卡片实例传进去，组件样式按实例上的样式快照
   // v2.16 U-1645：后退回到已结束的体验对话（离开时已删掉）：换成空白体验页，不显示「对话不存在」
   if (id) { const ok = await api('/api/v2/conversations/' + encodeURIComponent(id)).then(d => !!d.conversation?.trial, e => (e.status === 404 ? false : true)); if (!ok) { history.replaceState(null, '', '#/try'); toast('上一轮体验已结束，已为你新开一轮'); return trial(view, []); } }
   if (!id) await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); // 回到空白页 = 新开一轮，上一轮体验对话删掉
-  let stop = id ? await conversation(main, [id]) : await newChat(main); split(id);
-  async function reset() { if (typeof stop === 'function') stop(); await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); clear(main); stop = await newChat(main); }
-  return () => { Object.assign(chatHooks, { newBody: null, openConv: null, goNew: null, topActs: null, cardExtra: null, hero: null, noCards: null, composerLead: null, pickOnly: null }); if (typeof stop === 'function') stop(); darkShell(null); document.body.style.backgroundColor = ''; document.body.style.colorScheme = '';
+  let stop = id ? await conversation(main, [id]) : await newChat(main);
+  async function reset() { pane = null; body.classList.remove('split'); clear(plainBox); clear(smartHead); if (typeof stop === 'function') stop(); await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); clear(main); stop = await newChat(main); }
+  return () => { Object.assign(chatHooks, { newBody: null, openConv: null, goNew: null, topActs: null, cardExtra: null, hero: null, noCards: null, composerLead: null, pickOnly: null, onData: null }); if (typeof stop === 'function') stop(); darkShell(null); document.body.style.backgroundColor = ''; document.body.style.colorScheme = '';
     if (!/^#\/try(\/|$)/.test(location.hash)) api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); }; // 离开对话体验就不留这轮对话
 }
 
@@ -152,7 +178,7 @@ async function compDrawer(cid, inst = null) {
   const agents = [{ id: 'assistant', name: '智能交互助手', scope: pr.assistant?.scope || {} }, ...pr.products.map(p => ({ id: p.product_id, name: p.name, scope: p.scope || {} }))];
   // Tricky R7：目标 Agent 的草稿箱里已经有这个组件的副本，就不让再加一份
   const drafted = a => all.some(x => x.status === 'draft' && x.generated?.from_component === c.id && (x.group || 'assistant') === a.id);
-  const stOf = a => (drafted(a) ? 'drafted' : c.group && c.group !== (a.id === 'assistant' ? null : a.id) ? 'none' : c.status === 'offline' ? 'off_all' : c.status !== 'active' ? 'none' : (a.scope.disabled || []).includes(c.id) ? 'off' : 'on');
+  const stOf = a => (drafted(a) ? 'drafted' : c.group && c.group !== (a.id === 'assistant' ? null : a.id) ? 'none' : c.status !== 'active' ? 'none' : (a.scope.disabled || []).includes(c.id) ? 'off' : 'on');
   const row = (label, val) => el('div.cd-row', {}, [el('span.cd-l', {}, label), el('div.cd-v', {}, val)]);
   // 2026-12-10 审查：和组件库「组件 Prompts」同一份内容（组件描述 + 参数字段），不再各写各的
   const prompt0 = (() => {
@@ -207,9 +233,9 @@ async function compDrawer(cid, inst = null) {
 }
 // 添加到 Agent：选 Agent（每个写状态），通用组件在选中的 Agent 上线；别家专属组件复制成目标 Agent 的草稿
 async function pickAgents(c, agents, stOf) {
-  const ST = { on: '已添加', off: '已下线', off_all: '所有产品已下线', drafted: '草稿箱里已有', none: c.group ? '复制后添加' : '还没有' }, picked = new Set();
+  const ST = { on: '已添加', off: '已停用', drafted: '草稿箱里已有', none: c.group ? '复制后添加' : '还没有' }, picked = new Set();
   const list = el('div.cd-agents', {}, agents.map(a => { const st = stOf(a), can = st === 'off' || st === 'none', ck = el('input', { type: 'checkbox', disabled: !can, 'aria-label': `添加到 ${a.name}` }); ck.onchange = () => { ck.checked ? picked.add(a.id) : picked.delete(a.id); };
-    return el('label.cd-ag' + (can ? '' : '.dis'), { 'data-tip': st === 'off_all' ? '这个组件在所有产品都下线了，先在组件库里恢复上线' : null }, [ck, el('span.n', {}, a.name), el('span.cd-st' + (st === 'on' ? '.ok' : ''), {}, ST[st]), el('a.ib.s.cd-go', { href: siteUrl('/console/#/products/' + encodeURIComponent(a.id)), target: '_blank', rel: 'noopener', 'aria-label': `查看 ${a.name}`, 'data-tip': '查看 Agent', onclick: e => e.stopPropagation() }, I('ext'))]); })); // 2026-12-08 用户定：弹窗里可以跳到对应的 Agent（新标签页打开，不打断对话体验）
+    return el('label.cd-ag' + (can ? '' : '.dis'), {}, [ck, el('span.n', {}, a.name), el('span.cd-st' + (st === 'on' ? '.ok' : ''), {}, ST[st]), el('a.ib.s.cd-go', { href: siteUrl('/console/#/products/' + encodeURIComponent(a.id)), target: '_blank', rel: 'noopener', 'aria-label': `查看 ${a.name}`, 'data-tip': '查看 Agent', onclick: e => e.stopPropagation() }, I('ext'))]); })); // 2026-12-08 用户定：弹窗里可以跳到对应的 Agent（新标签页打开，不打断对话体验）
   // v2.16 C-1646：没有能添加的 Agent 时直接写明，主按钮换成「关闭」
   const none = !agents.some(a => ['off', 'none'].includes(stOf(a))), allOn = agents.every(a => stOf(a) === 'on');
   if (none) return dialog({ title: `把「${c.name}」添加到 Agent`, okText: '关闭', cancelText: null, body: el('div', {}, [el('p.cd-all', { role: 'status', style: 'margin:0 0 10px;color:var(--t2)' }, allOn ? '已添加到全部 Agent' : '没有可以添加的 Agent'), list]), onOk: async () => true }).then(() => false);
@@ -257,12 +283,41 @@ const PLAIN_ROUTE = {
   '解释一下什么是向量数据库': '向量数据库是专门存储和检索「向量」的数据库。文字、图片等内容先被模型转换成一串数字（向量），意思相近的内容，向量之间的距离也相近。查询时，数据库找出与问题向量最接近的若干条内容，常用于语义搜索、推荐和大模型的知识库检索。',
   '给我一份新人入职第一周的安排': '周一：办理入职、领取设备、认识团队\n周二：了解公司业务和产品\n周三：熟悉工作流程和常用工具\n周四：跟随导师参与一个实际任务\n周五：第一周复盘，和导师确认下周目标',
 };
-function plainCol(mode, q) {
-  const box = el('div.tp-scroll');
-  const msg = (who, text) => el('div.tp-msg.' + who, {}, who === 'bot' ? [el('span.tp-av', {}, I('chat')), el('div.tp-b', {}, text)] : el('div.tp-b', {}, text));
-  box.append(msg('user', q));
-  if (mode === 'route') box.append(msg('bot', PLAIN_ROUTE[q] || ''));
-  else for (const [w, t] of PLAIN_IX[q]?.msgs || []) box.append(msg(w, t));
-  return box;
+// 2026-12-14 用户定：普通对话栏和智能对话栏等宽、样式相同；回答逐字流式输出，不一次性出全
+function plainCol(mode, q, stream = false) {
+  const msgs = el('div.msgs', { role: 'log', 'aria-label': '普通对话' }), box = el('div.scroll.tp-scroll', {}, msgs);
+  const userEl = t => el('div.uwrap', {}, el('div.u', {}, t));
+  const botEl = () => { const txt = el('div.txt.tp-txt'); return [el('div.a', {}, [el('span.mark.tp-mark', {}, I('chat')), el('div.body', {}, txt)]), txt]; };
+  const toEnd = () => { box.scrollTop = box.scrollHeight; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let chain = Promise.resolve();
+  const play = (turns, live) => { chain = chain.then(async () => {
+    for (const [w, t] of turns) {
+      if (!box.isConnected && msgs.childElementCount) return;
+      if (w === 'user') { msgs.append(userEl(t)); toEnd(); if (live) await wait(400); continue; }
+      const [n, txt] = botEl(); msgs.append(n);
+      if (!live) { txt.textContent = t; continue; }
+      txt.classList.add('streaming'); await wait(400);
+      for (let k = 0; k < t.length; k += 2) { if (!box.isConnected) return; txt.textContent = t.slice(0, k + 2); toEnd(); await wait(28); }
+      txt.classList.remove('streaming'); await wait(500);
+    }
+    toEnd(); }); };
+  const script = mode === 'route' ? (PLAIN_ROUTE[q] ? [['user', q], ['bot', PLAIN_ROUTE[q]]] : []) : PLAIN_IX[q] ? [['user', q], ...PLAIN_IX[q].msgs] : [];
+  if (script.length) play(script, stream);
+  return { box, add: (u, a, live) => play([['user', u], ['bot', a]], live) };
+}
+// 普通对话的回答：同一个问题只回文字（智能交互）/ 固定交给一个模型（模型路由）
+function plainReply(mode, q, turn = 0) {
+  if (mode === 'route' && PLAIN_ROUTE[q]) return PLAIN_ROUTE[q];
+  let t = '';
+  try { const r = mockAnswer({ text: q, tools: [], route: { ui: { need: 'none' } } }); t = (r?.content || (r?.blocks || []).map(b => b.text || '').join('\n')).trim(); } catch {}
+  t = t.replace(/[（(]示例回答[)）]\s*$/, '').trim();
+  // 示例数据里没有这句的回答时，按普通对话产品的典型回法：智能交互模式下只能用文字一条条追问；模型路由模式下固定模型给通用回答
+  if (t.length < 40) t = mode === 'route'
+    ? `关于「${q}」，可以从这几方面考虑：\n1. 先明确目标和约束，比如时间、预算、人员；\n2. 列出可选方案，逐一比较优缺点；\n3. 先小范围试用，再决定是否推广。\n如果你能补充更多背景，我可以给出更具体的建议。`
+    : [`好的。为了给你合适的建议，想先了解几件事：\n1. 具体用在什么场景？\n2. 大概多少人使用？\n3. 预算和时间有什么要求？\n请用文字逐条告诉我，我再帮你整理。`,
+       `收到。还想再确认两点：\n1. 现在有没有在用的工具或流程？\n2. 有没有必须要有的功能？\n请继续用文字补充。`,
+       `好的，根据你说的情况，可以考虑这几种方向：\n· 先选一两个候选，小范围试用一周；\n· 对比价格、上手难度和后续维护成本；\n· 定下来后再统一推广。\n需要的话，我可以把每个方向展开说明。`][Math.min(turn, 2)];
+  return t;
 }
 const hasPlain = (mode, q) => (mode === 'route' ? !!PLAIN_ROUTE[q] : !!PLAIN_IX[q]);
