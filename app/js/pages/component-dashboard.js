@@ -1,5 +1,5 @@
-import { el, clear, head, I, productBar } from '../core.js?v=mx8rdqrp-294';
-import { createExampleTurns } from '../mock/component-turns.js?v=mx8rdqrp-294-exposure4';
+import { el, clear, head, I, productBar } from '../core.js?v=mx8rdqrp-295';
+import { createExampleTurns } from '../mock/component-turns.js?v=mx8rdqrp-295-exposure4';
 
 export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
   if (!document.getElementById('component-dashboard-css')) {

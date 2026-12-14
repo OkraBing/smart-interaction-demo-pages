@@ -1,9 +1,9 @@
 // 智能对话（2026-12-04 用户定）：把用户端的对话助手放进配置端，开发可以像 playground 一样边配边试。
 // 三栏：配置端导航｜对话历史｜对话流（复用用户端的对话页）；对话流标题栏右上角列出这段对话里的文件（上传的、生成的）。
-import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-294';
-import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-294-themes6';
-import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-294-mx8rdqrp-6';
-import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-294';
+import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-295';
+import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-295-themes6';
+import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-295-mx8rdqrp-6';
+import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-295';
 
 let q = '', convs = [];
 
@@ -111,29 +111,19 @@ export async function trial(view, params) {
   }
   const bar = el('div.try-bar', {}, [el('div.try-t', {}, [el('b', {}, '对话体验')]), el('button.btn.s', { type: 'button', onclick: () => setMode(mode, true) }, [I('plus'), '新建对话'])]);
   clear(view, el('div.pg.pg-one', {}, [Object.assign(wrap, {}), null]));
-  // 2026-12-14 用户定：提问后左右两列对比——左边普通对话产品（示例数据），右边本产品
-  const cmpBar = el('div.try-cmp', { hidden: true }), plainBox = el('section.try-plain', { 'aria-label': '普通对话产品' }), smartHead = el('div.try-colh.smart');
+  // 2026-12-14 用户定：提问后左右两个对话流——左边普通对话（示例数据），右边智能对话；去掉顶部对比条
+  const plainBox = el('section.try-plain', { 'aria-label': '普通对话' }), smartHead = el('div.try-colh.smart');
   const smartBox = el('section.try-smart', {}, [smartHead, main]), body = el('div.try-body', {}, [plainBox, smartBox]);
-  wrap.append(bar, cmpBar, body); drawMode();
-  let cmpTimer = 0;
-  const drawCmp = rows => { clear(cmpBar, [el('div.try-cmp-t', {}, [el('b', {}, '同一个问题的对比'), el('span', {}, '左侧为示例数据')]), ...rows.map(([k, a, b]) => el('div.try-cmp-i', {}, [el('span.k', {}, k), el('span.a', {}, a), I('right'), el('span.b', {}, b)]))]); cmpBar.hidden = false; };
+  wrap.append(bar, body); drawMode();
   async function split(cid) {
-    clearTimeout(cmpTimer); body.classList.remove('split'); cmpBar.hidden = true; clear(plainBox); clear(smartHead);
+    body.classList.remove('split'); clear(plainBox); clear(smartHead);
     if (!cid) return;
     let d; try { d = await api('/api/v2/conversations/' + encodeURIComponent(cid)); } catch { return; }
     const q = (d.messages || []).find(m => m.role === 'user')?.text?.trim() || '';
     if (!hasPlain(mode, q)) return;
-    const plainHead = el('div.try-colh', {}, [el('b', {}, '普通对话产品'), el('span', {}, mode === 'route' ? '所有问题固定交给 GPT-5.6 Terra' : '只能用文字一问一答')]);
-    clear(plainBox, [plainHead, plainCol(mode, q)]);
-    clear(smartHead, [el('b', {}, mode === 'route' ? '模型路由' : '智能交互'), el('span', {}, mode === 'route' ? '每个问题自动交给合适的模型' : '回答里直接出可操作的卡片')]);
+    clear(plainBox, [el('div.try-colh', {}, el('b', {}, '普通对话')), plainCol(mode, q)]);
+    clear(smartHead, [el('b', {}, '智能对话'), el('span.try-tag', {}, mode === 'route' ? '智能路由' : '智能交互')]);
     body.classList.add('split');
-    if (mode === 'ix') { drawCmp(PLAIN_IX[q].cmp); return; }
-    drawCmp([['回答模型', 'GPT-5.6 Terra', '生成中…'], ['怎么选的', '所有问题固定用同一个模型', '生成中…'], ['本次费用（按单价估算）', '—', '生成中…']]);
-    let tries = 0; const poll = async () => { // 等右边回答生成完，用真实调用记录算
-      if (!body.isConnected) return;
-      try { const dd = await api('/api/v2/conversations/' + encodeURIComponent(cid)); const m = (dd.messages || []).find(x => x.role === 'assistant' && x.trace && x.trace.calls?.length); if (m) { drawCmp(await routeCmp(m.trace)); return; } } catch {}
-      if (++tries < 40) cmpTimer = setTimeout(poll, 1500); };
-    poll();
   }
   Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: () => setMode(mode, true), topActs: null, hero: () => ({ ...MODES[mode], switcher: () => segBox }) /* 2026-12-14 用户定：模式切换放在输入框上方 */, noCards: () => mode === 'route', composerLead: null, pickOnly: big => (big ? '从下方选一个问题开始体验' : '这轮体验只能用示例问题，新建对话可以换一个'),
     cardExtra: (inst, node) => { if (!inst.component_id) return; node.classList.add('try-card'); node.append(el('button.try-info', { type: 'button', 'aria-label': `查看「${inst.component_name}」的组件详情`, onclick: e => { e.stopPropagation(); compDrawer(inst.component_id, inst); } }, [I('info'), inst.version ? `组件详情 v${inst.version}` : '组件详情'])); } }); // v2.16 L-1633：把这张卡片实例传进去，组件样式按实例上的样式快照
@@ -142,7 +132,7 @@ export async function trial(view, params) {
   if (!id) await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); // 回到空白页 = 新开一轮，上一轮体验对话删掉
   let stop = id ? await conversation(main, [id]) : await newChat(main); split(id);
   async function reset() { if (typeof stop === 'function') stop(); await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); clear(main); stop = await newChat(main); }
-  return () => { clearTimeout(cmpTimer); Object.assign(chatHooks, { newBody: null, openConv: null, goNew: null, topActs: null, cardExtra: null, hero: null, noCards: null, composerLead: null, pickOnly: null }); if (typeof stop === 'function') stop(); darkShell(null); document.body.style.backgroundColor = ''; document.body.style.colorScheme = '';
+  return () => { Object.assign(chatHooks, { newBody: null, openConv: null, goNew: null, topActs: null, cardExtra: null, hero: null, noCards: null, composerLead: null, pickOnly: null }); if (typeof stop === 'function') stop(); darkShell(null); document.body.style.backgroundColor = ''; document.body.style.colorScheme = '';
     if (!/^#\/try(\/|$)/.test(location.hash)) api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); }; // 离开对话体验就不留这轮对话
 }
 
@@ -243,11 +233,9 @@ const PLAIN_IX = {
     ['user', '20 人左右，要工单，按年付'],
     ['bot', '根据你的情况，可以看这三个套餐：\n· 基础版 ¥9,800/年，10 个坐席，不含工单\n· 标准版 ¥19,800/年，30 个坐席，含工单（推荐）\n· 专业版 ¥36,000/年，超出预算\n需要开通哪一个？'],
     ['user', '标准版'],
-    ['bot', '好的，请提供联系人姓名和电话，我帮你登记开通。']],
-    cmp: [['来回轮数', '3 轮', '1 轮'], ['用户打字', '3 次', '0 次，点选完成'], ['完成用时', '约 2 分钟', '约 20 秒']] },
+    ['bot', '好的，请提供联系人姓名和电话，我帮你登记开通。']] },
   '比较几家快递公司的报价和时效': { msgs: [
-    ['bot', '常见快递的报价和时效如下：\n顺丰：首重 23 元，续重 13 元/kg，一般次日达；\n中通：首重 12 元，续重 6 元/kg，2–3 天；\n圆通：首重 11 元，续重 6 元/kg，2–3 天；\n韵达：首重 10 元，续重 5 元/kg，3–4 天。\n如果要算具体费用，请告诉我包裹重量和寄件城市。']],
-    cmp: [['信息呈现', '一段文字，12 个数字自己比', '对比表，一眼看出差别'], ['用户打字', '1 次（补充重量和城市）', '0 次'], ['完成用时', '约 1 分钟', '约 15 秒']] },
+    ['bot', '常见快递的报价和时效如下：\n顺丰：首重 23 元，续重 13 元/kg，一般次日达；\n中通：首重 12 元，续重 6 元/kg，2–3 天；\n圆通：首重 11 元，续重 6 元/kg，2–3 天；\n韵达：首重 10 元，续重 5 元/kg，3–4 天。\n如果要算具体费用，请告诉我包裹重量和寄件城市。']] },
   '帮我预约下周上门安装': { msgs: [
     ['bot', '好的，请问下周哪天方便？'],
     ['user', '周三'],
@@ -255,40 +243,20 @@ const PLAIN_IX = {
     ['user', '下午'],
     ['bot', '请提供安装地址和联系电话。'],
     ['user', '浦东新区张江路 88 号，138 0000 0000'],
-    ['bot', '已为你预约下周三 14:00–16:00 上门安装。']],
-    cmp: [['来回轮数', '4 轮', '1 轮'], ['用户打字', '3 次', '0 次，点选时段'], ['完成用时', '约 3 分钟', '约 30 秒']] },
+    ['bot', '已为你预约下周三 14:00–16:00 上门安装。']] },
   '把各地区订单量做成柱状图': { msgs: [
-    ['bot', '各地区订单量如下：\n华东 12,480 单；华南 9,860 单；华北 8,120 单；西南 5,430 单；华中 4,970 单；西北 2,110 单。\n我没法直接画图，可以把数据复制到 Excel 里做柱状图。']],
-    cmp: [['图表', '没有，只给数字', '直接出柱状图'], ['额外操作', '复制到 Excel 自己做图', '无'], ['完成用时', '约 5 分钟', '约 10 秒']] },
+    ['bot', '各地区订单量如下：\n华东 12,480 单；华南 9,860 单；华北 8,120 单；西南 5,430 单；华中 4,970 单；西北 2,110 单。\n我没法直接画图，可以把数据复制到 Excel 里做柱状图。']] },
   '下季度团建去哪，帮我发起个投票': { msgs: [
-    ['bot', '可以考虑这几个地方：\n1. 城郊露营\n2. 温泉度假\n3. 城市徒步\n4. 剧本杀\n把选项复制到群里，让大家回复编号投票，最后再统计结果。']],
-    cmp: [['收集方式', '群里回复编号', '卡片里直接投票'], ['统计结果', '人工数', '提交后自动显示占比'], ['完成用时', '约 1 天', '投完即看结果']] },
+    ['bot', '可以考虑这几个地方：\n1. 城郊露营\n2. 温泉度假\n3. 城市徒步\n4. 剧本杀\n把选项复制到群里，让大家回复编号投票，最后再统计结果。']] },
   '把近 8 周的营收做成趋势图': { msgs: [
-    ['bot', '近 8 周营收：第 1 周 128 万、第 2 周 131 万、第 3 周 137 万、第 4 周 142 万、第 5 周 150 万、第 6 周 158 万、第 7 周 167 万、第 8 周 176 万。\n整体在上升，8 周累计增长约 37.5%。我没法直接画趋势图。']],
-    cmp: [['图表', '没有，只给数字', '直接出趋势图'], ['看趋势', '自己读 8 个数字', '一眼看出走向'], ['完成用时', '约 5 分钟', '约 10 秒']] },
+    ['bot', '近 8 周营收：第 1 周 128 万、第 2 周 131 万、第 3 周 137 万、第 4 周 142 万、第 5 周 150 万、第 6 周 158 万、第 7 周 167 万、第 8 周 176 万。\n整体在上升，8 周累计增长约 37.5%。我没法直接画趋势图。']] },
 };
-const PLAIN_MODEL = 'gpt-5.6-terra';
 const PLAIN_ROUTE = {
   '用 Python 写一个去重并保持顺序的函数': '可以用集合记录见过的元素：\n\ndef dedupe(items):\n    seen = set()\n    result = []\n    for x in items:\n        if x not in seen:\n            seen.add(x)\n            result.append(x)\n    return result\n\n也可以写成 list(dict.fromkeys(items))，同样保持原顺序。',
   '帮我把这封催款邮件改得客气一点': '王经理您好：\n\n感谢贵司一直以来的支持。我们核对账目时发现，10 月的服务费 ¥36,000 目前还未到账，想跟您确认一下付款安排。如已安排支付，请忽略本邮件；如有任何问题，也欢迎随时联系我。\n\n祝工作顺利！',
   '解释一下什么是向量数据库': '向量数据库是专门存储和检索「向量」的数据库。文字、图片等内容先被模型转换成一串数字（向量），意思相近的内容，向量之间的距离也相近。查询时，数据库找出与问题向量最接近的若干条内容，常用于语义搜索、推荐和大模型的知识库检索。',
   '给我一份新人入职第一周的安排': '周一：办理入职、领取设备、认识团队\n周二：了解公司业务和产品\n周三：熟悉工作流程和常用工具\n周四：跟随导师参与一个实际任务\n周五：第一周复盘，和导师确认下周目标',
 };
-const TASK_NAME = { coding: '代码', creative: '写作', judgment: '学术写作', chat: '对话聊天', knowledge: '知识问答', data: '数据分析', planning: '多步规划' }; // 与对话页思考过程同一套叫法
-const yuan = v => (v >= 0.01 ? '¥' + v.toFixed(3) : '¥' + v.toFixed(4));
-async function routeCmp(trace) {
-  let prof = {}, names = {};
-  try { prof = (await api('/api/unified/profiles')).profiles || {}; } catch {}
-  try { for (const m of (await api('/v1/models')).models || []) names[m.model_id] = m.display_name; } catch {}
-  const price = (id, tin, tout) => { const c = prof[id]?.cost; return c ? (tin * (c.input || 0) + tout * (c.output || 0)) / 1e6 : null; };
-  const calls = trace.calls || [], ans = calls.find(c => c.role === 'answer') || calls.at(-1) || {};
-  const smart = calls.reduce((t, c) => t + (price(c.model_id, c.tokens_in || 0, c.tokens_out || 0) || 0), 0);
-  const plain = price(PLAIN_MODEL, ans.tokens_in || 0, ans.tokens_out || 0);
-  const save = plain && smart < plain ? `（省 ${Math.round((1 - smart / plain) * 100)}%）` : '';
-  return [['回答模型', names[PLAIN_MODEL] || 'GPT-5.6 Terra', ans.display_name || names[trace.final_model] || trace.final_model || '—'],
-    ['怎么选的', '所有问题固定用同一个模型', `识别为「${TASK_NAME[trace.task] || '通用'}」任务，按能力和价格选`],
-    ['本次费用（按单价估算）', plain == null ? '—' : yuan(plain), smart ? yuan(smart) + save : '—']];
-}
 function plainCol(mode, q) {
   const box = el('div.tp-scroll');
   const msg = (who, text) => el('div.tp-msg.' + who, {}, who === 'bot' ? [el('span.tp-av', {}, I('chat')), el('div.tp-b', {}, text)] : el('div.tp-b', {}, text));

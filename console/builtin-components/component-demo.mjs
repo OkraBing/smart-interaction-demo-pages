@@ -1,5 +1,5 @@
 import {additions,sortableList} from './additions.mjs';
-import {el, I, table} from '../../app/js/core.js?v=mx8rdqrp-294';
+import {el, I, table} from '../../app/js/core.js?v=mx8rdqrp-295';
 import {projectRows} from './configuration.mjs';
 
 const logo = new URL('../../app/img/logo.svg', import.meta.url).href;

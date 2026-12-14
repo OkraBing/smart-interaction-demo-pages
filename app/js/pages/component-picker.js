@@ -1,4 +1,4 @@
-import {el, head, I, loading, failed, copyText} from '../core.js?v=mx8rdqrp-294';
+import {el, head, I, loading, failed, copyText} from '../core.js?v=mx8rdqrp-295';
 
 const storageKey='sia-component-picker';
 const common=['Button','Input','Select','Radio','Checkbox','Switch','DatePicker','TimePicker','InputNumber','Slider','Rate','Typography'];

@@ -249,3 +249,8 @@ body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
 .tp-b{font-size:var(--fs-14);white-space:pre-wrap}
 .tp-av{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:var(--line);color:var(--t3)}
 .tp-av .i{width:14px;height:14px}
+
+/* 2026-12-14 对话流标题：普通对话 / 智能对话 + 能力标签（去掉对比条） */
+.try-colh .try-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:var(--r-pill);background:var(--mode-w);color:var(--mode-t);font-size:var(--fs-12);font-weight:500}
+.try-body.split .try-colh{align-items:center;height:44px}
+.try-colh.smart b{color:var(--t1)}
