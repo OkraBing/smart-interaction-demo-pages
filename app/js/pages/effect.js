@@ -1,5 +1,5 @@
-import { mountComponentDashboard } from './component-dashboard.js?v=exposure4';
-import { el, clear, toast, go, head, I, productBar, curProductId, api } from '../core.js?v=mx8rdqrp-273';
+import { mountComponentDashboard } from './component-dashboard.js?v=mx8rdqrp-294-exposure4';
+import { el, clear, toast, go, head, I, productBar, curProductId, api } from '../core.js?v=mx8rdqrp-294';
 
 const STYLE_ID = 'sia-analytics-v3-style';
 
@@ -1424,7 +1424,7 @@ const CATS = ['选择', '填写', '确认', '展示'];
 
 // Baseline component dataset (replaced dynamically when live component library loads)
 const DEFAULT_COMPONENTS = [
-  { id: 'ClarifyCard', name: '需求澄清卡', structure: '复合组件', origin: '内置', cat: '选择', ver: 'v1.2.0', cap: 'submittable', exp: 4120, interactRate: 78.4, clickDepth: 2.95, submitCnt: 2790, delta: '+5.4 pt', p50Sec: 5.2, mobileShare: 0.42, rd: 'clarify',
+  { id: 'ClarifyCard', name: '需求澄清卡', structure: '组合组件', origin: '内置', cat: '选择', ver: 'v1.2.0', cap: 'submittable', exp: 4120, interactRate: 78.4, clickDepth: 2.95, submitCnt: 2790, delta: '+5.4 pt', p50Sec: 5.2, mobileShare: 0.42, rd: 'clarify',
     controls: [
       { name: '多维单选胶囊组 (DimensionOptions)', type: '选项控件', clickShare: 0.48 },
       { name: '补充说明输入框 (CustomNoteInput)', type: '输入控件', clickShare: 0.16 },
@@ -1432,25 +1432,25 @@ const DEFAULT_COMPONENTS = [
       { name: '次要操作按钮 (SecondaryBtn)', type: '辅助按钮', clickShare: 0.07 }
     ]
   },
-  { id: 'QuickReplyCard', name: '快捷追问卡', structure: '复合组件', origin: '内置', cat: '选择', ver: 'v1.1.0', cap: 'submittable', exp: 3180, interactRate: 76.2, clickDepth: 1.45, submitCnt: 2145, delta: '+3.8 pt', p50Sec: 3.1, mobileShare: 0.54, rd: 'quick_reply' },
+  { id: 'QuickReplyCard', name: '快捷追问卡', structure: '组合组件', origin: '内置', cat: '选择', ver: 'v1.1.0', cap: 'submittable', exp: 3180, interactRate: 76.2, clickDepth: 1.45, submitCnt: 2145, delta: '+3.8 pt', p50Sec: 3.1, mobileShare: 0.54, rd: 'quick_reply' },
   { id: 'Sources', name: '来源引用角标', structure: '单组件', origin: '内置', cat: '展示', ver: 'v2.1.0', cap: 'interactive_only', exp: 3860, interactRate: 31.5, clickDepth: 1.38, submitCnt: 0, delta: '+1.8 pt', p50Sec: 2.4, mobileShare: 0.36, rd: 'sources' },
-  { id: 'biz.order_refund_confirm', name: '退订与退款确认卡', structure: '复合组件', origin: '基于内置', cat: '确认', ver: 'v2.0.1', cap: 'submittable', exp: 2340, interactRate: 85.0, clickDepth: 2.42, submitCnt: 1765, delta: '+6.2 pt', p50Sec: 6.1, mobileShare: 0.58, rd: 'refund',
+  { id: 'biz.order_refund_confirm', name: '退订与退款确认卡', structure: '组合组件', origin: '基于内置', cat: '确认', ver: 'v2.0.1', cap: 'submittable', exp: 2340, interactRate: 85.0, clickDepth: 2.42, submitCnt: 1765, delta: '+6.2 pt', p50Sec: 6.1, mobileShare: 0.58, rd: 'refund',
     controls: [
       { name: '退款原因选择器 (RefundReasonSelect)', type: '下拉控件', clickShare: 0.44 },
       { name: '确认申请退款 (ConfirmRefundBtn)', type: '主提交按钮', clickShare: 0.41 },
       { name: '暂不退订 (CancelBtn)', type: '辅助按钮', clickShare: 0.15 }
     ]
   },
-  { id: 'biz.order_detail_card', name: '订单详情追踪卡', structure: '复合组件', origin: '基于内置', cat: '展示', ver: 'v1.4.0', cap: 'interactive_only', exp: 2590, interactRate: 44.2, clickDepth: 1.52, submitCnt: 0, delta: '+2.4 pt', p50Sec: 3.8, mobileShare: 0.61, rd: 'card' },
-  { id: 'ActionConfirmCard', name: '操作确认卡', structure: '复合组件', origin: '内置', cat: '确认', ver: 'v1.0.0', cap: 'submittable', exp: 1950, interactRate: 81.5, clickDepth: 1.24, submitCnt: 1410, delta: '+2.9 pt', p50Sec: 3.6, mobileShare: 0.45, rd: 'confirm' },
-  { id: 'MetricGroupCard', name: '核心指标展示卡', structure: '复合组件', origin: '内置', cat: '展示', ver: 'v1.0.0', cap: 'display_only', exp: 2080, interactRate: 0, clickDepth: 0, submitCnt: 0, delta: '—', p50Sec: 0, mobileShare: 0.31, rd: 'metrics' },
-  { id: 'PlanSelectCard', name: '方案比选卡', structure: '复合组件', origin: '内置', cat: '选择', ver: 'v1.1.0', cap: 'submittable', exp: 1680, interactRate: 72.6, clickDepth: 3.18, submitCnt: 965, delta: '-4.2 pt', p50Sec: 7.4, mobileShare: 0.38, rd: 'plans' },
-  { id: 'InfoCollectCard', name: '结构化信息采集卡', structure: '复合组件', origin: '内置', cat: '填写', ver: 'v1.3.0', cap: 'submittable', exp: 1540, interactRate: 69.8, clickDepth: 3.85, submitCnt: 862, delta: '+4.1 pt', p50Sec: 11.6, mobileShare: 0.47, rd: 'form' },
-  { id: 'RatingFeedbackCard', name: '满意度评价卡', structure: '复合组件', origin: '内置', cat: '填写', ver: 'v1.0.0', cap: 'submittable', exp: 1420, interactRate: 65.4, clickDepth: 2.35, submitCnt: 818, delta: '+7.5 pt', p50Sec: 4.9, mobileShare: 0.52, rd: 'rating' },
-  { id: 'ProgressTrackerCard', name: '进度状态追踪卡', structure: '复合组件', origin: '内置', cat: '展示', ver: 'v1.1.0', cap: 'display_only', exp: 1390, interactRate: 0, clickDepth: 0, submitCnt: 0, delta: '—', p50Sec: 0, mobileShare: 0.49, rd: 'steps' },
+  { id: 'biz.order_detail_card', name: '订单详情追踪卡', structure: '组合组件', origin: '基于内置', cat: '展示', ver: 'v1.4.0', cap: 'interactive_only', exp: 2590, interactRate: 44.2, clickDepth: 1.52, submitCnt: 0, delta: '+2.4 pt', p50Sec: 3.8, mobileShare: 0.61, rd: 'card' },
+  { id: 'ActionConfirmCard', name: '操作确认卡', structure: '组合组件', origin: '内置', cat: '确认', ver: 'v1.0.0', cap: 'submittable', exp: 1950, interactRate: 81.5, clickDepth: 1.24, submitCnt: 1410, delta: '+2.9 pt', p50Sec: 3.6, mobileShare: 0.45, rd: 'confirm' },
+  { id: 'MetricGroupCard', name: '核心指标展示卡', structure: '组合组件', origin: '内置', cat: '展示', ver: 'v1.0.0', cap: 'display_only', exp: 2080, interactRate: 0, clickDepth: 0, submitCnt: 0, delta: '—', p50Sec: 0, mobileShare: 0.31, rd: 'metrics' },
+  { id: 'PlanSelectCard', name: '方案比选卡', structure: '组合组件', origin: '内置', cat: '选择', ver: 'v1.1.0', cap: 'submittable', exp: 1680, interactRate: 72.6, clickDepth: 3.18, submitCnt: 965, delta: '-4.2 pt', p50Sec: 7.4, mobileShare: 0.38, rd: 'plans' },
+  { id: 'InfoCollectCard', name: '结构化信息采集卡', structure: '组合组件', origin: '内置', cat: '填写', ver: 'v1.3.0', cap: 'submittable', exp: 1540, interactRate: 69.8, clickDepth: 3.85, submitCnt: 862, delta: '+4.1 pt', p50Sec: 11.6, mobileShare: 0.47, rd: 'form' },
+  { id: 'RatingFeedbackCard', name: '满意度评价卡', structure: '组合组件', origin: '内置', cat: '填写', ver: 'v1.0.0', cap: 'submittable', exp: 1420, interactRate: 65.4, clickDepth: 2.35, submitCnt: 818, delta: '+7.5 pt', p50Sec: 4.9, mobileShare: 0.52, rd: 'rating' },
+  { id: 'ProgressTrackerCard', name: '进度状态追踪卡', structure: '组合组件', origin: '内置', cat: '展示', ver: 'v1.1.0', cap: 'display_only', exp: 1390, interactRate: 0, clickDepth: 0, submitCnt: 0, delta: '—', p50Sec: 0, mobileShare: 0.49, rd: 'steps' },
   { id: 'Prompts', name: '提示集快捷选项', structure: '单组件', origin: '内置', cat: '选择', ver: 'v2.1.0', cap: 'submittable', exp: 1280, interactRate: 51.2, clickDepth: 1.08, submitCnt: 635, delta: '+1.5 pt', p50Sec: 2.3, mobileShare: 0.50, rd: 'options' },
-  { id: 'SlotBookingCard', name: '时段预约卡', structure: '复合组件', origin: '内置', cat: '选择', ver: 'v1.0.2', cap: 'submittable', exp: 1190, interactRate: 64.5, clickDepth: 3.12, submitCnt: 584, delta: '-2.1 pt', p50Sec: 8.2, mobileShare: 0.56, rd: 'slot' },
-  { id: 'biz.aftersale_collect_card', name: '售后申请采集卡', structure: '复合组件', origin: '自定义', cat: '填写', ver: 'v1.0.0', cap: 'submittable', exp: 0, interactRate: 0, clickDepth: 0, submitCnt: 0, delta: '—', p50Sec: 0, mobileShare: 0.50, rd: 'form' }
+  { id: 'SlotBookingCard', name: '时段预约卡', structure: '组合组件', origin: '内置', cat: '选择', ver: 'v1.0.2', cap: 'submittable', exp: 1190, interactRate: 64.5, clickDepth: 3.12, submitCnt: 584, delta: '-2.1 pt', p50Sec: 8.2, mobileShare: 0.56, rd: 'slot' },
+  { id: 'biz.aftersale_collect_card', name: '售后申请采集卡', structure: '组合组件', origin: '自定义', cat: '填写', ver: 'v1.0.0', cap: 'submittable', exp: 0, interactRate: 0, clickDepth: 0, submitCnt: 0, delta: '—', p50Sec: 0, mobileShare: 0.50, rd: 'form' }
 ];
 
 const FIELD_PRESETS = {
@@ -1466,17 +1466,17 @@ const FIELD_PRESETS = {
 };
 
 const INITIAL_PAYLOAD_STREAM = [
-  { time: '12-12 22:41:18', insId: 'ins_9982a', sessId: 'sess_71a90c', userId: 'usr_20481', cmpId: 'ClarifyCard', cmpName: '需求澄清卡', ver: 'v1.2.0', structure: '复合组件', device: '桌面端', clicks: 3, action: 'submit_clarify',
+  { time: '12-12 22:41:18', insId: 'ins_9982a', sessId: 'sess_71a90c', userId: 'usr_20481', cmpId: 'ClarifyCard', cmpName: '需求澄清卡', ver: 'v1.2.0', structure: '组合组件', device: '桌面端', clicks: 3, action: 'submit_clarify',
     payload: { deployMode: '私有化部署', concurrency: '500–2000 QPS', note: '需支持内网单点登录' } },
-  { time: '12-12 22:36:05', insId: 'ins_9979d', sessId: 'sess_71a84e', userId: 'usr_19305', cmpId: 'RatingFeedbackCard', cmpName: '满意度评价卡', ver: 'v1.0.0', structure: '复合组件', device: '移动端', clicks: 2, action: 'submit_rating',
+  { time: '12-12 22:36:05', insId: 'ins_9979d', sessId: 'sess_71a84e', userId: 'usr_19305', cmpId: 'RatingFeedbackCard', cmpName: '满意度评价卡', ver: 'v1.0.0', structure: '组合组件', device: '移动端', clicks: 2, action: 'submit_rating',
     payload: { score: 5, tags: ['解答准确', '卡片操作顺滑'], comment: '改签一步到位' } },
-  { time: '12-12 22:19:47', insId: 'ins_9971f', sessId: 'sess_71a72b', userId: 'usr_31842', cmpId: 'biz.order_refund_confirm', cmpName: '退订与退款确认卡', ver: 'v2.0.1', structure: '复合组件', device: '移动端', clicks: 2, action: 'apply_refund',
+  { time: '12-12 22:19:47', insId: 'ins_9971f', sessId: 'sess_71a72b', userId: 'usr_31842', cmpId: 'biz.order_refund_confirm', cmpName: '退订与退款确认卡', ver: 'v2.0.1', structure: '组合组件', device: '移动端', clicks: 2, action: 'apply_refund',
     payload: { orderId: 'ORD-20261212-08', reason: '拍错规格重拍', refundAmount: 328.00, phone: '138****5620' } },
-  { time: '12-12 21:54:32', insId: 'ins_9964c', sessId: 'sess_71a59d', userId: 'usr_10927', cmpId: 'PlanSelectCard', cmpName: '方案比选卡', ver: 'v1.1.0', structure: '复合组件', device: '桌面端', clicks: 4, action: 'select_plan',
+  { time: '12-12 21:54:32', insId: 'ins_9964c', sessId: 'sess_71a59d', userId: 'usr_10927', cmpId: 'PlanSelectCard', cmpName: '方案比选卡', ver: 'v1.1.0', structure: '组合组件', device: '桌面端', clicks: 4, action: 'select_plan',
     payload: { selectedPlan: 'enterprise_pro', billingCycle: 'yearly', seats: 50 } },
-  { time: '12-12 21:40:11', insId: 'ins_9958b', sessId: 'sess_71a41f', userId: 'usr_28514', cmpId: 'SlotBookingCard', cmpName: '时段预约卡', ver: 'v1.0.2', structure: '复合组件', device: '移动端', clicks: 3, action: 'confirm_booking',
+  { time: '12-12 21:40:11', insId: 'ins_9958b', sessId: 'sess_71a41f', userId: 'usr_28514', cmpId: 'SlotBookingCard', cmpName: '时段预约卡', ver: 'v1.0.2', structure: '组合组件', device: '移动端', clicks: 3, action: 'confirm_booking',
     payload: { date: '2026-12-14', slot: '14:00-17:00', contact: '张**' } },
-  { time: '12-12 21:15:09', insId: 'ins_9950e', sessId: 'sess_71a28a', userId: 'usr_16409', cmpId: 'InfoCollectCard', cmpName: '结构化信息采集卡', ver: 'v1.3.0', structure: '复合组件', device: '桌面端', clicks: 4, action: 'submit_info',
+  { time: '12-12 21:15:09', insId: 'ins_9950e', sessId: 'sess_71a28a', userId: 'usr_16409', cmpId: 'InfoCollectCard', cmpName: '结构化信息采集卡', ver: 'v1.3.0', structure: '组合组件', device: '桌面端', clicks: 4, action: 'submit_info',
     payload: { issueType: '物流派送', orderNo: 'ORD-20261210-19', remark: '希望改派至丰巢柜' } }
 ];
 
@@ -1535,13 +1535,13 @@ function computeSingleDevice(c, fullExp, fullSub, dev) {
 
   const baseIr = Math.min(98, Math.max(0, c.interactRate || 0));
   const fullInteract = Math.min(fullExp, Math.max(baseIr > 0 ? 1 : 0, Math.round(fullExp * baseIr / 100)));
-  const mobIrWeight = c.structure === '复合组件' ? mShare * 0.95 : mShare * 1.02;
+  const mobIrWeight = c.structure === '组合组件' ? mShare * 0.95 : mShare * 1.02;
   const mobInteract = Math.min(mobExp, Math.max(0, Math.round(fullInteract * Math.min(0.95, mobIrWeight))));
   const dskInteract = Math.min(dskExp, Math.max(0, fullInteract - mobInteract));
   const interact = dev === 'mobile' ? mobInteract : dev === 'desktop' ? dskInteract : (mobInteract + dskInteract);
 
   const totalInterAll = mobInteract + dskInteract;
-  const baseDepth = c.clickDepth || (c.structure === '复合组件' ? 2.6 : 1.15);
+  const baseDepth = c.clickDepth || (c.structure === '组合组件' ? 2.6 : 1.15);
   const fullOps = totalInterAll > 0 ? Math.max(totalInterAll, Math.round(totalInterAll * baseDepth)) : 0;
   const mobOps = totalInterAll > 0 ? Math.max(mobInteract, Math.round(fullOps * (mobInteract / totalInterAll))) : 0;
   const dskOps = totalInterAll > 0 ? Math.max(dskInteract, fullOps - mobOps) : 0;
@@ -1649,7 +1649,7 @@ function aggregateComponents(list, ctx) {
   const exposedCmps = rows.filter(r => r.m.exp > 0).length;
   const zeroExpCmps = availCmps - exposedCmps;
   const usageRate = availCmps > 0 ? exposedCmps / availCmps * 100 : 0;
-  const compositeCmps = rows.filter(r => r.c.structure === '复合组件').length;
+  const compositeCmps = rows.filter(r => r.c.structure === '组合组件').length;
   const singleCmps = availCmps - compositeCmps;
 
   const exp = sum(rows, r => r.m.exp);
@@ -1772,7 +1772,7 @@ async function fetchLiveAnalyticsBundle(initialStream) {
     return {
       id: c.id,
       name: c.name,
-      structure: isComposite ? '复合组件' : '单组件',
+      structure: isComposite ? '组合组件' : '单组件',
       origin: isComposite ? (isOwn ? '基于内置' : '内置') : (isOwn ? '自定义' : '内置'),
       cat: CATS.includes(c.category) ? c.category : '展示',
       ver: 'v' + (c.current || 1),
@@ -1816,7 +1816,7 @@ export async function effect(root, params = []) {
   const pageEl = el('div.page.ra-page');
   const btnSpec = el('button.btn', { type: 'button', id: 'ra-btn-spec' }, [I('book'), '指标与口径']);
   const btnExport = el('button.btn.p', { type: 'button', id: 'ra-btn-export' }, [I('export'), '导出报表']);
-  const pheadEl = head('智能组件分析', '围绕组件供给、曝光触达、用户互动与触达频次四大模块，评估智能组件使用与交互表现。', [btnSpec, btnExport], null, null, productBar());
+  const pheadEl = head('数据分析', '围绕组件供给、曝光触达、用户互动与触达频次四大模块，评估智能组件使用与交互表现。', [btnSpec, btnExport], null, null, productBar());
 
   const host = el('div.ra-host');
   host.innerHTML = `
@@ -1824,7 +1824,7 @@ export async function effect(root, params = []) {
       <div class="ra-filter-left">
         <select class="ra-select" id="ra-f-structure" aria-label="组件形态筛选">
           <option value="all">全部形态</option>
-          <option value="复合组件">复合组件</option>
+          <option value="组合组件">组合组件</option>
           <option value="单组件">单组件</option>
         </select>
         <select class="ra-select" id="ra-f-device" aria-label="终端设备筛选">
@@ -1955,7 +1955,7 @@ export async function effect(root, params = []) {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-6 0v8l-2.6-1.7a1.7 1.7 0 0 0-2.4 2.3L7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-6a2.5 2.5 0 0 0-2.5-2.5H14z"/></svg>
               </span>
               互动数
-              <span class="ra-kpi-help" data-tip="有效曝光后，发生过至少 1 次有效操作的组件实例数。单组件和复合组件均按整体统计，同一实例多次操作仅计 1 次互动"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg></span>
+              <span class="ra-kpi-help" data-tip="有效曝光后，发生过至少 1 次有效操作的组件实例数。单组件和组合组件均按整体统计，同一实例多次操作仅计 1 次互动"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg></span>
             </span>
             <span class="ra-delta up" id="kpi-ir-delta">▲ 3.4 pt</span>
           </div>
@@ -2222,7 +2222,7 @@ export async function effect(root, params = []) {
                     <td>主要指标</td>
                     <td class="nm">互动数</td>
                     <td class="un">次</td>
-                    <td>有效曝光后，发生过至少 1 次有效操作的组件实例数。单组件和复合组件均按整体统计，同一实例多次操作仅计 1 次互动。</td>
+                    <td>有效曝光后，发生过至少 1 次有效操作的组件实例数。单组件和组合组件均按整体统计，同一实例多次操作仅计 1 次互动。</td>
                   </tr>
                   <tr>
                     <td><span class="ra-badge violet">用户互动</span></td>
@@ -2263,7 +2263,7 @@ export async function effect(root, params = []) {
               <div>• <b>时间维度</b>：近 7 / 14 / 30 / 90 天窗口，支持按日、按周时序聚合与环比对比</div>
               <div>• <b>Agent 维度</b>：页头切换不同接入产品 / Agent，按 Agent 独立统计可用组件供给与曝光触达</div>
               <div>• <b>组件类型</b>：选择、填写、确认、展示</div>
-              <div>• <b>组件形态与来源</b>：复合组件 vs 单组件；内置、基于内置、自定义</div>
+              <div>• <b>组件形态与来源</b>：组合组件 vs 单组件；内置、基于内置、自定义</div>
               <div>• <b>交互能力层级</b>：可交互组件（计入互动率分母）vs 纯展示组件（排除出互动率分母）</div>
               <div>• <b>终端设备</b>：桌面端 vs 移动端</div>
             </div>
@@ -2543,7 +2543,7 @@ export async function effect(root, params = []) {
         return { name: cat + '类', val: sum(sub, r => r.m.exp), color: colors[cat] || '#3E63DD' };
       });
     } else if (structTab === 'structure') {
-      items = ['复合组件', '单组件'].map((st, idx) => {
+      items = ['组合组件', '单组件'].map((st, idx) => {
         const sub = agg.rows.filter(r => r.c.structure === st);
         return { name: st, val: sum(sub, r => r.m.exp), color: idx === 0 ? '#3E63DD' : '#0D9488' };
       });
@@ -2701,7 +2701,7 @@ export async function effect(root, params = []) {
       tbody.innerHTML = filtered.map(({ c, m }) => {
         const capMeta = getInteractCapMeta(c.cap);
         const idleBadge = m.exp === 0 ? `<span class="ra-badge amber" title="统计周期内无有效曝光">无有效曝光</span>` : '';
-        const structTone = c.structure === '复合组件' ? 'blue' : 'gray';
+        const structTone = c.structure === '组合组件' ? 'blue' : 'gray';
 
         const interactHtml = c.cap === 'display_only'
           ? `<span style="color:var(--t4);font-size:12px">纯展示不计</span>`
@@ -2779,7 +2779,7 @@ export async function effect(root, params = []) {
       })).filter(g => g.agg.availCmps > 0);
     } else if (currentDim === 'structure') {
       const combos = [
-        ['复合组件', '内置'], ['复合组件', '基于内置'], ['复合组件', '自定义'],
+        ['组合组件', '内置'], ['组合组件', '基于内置'], ['组合组件', '自定义'],
         ['单组件', '内置'], ['单组件', '自定义']
       ];
       groups = combos.map(([st, ori]) => ({
@@ -2885,7 +2885,7 @@ export async function effect(root, params = []) {
     filterDevice = 'mobile'; const mobM = computeComponentMetrics(c);
     filterDevice = savedDev;
 
-    const rawControls = c.controls || (c.cap === 'display_only' ? [] : c.structure === '复合组件' ? [
+    const rawControls = c.controls || (c.cap === 'display_only' ? [] : c.structure === '组合组件' ? [
       { name: '主体交互选项区 (Body.Interactive)', type: '表单子控件', clickShare: 0.56 },
       { name: c.cap === 'submittable' ? '主操作确认按钮 (Footer.Primary)' : '操作跳转按钮 (Footer.Action)', type: '动作控件', clickShare: 0.34 },
       { name: '辅助切换 / 次要控件 (Footer.Secondary)', type: '辅助子控件', clickShare: 0.10 }
@@ -2897,7 +2897,7 @@ export async function effect(root, params = []) {
     const controlsHtml = rawControls.length && m.ops > 0 ? `
       <div class="ra-dsec">
         <h3>
-          <span>${c.structure === '复合组件' ? '复合组件内部子控件操作分布' : '控件操作次数明细'}</span>
+          <span>${c.structure === '组合组件' ? '组合组件内部子控件操作分布' : '控件操作次数明细'}</span>
           <small>同一实例多次操作仅计 1 次互动（共 ${fmt(m.interact)} 次互动 · ${fmt(m.ops)} 次操作）</small>
         </h3>
         <div style="display:flex;flex-direction:column;gap:8px">
@@ -3130,8 +3130,8 @@ export async function effect(root, params = []) {
 
   // Export buttons
   const doFullExport = () => {
-    exportComponentsCsv(getScopedComponents(), `智能组件分析报告_近${days}天.csv`);
-    toast('已导出智能组件分析 CSV');
+    exportComponentsCsv(getScopedComponents(), `数据分析报告_近${days}天.csv`);
+    toast('已导出数据分析 CSV');
   };
   byId('ra-btn-export').addEventListener('click', doFullExport);
   byId('ra-btn-table-csv').addEventListener('click', doFullExport);
@@ -3159,6 +3159,6 @@ export async function effect(root, params = []) {
 }
 
 export async function payloads(root, params = []) {
-  const { mountPayloads } = await import('./payloads.js?v=drawer3');
+  const { mountPayloads } = await import('./payloads.js?v=mx8rdqrp-294-drawer3');
   return mountPayloads(root, params, { safeCell, downloadBlob, fetchLiveAnalyticsBundle });
 }

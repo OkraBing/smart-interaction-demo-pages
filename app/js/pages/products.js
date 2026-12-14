@@ -1,4 +1,4 @@
-import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-273";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-273";const Le=`
+import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-294";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-294";const Le=`
 .shell:has(>.view>.agent-detail){min-width:0}
 .agent-detail{container-type:inline-size}
 .agent-detail-crumb{margin-bottom:var(--s3)}
@@ -803,7 +803,7 @@ async function Re(target, { initialTab = "basic" } = {}) {
     body: e("div.agent-new-form", {}, [
       fields,
       isNew ? e("div.agent-new-defaults", {}, [
-        defaultCard("layers", "组件库", "初始为空，创建后可添加通用组件或新建专属组件"),
+        defaultCard("layers", "组件库", "内置组件放进草稿箱，发布后对话里才会用到"),
         defaultCard("palette", "风格主题", `使用${initialTheme?.name || "默认主题"}，后续可在「风格主题」中配置`)
       ]) : null
     ]),

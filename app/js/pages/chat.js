@@ -1,9 +1,9 @@
 // 对话：新建对话（落地页）、对话页、对话历史。所有内容来自后端，思考过程来自真实调用记录（trace）。
-import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-273';
-import { renderInstance } from '../cards.js?v=mx8rdqrp-273-themes6';
-import { utter } from '../utter.js?v=mx8rdqrp-6c';
-import { markdown, plainText } from '../md.js?v=mx8rdqrp-273';
-import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-6';
+import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-294';
+import { renderInstance } from '../cards.js?v=mx8rdqrp-294-themes6';
+import { utter } from '../utter.js?v=mx8rdqrp-294-mx8rdqrp-6c';
+import { markdown, plainText } from '../md.js?v=mx8rdqrp-294';
+import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-294-mx8rdqrp-6';
 
 const TASK = { coding: '代码', creative: '写作', judgment: '学术写作', chat: '对话聊天', knowledge: '知识问答', data: '数据分析', planning: '多步规划' };
 const ROLE = { router: '路由器', answer: '回答', aggregator: '聚合', aggregate: '聚合', fallback: '兜底', test: '测试', generator: '组件生成', title: '生成标题' };
@@ -34,7 +34,7 @@ const bc = typeof BroadcastChannel === 'function' ? new BroadcastChannel('smart-
 if (bc) bc.onmessage = e => { dispatchEvent(new Event('conv:changed')); for (const id of [].concat(e.data?.deleted || [])) dispatchEvent(new CustomEvent('conv:deleted', { detail: id })); if (e.data?.id) dispatchEvent(new CustomEvent('conv:remote', { detail: e.data.id })); }; // v2.5 R-A514：带对话 id 的变化，正在看这个对话的其他标签页重新取
 // 2026-12-04：配置端「智能对话」复用这个对话页，用这里的钩子在标题栏右侧加按钮（用户端不设置）
 const goNew = () => (chatHooks.goNew ? chatHooks.goNew() : go('new'));
-export const chatHooks = { cardExtra: null, topActs: null, newBody: null, openConv: null, goNew: null, hero: null, noCards: null, composerLead: null }; // hero：对话体验按模式换落地页（标题、说明、示例问题、要不要路由选项）；noCards：模型路由模式不出卡片 // newBody：新建对话时多带的字段；openConv / goNew：配置端「对话体验」用自己的地址
+export const chatHooks = { pickOnly: null, cardExtra: null, topActs: null, newBody: null, openConv: null, goNew: null, hero: null, noCards: null, composerLead: null }; // hero：对话体验按模式换落地页（标题、说明、示例问题、要不要路由选项）；noCards：模型路由模式不出卡片 // newBody：新建对话时多带的字段；openConv / goNew：配置端「对话体验」用自己的地址
 export const changed = (info = {}) => { dispatchEvent(new Event('conv:changed')); try { bc?.postMessage(info); } catch {} };
 // 使用者看到的报错：配置类问题（Key、余额、模型接入、策略）统一说成服务暂时不可用，原始原因在思考过程里
 const friendly = e => (/Key|余额|模型接入|策略|Base URL|HTTPS|未配置|不可用|可用的模型|模型名称/.test(e || '') ? '模型服务暂时不可用' : e || '');
@@ -106,7 +106,9 @@ function thumbs(images) {
 
 // 工具条分左右两组：左 = 附件 + lead（联网搜索、深度思考），右 = trail（策略、模型、路由参数）+ 发送
 function composer({ placeholder, onSend, onStop, lead = [], trail = [], big = false }) {
-  const ta = el('textarea', { rows: big ? 2 : 1, placeholder, 'aria-label': '输入问题' }); // 不用 maxlength 静默截断，超出时显示字数并禁止发送（P1-23）
+  // 2026-12-14 用户定：对话体验只能点选示例问题，输入框不能打字
+  const pick = chatHooks.pickOnly?.(big) || null; if (pick) placeholder = pick;
+  const ta = el('textarea', { rows: big ? 2 : 1, placeholder, 'aria-label': '输入问题' }); if (pick) ta.readOnly = true; // 不用 maxlength 静默截断，超出时显示字数并禁止发送（P1-23）
   const files = el('div.att');
   let attached = [], images = [], warned = false;
   const send = el('button.send', { type: 'button', 'aria-label': '发送', disabled: true }, I('send'));
@@ -149,7 +151,7 @@ function composer({ placeholder, onSend, onStop, lead = [], trail = [], big = fa
     counter.title = over ? '超出字数上限，删减内容或移除附件后再发送' : '问题和附件的总字数';
     send.disabled = !running && ((!ta.value.trim() && !attached.length && !images.length) || images.some(m => m.busy) || attached.some(f => f.busy) || over);
   };
-  ta.addEventListener('paste', e => { const fs = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/')); if (fs.length) { e.preventDefault(); addFiles(fs); } });
+  ta.addEventListener('paste', e => { if (pick) { e.preventDefault(); return; } const fs = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/')); if (fs.length) { e.preventDefault(); addFiles(fs); } });
   const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(200, ta.scrollHeight) + 'px'; };
   const fire = () => {
     if (running) { onStop?.(); return; }
@@ -169,9 +171,9 @@ function composer({ placeholder, onSend, onStop, lead = [], trail = [], big = fa
     if ((wantMod && mod) || (!wantMod && !e.shiftKey && !mod)) { e.preventDefault(); if (!running) fire(); } // 生成中按 Enter 不停止回答、不清空输入（L-F301）；停止用按钮或 Esc
   });
   send.onclick = fire;
-  const node = el('div.composer', { ondragover: e => { if ([...(e.dataTransfer?.items || [])].some(x => x.kind === 'file')) { e.preventDefault(); node.classList.add('drop'); } }, ondragleave: () => node.classList.remove('drop'), ondrop: e => { node.classList.remove('drop'); if (e.dataTransfer?.files?.length) { e.preventDefault(); addFiles([...e.dataTransfer.files]); } } },
+  const node = el('div.composer' + (pick ? '.pick-only' : ''), { ondragover: e => { if (pick) return; if ([...(e.dataTransfer?.items || [])].some(x => x.kind === 'file')) { e.preventDefault(); node.classList.add('drop'); } }, ondragleave: () => node.classList.remove('drop'), ondrop: e => { node.classList.remove('drop'); if (e.dataTransfer?.files?.length) { e.preventDefault(); addFiles([...e.dataTransfer.files]); } } },
     [files, ta, el('div.bar2', {}, [
-      el('div.grp', {}, [el('button.ib.s', { type: 'button', 'aria-label': '添加图片或文件', 'data-tip': '添加图片或文件，也可以粘贴、拖入', onclick: () => fileIn.click() }, I('clip')), fileIn, ...[].concat(lead)]),
+      el('div.grp', {}, [pick ? null : el('button.ib.s', { type: 'button', 'aria-label': '添加图片或文件', 'data-tip': '添加图片或文件，也可以粘贴、拖入', onclick: () => fileIn.click() }, I('clip')), fileIn, ...[].concat(lead)]),
       el('div.grp.r', {}, [counter, ...[].concat(trail), send])])]);
   return {
     node, ta, focus: () => ta.focus(),
@@ -584,10 +586,13 @@ function whyPick(t, nm) {
   const needUi = (t.ranking || []).some(x => x.ui != null), r = [...(t.ranking || [])].filter(x => !needUi || x.supports !== false).sort((a, b) => b.score - a.score); // 只有需要组件的一轮才排除不支持组件的模型
   const w = r.find(x => x.model_id === t.final_model), s2 = r.find(x => x !== w);
   if (!w || !s2) return null;
-  const dims = [['任务质量', 'task_quality'], ['领域匹配', 'domain_quality'], ['组件能力', 'ui'], ['便宜', 'cheap']].filter(([, k]) => w[k] != null && s2[k] != null).map(([l, k]) => [l, w[k] - s2[k]]);
-  const up = dims.filter(([, d]) => d > 0.005).map(([l, d]) => `${l} +${f3(d)}`), down = dims.filter(([, d]) => d < -0.005).map(([l, d]) => `${l} −${f3(-d)}`);
-  return el('div.rc-why', {}, [el('b', {}, `选 ${nm(w.model_id)}，不选 ${nm(s2.model_id)}`),
-    el('span', {}, `综合分 ${f3(w.score)} 对 ${f3(s2.score)}${up.length ? `；领先：${up.join('、')}` : ''}${down.length ? `；落后：${down.join('、')}` : ''}`)]);
+  // 2026-12-14 用户定：说成一句话——为什么选它、和第二名比强在哪、弱在哪
+  const DIM = [['task_quality', '任务质量更高', '任务质量稍低'], ['domain_quality', '领域更匹配', '领域匹配度稍低'], ['ui', '组件能力更强', '组件能力稍弱'], ['cheap', '成本更低', '成本更高']];
+  const dims = DIM.filter(([k]) => w[k] != null && s2[k] != null).map(([k, good, bad]) => { const d = w[k] - s2[k]; return d > 0.005 ? ['up', good] : d < -0.005 ? ['down', bad] : null; }).filter(Boolean);
+  const up = dims.filter(([x]) => x === 'up').map(([, t]) => t), down = dims.filter(([x]) => x === 'down').map(([, t]) => t);
+  const why = up.length && down.length ? `它${up.join('、')}，但${down.join('、')}。` : up.length ? `它${up.join('、')}。` : down.length ? `它${down.join('、')}，但综合分仍更高。` : '';
+  return el('div.rc-why', {}, [el('b', {}, `为什么选 ${nm(w.model_id)}`),
+    el('span', {}, `综合分 ${f3(w.score)}，排第二的 ${nm(s2.model_id)} 是 ${f3(s2.score)}。${why}`)]);
 }
 function routeCot(t0, open, x, live, failed, insts) {
   const t = live ? { ...(live.route || live.intent || {}), ...Object.fromEntries(Object.entries(t0 || {}).filter(([, v]) => v != null)) } : (t0 || {});

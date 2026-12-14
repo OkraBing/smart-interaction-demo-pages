@@ -1,5 +1,5 @@
-import { el, clear, head, I, productBar } from '../core.js?v=mx8rdqrp-273';
-import { createExampleTurns } from '../mock/component-turns.js?v=exposure4';
+import { el, clear, head, I, productBar } from '../core.js?v=mx8rdqrp-294';
+import { createExampleTurns } from '../mock/component-turns.js?v=mx8rdqrp-294-exposure4';
 
 export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
   if (!document.getElementById('component-dashboard-css')) {
@@ -213,7 +213,7 @@ export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
             <dt><b>互动数</b><span>主要指标</span><small>单位 · 次</small></dt>
             <dd>
               有效曝光后，发生过至少 1
-              次有效操作的组件实例数。单组件和复合组件均按整体统计，同一实例多次操作仅计
+              次有效操作的组件实例数。单组件和组合组件均按整体统计，同一实例多次操作仅计
               1 次互动。
             </dd>
             <dt><b>互动率</b><span>衍生指标</span><small>单位 · %</small></dt>
@@ -254,7 +254,7 @@ export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
       </div>
     </dialog> `;
   const page = el('div.page.component-dashboard', {}, [
-    head('智能组件分析', '', [report], null, null, productBar()),
+    head('数据分析', '', [report], null, null, productBar()),
     dashboard,
   ]);
   clear(root, page);
@@ -340,7 +340,7 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
       'Gemini 3.8 Flash',
     ],
     device: ['桌面端', '移动端'],
-    form: ['单组件', '复合组件'],
+    form: ['单组件', '组合组件'],
     source: ['内置', '基于内置', '自定义'],
     cap: ['可提交', '仅交互', '纯展示'],
   };
@@ -674,7 +674,7 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
     exportCSV('组件明细-按' + groups[dimension], csv);
   let reportEffectiveTotal;
   report.onclick = () =>
-    exportCSV('智能组件分析报告', [
+    exportCSV('数据分析报告', [
       ['演示数据', $('since').value, $('until').value],
       ['有效曝光数', ...Array.from(cards.querySelectorAll('.panel>b'), (e) => e.textContent)],
       [reportEffectiveTotal, ...Array.from(cards.querySelectorAll('.num'), (e) => e.firstChild.textContent)],

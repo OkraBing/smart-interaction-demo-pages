@@ -72,7 +72,7 @@ export function exampleRecords(day, days, lastSecond, pid = 'assistant') {
       终端: [0, 3, 5, 7].includes(k % 9) ? '桌面端' : '移动端',
       会话ID: 'sess_' + (938019 - k * 29).toString(16),
       轮次ID: 'turn_' + (825408 - k).toString(16),
-      形态: n % 3 ? '单一组件' : '复合组件',
+      形态: n % 3 ? '单组件' : '组合组件',
       操作点击数: 1 + ((k + 2) % 4),
       回传内容: {
         [a]: x.split('|')[k < 8 ? 0 : k % 2],
@@ -168,7 +168,7 @@ function productRecords(profile, day, days, lastSecond) {
         终端: (seed + i * 37) % 100 < mobile ? '移动端' : '桌面端',
         会话ID: 'sess_' + key,
         轮次ID: 'turn_' + key,
-        形态: ['clarify', 'form', 'confirm', 'plans'].includes(id) ? '复合组件' : '单一组件',
+        形态: ['clarify', 'form', 'confirm', 'plans'].includes(id) ? '组合组件' : '单组件',
         操作点击数: 1 + (seed + i) % 4,
         回传内容: (seed + i) % 3 ? first : secondChoice,
       });
