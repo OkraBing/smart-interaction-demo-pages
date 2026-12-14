@@ -1,4 +1,5 @@
-import {el, I, table} from '../../app/js/core.js?v=mx8rdqrp-261';
+import {additions,sortableList} from './additions.mjs';
+import {el, I, table} from '../../app/js/core.js?v=mx8rdqrp-262';
 import {projectRows} from './configuration.mjs';
 
 const logo = new URL('../../app/img/logo.svg', import.meta.url).href;
@@ -224,6 +225,7 @@ function qrCodeDemo(p, emit) {
 }
 
 const renderers = {
+  ...additions,
   FloatButton: (p, emit) => actionButton((p.icon ? '↑ ' : '') + p.label, () => emit('press', {actionId: p.actionId}), p.disabled),
   Icon: p => el('span.demo-icon', {role: p.decorative ? null : 'img', 'aria-label': p.decorative ? null : p.label}, I(p.icon || p.iconId || 'check')),
   Typography: (p, emit) => stack(
@@ -320,9 +322,9 @@ const renderers = {
   Descriptions: p => stack(p.title ? el('strong', {}, p.title) : null, descriptionList(p.items, p.emptyText)),
   Empty: (p, emit) => stack(el('strong', {}, p.title), caption(p.description), p.action ? actionsBar([p.action], emit) : null),
   Image: p => stack(image(p.src, p.alt), caption(p.caption)),
-  Listy: p => stack(
+  Listy: (p,emit) => stack(
     p.title ? el('strong', {}, p.title) : null,
-    el('div.demo-scroll', {style: p.maxHeight ? 'max-height:' + p.maxHeight : null}, displayItems(p.items))
+    el('div.demo-scroll', {style: p.maxHeight ? 'max-height:' + p.maxHeight : null}, sortableList(displayItems(p.items),p,emit))
   ),
   Popover: (p, emit, s) => el('details.demo-pop', {open: Boolean(p.defaultOpen)}, [
     el('summary', {}, s.trigger?.props?.label || '点击展开气泡'),

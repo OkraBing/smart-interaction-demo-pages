@@ -1,5 +1,5 @@
 // 2026-12-10 性能：组件目录（约 1.9MB）整页只下载、解析一次；地址按内容取版本号，发版不改目录就一直走缓存
-(() => { const url = new URL('../builtin-components/catalog.json?c=87afcb13', document.currentScript?.src || location.href).href;
+(() => { const url = new URL('../builtin-components/catalog.json?c=bc1c99ce', document.currentScript?.src || location.href).href;
   window.__siaCatalog = () => (window.__siaCatP ||= fetch(url).then(r => { if (!r.ok) { window.__siaCatP = null; throw new Error('组件目录加载失败（HTTP ' + r.status + '）'); } return r.json(); })); })();
 // 组件编辑：新增单组件、新增组合组件两个页面带 ?edit=<组件 ID> 打开时进入编辑模式，这里放两个页面共用的部分。
 // 读写走配置端的 api()（app/js/core.js → 模拟数据层），保存规则和组件库原来的编辑一致：
@@ -9,8 +9,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-261', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-261', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-262', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-262', here).href;
   const viewOnly = new URLSearchParams(location.search).get('view') === 'detail';
   // 复制模式只读取原件，直到用户保存才创建新组件。
   const query = new URLSearchParams(location.search);
@@ -337,6 +337,15 @@
           def.default = r.value;
         } else delete def.default;
       }
+      // 内置图表、矩阵等使用对象数组。保存时保留条目结构，避免样例变成字符串。
+      if (def.type === 'array' && !orig.items) {
+        const rows = def.const ?? def.default ?? comp.sample?.[key];
+        if (Array.isArray(rows) && rows.length && rows.every(r => r && typeof r === 'object' && !Array.isArray(r))) {
+          def.items = {type:'object'};
+        } else if (Array.isArray(rows) && rows.length && rows.every(Number.isFinite)) {
+          def.items = {type:'number'};
+        }
+      }
       if (f.perm==='restrict' && def.default!=null && window.SiaRange) def.default=SiaRange.sample(f,def.default);
       const d = String(f.desc ?? '').trim();
       if (!d) { delete def.description; if (orig.title && !orig.description) delete def.title; }
@@ -566,7 +575,7 @@
         ...(meta.tplCss ? { tpl_css: meta.tplCss, style_tree: meta.styleTree || null } : {}) // 主题视觉 · 自定义覆盖：按结构树生成的样式
       };
       if (!interactive) def.values_schema = { type: 'object', properties: {} };
-      const r = await api('/api/v2/components/compose/save', { body: { def, inputs: { shape: meta.shape, tpl: meta.tpl, label: meta.label }, notes: [] } });
+      const r = await api('/api/v2/components/compose/save', { body: { def, inputs: { shape: meta.shape, tpl: meta.tpl, label: meta.label, ...(meta.assisted ? { assisted: true } : {}) }, notes: [] } });
       id = r.component_id;
     }
     if (meta.publish) {
@@ -1263,7 +1272,7 @@
     SPEC, rangeText, levelOf, typeOf, rangeOf, valueText, splitList,
     parsePrompt, editorPrompt, intentOf, splitCode, joinCode,
     buildBody, changedKeys, changeNote, LABELS, same, clone,
-    createComponent, publishDraft, currentGroup, fitSample, TEMPLATE_OF_TYPE, TEMPLATE_OF_COMPOSITE,
+    createComponent, publishDraft, currentGroup, scopeCtx, fitSample, TEMPLATE_OF_TYPE, TEMPLATE_OF_COMPOSITE,
     header, notice, blockedLink, missing, toast, footer, guardLeave, ready, hide, mountTester, slugTaken, nameTaken
   };
 })();

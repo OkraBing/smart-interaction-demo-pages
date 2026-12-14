@@ -9,15 +9,16 @@
     payloads: S('<path class="d" d="M3.5 13h5l1.3 2.5h4.4l1.3-2.5h5V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18z"/><path d="M3.5 13h5l1.3 2.5h4.4l1.3-2.5h5M3.5 13l2.2-6.6A2 2 0 0 1 7.6 5h8.8a2 2 0 0 1 1.9 1.4l2.2 6.6V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18z"/>'),
     policies: S('<circle class="d" cx="6" cy="18" r="2.5"/><circle class="d" cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>'),
     routing: S('<circle class="d" cx="6" cy="6" r="2.2"/><circle class="d" cx="6" cy="18" r="2.2"/><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><path d="M6 8.2v7.6M11 6h9M11 12h6M11 18h9"/>'),
+    "builtin/browse": S('<path class="d" d="M12 6.5c-2-1.6-4.6-2.2-8-2v13c3.4-.2 6 .4 8 2 2-1.6 4.6-2.2 8-2v-13c-3.4-.2-6 .4-8 2z"/><path d="M12 6.5c-2-1.6-4.6-2.2-8-2v13c3.4-.2 6 .4 8 2 2-1.6 4.6-2.2 8-2v-13c-3.4-.2-6 .4-8 2zM12 6.5v13"/>'),
     models: S('<rect class="d" x="6" y="6" width="12" height="12" rx="3"/><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3M10 10h4v4h-4z"/>'),
     profiles: S('<path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/><circle class="d" cx="15" cy="7" r="2.5"/><circle class="d" cx="9" cy="17" r="2.5"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/>'),
     products: S('<path d="M9 3.5v4M15 3.5v4"/><path class="d" d="M6.5 7.5h11V11a5.5 5.5 0 0 1-11 0z"/><path d="M6.5 7.5h11V11a5.5 5.5 0 0 1-11 0zM12 16.5v4"/>'),
   };
   const NAV = [
     ["智能对话", [["try", "对话体验"]]],
-    ["智能交互", [["library", "组件库"], ["themes", "风格主题"], ["effect", "数据分析"], ["payloads", "回传数据"]]],
+    ["智能交互", [["library", "交互组件"], ["themes", "风格主题"], ["effect", "数据分析"], ["payloads", "回传数据"]]],
     ["智能路由", [["policies", "路由策略"], ["routing", "智能路由分析"]]],
-    ["系统设置", [["models", "模型管理"], ["profiles", "模型画像"], ["products", "Agent 管理"]]],
+    ["系统设置", [["models", "模型管理"], ["profiles", "模型画像"], ["products", "Agent 管理"], ["builtin/browse", "基础组件"]]],
   ];
   const css = `.design-nav{display:flex;flex-direction:column}
 .design-nav .nav-row{display:flex!important;align-items:center;gap:10px;height:36px;padding:0 12px!important;border-radius:8px;font-size:13px;color:#151922;text-decoration:none}

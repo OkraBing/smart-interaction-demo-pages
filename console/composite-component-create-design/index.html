@@ -814,7 +814,7 @@
     <div class="tp">智能对话</div>
     <a class="nav-row" href="../#/try">对话体验</a>
     <div class="tp">智能交互</div>
-    <a class="nav-row" href="../#/library" aria-current="page">组件库</a>
+    <a class="nav-row" href="../#/library" aria-current="page">交互组件</a>
     <a class="nav-row" href="../#/themes">风格主题</a>
     <a class="nav-row" href="../#/effect">数据分析</a>
     <div class="tp">智能路由</div>
@@ -876,9 +876,10 @@
                     </div>
                   </div>
                   <div class="field" id="field-tpl">
-                    <label class="req" for="f-tpl">内置组合组件</label>
+                    <label for="f-tpl">内置组合模板</label>
                     <select id="f-tpl" class="in">
-                      <option value="entity_detail_card" selected>EntityDetailCard 对象详情卡</option>
+                      <option value="blank_free">默认示例 · 账单核销卡</option>
+                      <option value="entity_detail_card">EntityDetailCard 对象详情卡</option>
                       <option value="action_confirm_card">ActionConfirmCard 操作确认卡</option>
                       <option value="clarify_card">ClarifyCard 需求澄清卡</option>
                       <option value="plan_select_card">PlanSelectCard 方案比选卡</option>
@@ -1379,11 +1380,11 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-261"></script>
-<script src="../shared/style-parts.js?v=mx8rdqrp-261"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-262"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-262"></script>
 <script src="../../app/js/param-range.js"></script>
 <script src="../shared/range-input.js"></script>
-<script src="../shared/component-edit.js?v=range-1"></script>
+<script src="../shared/component-edit.js?v=range-extra1"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1649,6 +1650,11 @@
       ]
     },
 
+    empty_canvas: {
+      name: '', id: '', container: 'flex', cat: '展示', tags: '', desc: '', prompt: '',
+      userMsg: '', botMsg: '', mock: {}, testQueries: [],
+      children: [], params: [], bindings: [], events: [], returns: []
+    },
     blank_free: {
       parentId: null,
       name: '账单核销卡',
@@ -1917,6 +1923,11 @@
     const p = presets[key] || presets.entity_detail_card;
     state.preset = presets[key] ? key : 'entity_detail_card';
     state.container = p.container || 'card';
+    const utter = $('cx-utter');
+    if (p.utterance || utter.dataset.fromTemplate) {
+      utter.value = p.utterance || utter.defaultValue;
+      utter.dataset.fromTemplate = p.utterance ? '1' : '';
+    }
 
     if (!keepBasic) {
       state.aiMode = p.aiMode || 'ai_fill';
@@ -1932,7 +1943,7 @@
         return `## 组件是什么\n${p.desc}\n\n## 适用场景\n${P.when || p.desc}\n\n## 调用规则\n- 单轮对话最多调用 1 次。\n- 用户可能这样问：\n${ex}`;
       })();
     }
-    if (state.preset !== 'blank_free') $('f-tpl').value = state.preset;
+    $('f-tpl').value = state.preset;
     $('c-ai-flex').value = 'locked';
     $('c-max-children').value = String(MAX_CHILDREN);
 
@@ -3311,16 +3322,20 @@
     }
   }
 
+  function checkLabel(id, title) {
+    return `步骤 ${getSteps().findIndex(step => step.id === id) + 1} · ${title}`;
+  }
+
   function getChecks() {
     const n = enabledCount();
     const budget = budgetInfo();
     return [
-      { label: '步骤 1 · 基本信息', ok: !!($('f-name').value.trim() && $('f-id').value.trim() && !window.slugState?.msg) },
-      { label: `步骤 3 · 组件编排（2–${maxChildren()} 个子组件）`, ok: n >= 2 && overLimitCount() === 0 },
-      { label: '步骤 2 · 组件描述', ok: $('f-prompt').value.trim().length >= 20 },
-      { label: '步骤 3 · 子组件取值范围', ok: !invalidChildRange() },
-      { label: '步骤 3 · 参数字段与取值范围', ok: state.params.length >= 1 && !getRangeMissing().length && !getFixedMissing().length && !getFactRiskFields().length },
-      { label: '步骤 3 · 参数字段的事件回传', ok: !getUnboundEvents().length && state.returns.every(r => r.name.trim()) },
+      { label: checkLabel('basic', '基本信息'), ok: !!($('f-name').value.trim() && $('f-id').value.trim() && !window.slugState?.msg) },
+      { label: checkLabel('compose', `组件编排（2–${maxChildren()} 个子组件）`), ok: n >= 2 && overLimitCount() === 0 },
+      { label: checkLabel('ai', '组件描述'), ok: $('f-prompt').value.trim().length >= 20 },
+      { label: checkLabel('compose', '子组件取值范围'), ok: !invalidChildRange() },
+      { label: checkLabel('compose', '参数字段与取值范围'), ok: state.params.length >= 1 && !getRangeMissing().length && !getFixedMissing().length && !getFactRiskFields().length },
+      { label: checkLabel('compose', '参数字段的事件回传'), ok: !getUnboundEvents().length && state.returns.every(r => r.name.trim()) },
       { label: '候选 token 预算', ok: !budget.over, bad: '超出预算' }
     ];
   }
@@ -3537,7 +3552,7 @@
     const locked = isLocked();
     $('csrc-builtin').classList.toggle('on', isBuiltin);
     $('csrc-blank').classList.toggle('on', !isBuiltin);
-    $('field-tpl').hidden = !isBuiltin;
+    $('field-tpl').hidden = !!window.SiaEdit?.active;
     $('field-derive').hidden = !isBuiltin;
 
     document.querySelectorAll('[data-derive]').forEach(b => {
@@ -3604,13 +3619,54 @@
     try {
       const cat = await window.__siaCatalog();
       // 和内置组件库一样：按目录分组和顺序列出，隐藏的分组也一样；只作子组件的照样能放进组合卡片
+      // 保留模板内部的数据联动，画布以整卡为单位编辑属性。
+      for (const entry of cat.groups['内置组合组件'] || []) {
+        const m = entry.metadata, key = m.tpl_key;
+        if (!key || presets[key]) continue;
+        CB_REG[m.name] = { cn: m.display_name, en: m.name, id: m.component_id, lw: m.layout_width };
+        CB_STARTERS.push([key, m.display_name]);
+        $('f-tpl').add(new Option(m.display_name, key));
+        const content = cbNewChild(m.name);
+        const heading = { ...cbNewChild('Typography'), slot: 'header', alias: '卡片标题',
+          propCfg: { text: { perm: 'fixed', def: m.display_name }, strong: { perm: 'fixed', def: 'true' } } };
+        const fields = Object.values(entry.props_schema).flatMap(group => Object.values(group));
+        const params = fields.map(f => ({
+          name: f.name, desc: f.label, req: f.required, def: f.default,
+          type: f.enum ? 'enum' : f.type.endsWith('[]') ? 'array' : f.type,
+          perm: CHILD_PERM[f.ai_access.access], enumVals: f.enum?.join(', ')
+        }));
+        const output = entry.event_schema.events.find(e => ['onSubmit','onSelect','onChange'].includes(e.name));
+        const returns = Object.entries(output?.payload_schema.properties || {}).map(([name,type]) => ({
+          name, type: type.endsWith('[]') ? 'array' : type, childUid: content.uid, req: false
+        }));
+        presets[key] = {
+          parentId: m.component_id, name: m.display_name, id: key, container: 'card',
+          cat: '展示', tags: m.display_name, desc: m.description, prompt: m.description,
+          utterance: ({
+            ChartCard: '请分析所选数据', FileDeliveryCard: '我已查看交付文件', SourceCard: '请解释这条引用',
+            TaskListCard: '请更新任务进度', ComparisonCard: '请使用所选版本', FilterCard: '请按这些条件筛选',
+            ScheduleCard: '请确认所选日程', EditableContentCard: '请使用修改后的内容'
+          })[m.name] || m.display_name,
+          userMsg: m.description, botMsg: '请查看下方内容', mock: Object.fromEntries(fields.map(f => [f.name, f.default])), testQueries: [{q: m.description, hit: true}],
+          children: [heading, content], params, events: [], returns,
+          bindings: fields.map(f => ({ childUid: content.uid, prop: f.name, source: 'param', expr: f.name }))
+        };
+      }
+      if (qTpl && CB_STARTERS.some(([k]) => k === qTpl) && state.preset === 'blank_free'
+          && !window.SiaEdit?.active && qSource !== 'blank' && $('f-name').value === presets.blank_free.name) {
+        loadPreset(qTpl);
+        renderAll();
+      }
+      for (const {metadata:m} of Object.values(cat.legacy || {})) {
+        CB_REG[m.name] = {cn:m.display_name, en:m.name, id:m.component_id, lw:m.layout_width};
+      }
       CB_PALETTE = [];
       for (const [g, list] of Object.entries(cat.groups || {})) {
         if (CB_HIDDEN_GROUPS.includes(g)) continue;
         const keys = list.filter(e => !CB_NOT_IN_CARD.has(e.metadata.component_id)).map(e => { const m = e.metadata; CB_REG[m.name] = { cn: m.display_name, en: m.name, id: m.component_id, sub: !m.ai_selectable, lw: m.layout_width || null }; return m.name; });
         if (keys.length) CB_PALETTE.push([g, keys]);
       }
-    } catch {}
+    } catch (error) { console.error(error.stack); }
     try {
       const E = window.SiaEdit; let pid = 'assistant';
       try { pid = localStorage.getItem('sia-cur-product') || 'assistant'; } catch {}
@@ -4097,7 +4153,7 @@
   }
   // 拖进来的组件直接画成真实组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard）
   let cbBt = null;
-  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-261').catch(() => null));
+  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-262-extra1').catch(() => null));
   const cbParams = c => {
     const out = {};
     const props = childProps(c.comp);
@@ -4135,7 +4191,9 @@
     for (const slot of slots) {
       slot.dataset.done = '1';
       const c = state.children.find(x => x.uid === slot.dataset.btuid); if (!c) continue;
-      try { const node = await mod.renderBuiltinCard(slot.dataset.bt, cbParams(c), () => {}); if (node && slot.isConnected) { slot.style.minHeight = ''; const wrap = document.createElement('div'); wrap.className = 'builtin-page cb-btwrap'; wrap.append(node); slot.replaceChildren(wrap); } /* 内置组件的示例样式挂在 .builtin-page 下 */ } catch {}
+      try { const node = await mod.renderBuiltinCard(slot.dataset.bt, cbParams(c), (event, data) => {
+        $('pv-log').textContent = '事件回传：' + c.alias + '.' + event + ' ' + JSON.stringify(data);
+      }); if (node && slot.isConnected) { slot.style.minHeight = ''; const wrap = document.createElement('div'); wrap.className = 'builtin-page cb-btwrap'; wrap.append(node); slot.replaceChildren(wrap); } /* 内置组件的示例样式挂在 .builtin-page 下 */ } catch {}
     }
   }
   // 保留画布节点上的拖放监听器，测试弹窗始终读取干净的交互卡片。
@@ -4152,7 +4210,7 @@
   };
   // ===== 绑定动作（2026-12-10 用户定：同单组件，另加「关键动作」） =====
   const cx = { ret: true, trigger: '', link: 'chat', url: '', fn: '' };
-  const CX_ACTS = /^(Button|Select|Radio|Checkbox|Switch|Rate|Segmented|Input|InputNumber|DatePicker|TimePicker|Slider|Cascader|TreeSelect|Upload|Form|PlanGrid)$/;
+  const CX_ACTS = /^(Button|Select|Radio|Checkbox|Switch|Rate|Segmented|Input|InputNumber|DatePicker|TimePicker|Slider|Cascader|TreeSelect|Upload|Form|PlanGrid|CheckCard|Suggestion|TimeSlotPicker|Chart|ChartCard|TaskListCard|FilterCard|EditableContentCard|ComparisonCard|ScheduleCard|FileDeliveryCard|SourceCard)$/;
   function cxRender() {
     const box = $('cx-bind'); if (!box) return;
     box.querySelectorAll('#cx-ret [data-v]').forEach(b => { b.classList.toggle('on', (b.dataset.v === 'yes') === cx.ret); b.onclick = () => { cx.ret = b.dataset.v === 'yes'; cxRender(); }; });
@@ -4185,7 +4243,21 @@
     loadPreset('blank_free');
     renderAll();
   };
-  $('f-tpl').onchange = e => { state.createSource = 'builtin'; loadPreset(e.target.value); renderAll(); };
+  let templateEdited = false;
+  document.addEventListener('input', e => {
+    if (e.isTrusted && e.target.id !== 'f-tpl' && !e.target.closest('#pv-canvas')) templateEdited = true;
+  });
+  $('f-tpl').onchange = e => {
+    if (templateEdited && !confirm('切换模板将替换当前组件信息和画布内容，继续吗？')) {
+      e.target.value = state.preset;
+      return;
+    }
+    state.createSource = 'blank';
+    loadPreset(e.target.value);
+    templateEdited = false;
+    cb.sel = cb.openF = null;
+    renderAll();
+  };
   $('f-cat').onchange = () => { renderSchema(); };
 
   function setDeriveMode(mode) {
@@ -4557,7 +4629,7 @@
     const cat = $('f-cat').value;
     // 2026-12-10 审查：组合卡片按画布结构渲染（内置卡片 basic.card + compose），不再套一个按类型挑的模板——套模板时参数对不上，卡片渲染不出来，不能发布
     const renderer = 'builtin';
-    const INPUTS = /^(Input|InputNumber|Select|Radio|Checkbox|Switch|DatePicker|TimePicker|Slider|Rate|Cascader|TreeSelect|AutoComplete|Mentions|Transfer|Upload|ColorPicker|Form|Segmented|Button|PlanGrid)$/;
+    const INPUTS = /^(Input|InputNumber|Select|Radio|Checkbox|Switch|DatePicker|TimePicker|Slider|Rate|Cascader|TreeSelect|AutoComplete|Mentions|Transfer|Upload|ColorPicker|Form|Segmented|Button|PlanGrid|CheckCard|TimeSlotPicker|Suggestion|ChartCard|TaskListCard|ComparisonCard|ScheduleCard|FilterCard|EditableContentCard)$/;
     const kind = state.children.some(c => c.enabled && INPUTS.test(c.comp)) ? 'interactive' : 'display';
     const btns = footerButtons();
     const primary = btns.find(b => b.variant === 'primary' || b.variant === 'danger') || btns[0];
@@ -4912,8 +4984,8 @@
       const t = textsOf();
       const paramsOk = state.params.length >= 1 && !getRangeMissing().length && !fixedMissing().length && !getFactRiskFields().length;
       return [
-        ...getChecks0().map(c => (c.label === '步骤 1 · 基本信息' ? { ...c, label: '步骤 1 · 基本信息（名称 1–20 字）', ok: !!name && name.length <= 20 }
-          : c.label === '步骤 3 · 参数字段与取值范围' ? { ...c, ok: paramsOk } : c)),
+        ...getChecks0().map(c => (c.label === checkLabel('basic', '基本信息') ? { ...c, label: checkLabel('basic', '基本信息（名称 1–20 字）'), ok: !!name && name.length <= 20 }
+          : c.label === checkLabel('compose', '参数字段与取值范围') ? { ...c, ok: paramsOk } : c)),
         { label: 'AI 使用说明 ·「何时使用」至少 6 个字', ok: intent.length >= 6 },
         ...(t ? [{ label: '按钮文案', ok: !!t.submit && (!buttonOf('skip') || !!t.skip) }] : []),
         ...(errors.length ? [{ label: `参数值 · ${errors.join('；')}`, ok: false }] : [])
@@ -5024,10 +5096,23 @@
 
   const qs = new URLSearchParams(location.search);
   const qTpl = qs.get('tpl');
+  if (qs.get('from') === 'picker') {
+    const back = document.querySelector('.pback-btn');
+    back.href = '../#/builtin/pick';
+    back.setAttribute('aria-label', '返回选择基础组件');
+    back.nextElementSibling.textContent = '从基础组件构建 / 配置组合组件';
+    document.querySelector('h1').textContent = document.title = '配置组合组件';
+  }
   const qSource = qs.get('source');
   const qDerive = qs.get('derive');
   if (qDerive === 'structure' || qDerive === 'copy') state.deriveMode = 'copy';
-  if (qSource === 'blank' || qTpl === 'blank_free') {
+  if (qSource === 'free' && !window.SiaEdit?.active && !window.SiaEdit?.viewOnly) {
+    state.createSource = 'blank';
+    state.step = 'basic';
+    document.querySelector('h1').textContent = document.title = '自由组合搭建';
+    document.querySelector('.pback-btn').nextElementSibling.textContent = '组件库 / 自由组合搭建';
+    loadPreset('empty_canvas');
+  } else if (qSource === 'blank' || qTpl === 'blank_free') {
     state.createSource = 'blank';
     loadPreset('blank_free');
   } else {
@@ -5086,13 +5171,13 @@
   // 内置组件目录：子组件的「属性」展开要用，按组件名（Button、Tag…）索引
   window.__siaCatalog().catch(() => null).then(c => {
     if (!c) return;
-    CHILD_CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.name, e]));
+    CHILD_CATALOG = Object.fromEntries([...Object.values(c.groups || {}).flat(), ...Object.values(c.legacy || {})].map(e => [e.metadata.name, e]));
     renderChildrenTable();
   }).catch(() => {});
 })();
 </script>
 <script src="../shared/component-view.js"></script>
-<script src="../shared/nav.js?v=mx8rdqrp-261"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-261"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-262-nav3"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-262"></script>
 </body>
 </html>

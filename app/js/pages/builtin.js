@@ -1,5 +1,7 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-261';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-261';
+import {customBasics, editBasic, codePreview} from './basic-code.js';
+import {additions,sortableList} from '../../../console/builtin-components/additions.mjs?v=extra1';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-262';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-262';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -662,6 +664,7 @@ function qrCodeDemo(p, emit) {
 }
 
 const renderers = {
+  ...additions,
   FloatButton: (p, emit) => el('button.btn.demo-float', {
     type: 'button', 'data-variant': p.variant, 'data-shape': p.shape, disabled: Boolean(p.disabled),
     'aria-label': p.label, onclick: () => emit('press', {actionId: p.actionId})
@@ -799,9 +802,9 @@ const renderers = {
   Descriptions: p => stack(p.title ? el('strong', {}, p.title) : null, descriptionList(p.items, p.emptyText)),
   Empty: (p, emit) => stack(el('strong', {}, p.title), caption(p.description), p.action ? actionsBar([p.action], emit) : null),
   Image: p => stack(image(p.src, p.alt), caption(p.caption)),
-  Listy: p => el('div.demo-stack.demo-list', {'data-variant': p.variant, 'data-density': p.density}, [
+  Listy: (p,emit) => el('div.demo-stack.demo-list', {'data-variant': p.variant, 'data-density': p.density}, [
     p.title ? el('strong', {}, p.title) : null,
-    el('div.demo-scroll', {style: p.maxHeight ? 'max-height:' + p.maxHeight : null}, displayItems(p.items))
+    el('div.demo-scroll', {style: p.maxHeight ? 'max-height:' + p.maxHeight : null}, sortableList(displayItems(p.items),p,emit))
   ]),
   Popover: (p, emit, s) => el('details.demo-pop', {open: Boolean(p.defaultOpen)}, [
     el('summary', {}, s.trigger?.props?.label || '点击展开气泡'),
@@ -1000,8 +1003,8 @@ const renderers = {
   }
 };
 
-function renderDemo(name, props, emit, defaultComposition = {}) {
-  const rendered = renderers[name]?.(props, emit, defaultComposition) ?? null;
+function renderDemo(name, props, emit, defaultComposition = {}, preview = false) {
+  const rendered = renderers[name]?.(props, emit, defaultComposition, preview) ?? null;
   return rendered ? applyFreeStyles(applyDemoAppearance(rendered, props, name), props) : null;
 }
   return { applyFreeStyles, renderDemo };
@@ -1665,7 +1668,7 @@ function createPreview(component, onConfigurationChange) {
 
 // 对话卡片用：按内置组件画一份可交互的样子。params 是组件实例的参数（新旧属性名都认），
 // emit(事件名, 载荷, 原始事件名) 接卡片里的操作。和上面的预览用同一套渲染。
-function renderCardSample(component, params = {}, emit = () => {}) {
+function renderCardSample(component, params = {}, emit = () => {}, preview = false) {
   const id = component.metadata.component_id;
   const name = component.metadata.name;
   const fields = componentProperties(component);
@@ -1690,7 +1693,11 @@ function renderCardSample(component, params = {}, emit = () => {}) {
       : {key: String(item), label: String(item)});
   }
   Object.assign(configuration, p);
-  const named = (event, payload) => emit(eventName(id, event), payload, event);
+  const named = (event, payload) => {
+    // 新组件自行维护播放、展开、选中等状态，宿主无需重新创建 DOM。
+    const local = Object.hasOwn(additions, name) || (name === 'Listy' && event === 'onReorder');
+    emit(eventName(id, event), payload, event, local);
+  };
   if (name === 'Button') {
     const button = createButton(toLegacyProps(id, configuration), {onAction: payload => emit('onClick', payload, 'press')});
     button.setState(configuration.loading ? 'loading' : configuration.disabled ? 'disabled' : 'ready');
@@ -1706,7 +1713,7 @@ function renderCardSample(component, params = {}, emit = () => {}) {
   const legacy = toLegacyProps(id, configuration);
   if (name === 'DatePicker') return applyDemoAppearance(datePreview(legacy, named), legacy);
   if (name === 'Form' || name === 'ProForm') return applyDemoAppearance(formPreview(legacy, named, {}, name === 'Form'), legacy);
-  return renderDemo(name, legacy, named, legacyComposition(component.composition_schema?.default_composition || {}));
+  return renderDemo(name, legacy, named, legacyComposition(component.composition_schema?.default_composition || {}), preview);
 }
   return { createPreview, renderCardSample };
 })();
@@ -2803,9 +2810,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 @media (max-width:1280px) {
   .builtin-page .builtin-work { padding:16px 20px 24px }
 }
-@media (max-width:1100px) {
-  .shell:has(> .view > .builtin-page) > .tree { display:none }
-}
+
 @media (min-width:961px) {
   .builtin-page .panels { flex:1; min-height:480px; grid-template-columns:minmax(0,1.35fr) minmax(380px,.9fr); grid-template-rows:minmax(0,1fr) }
 }
@@ -3169,7 +3174,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .demo-typography[data-variant=quote] .demo-text { border-inline-start:3px solid var(--line3); padding-inline-start:8px }
 `}));
 
-const catalogUrl = siteUrl('console/builtin-components/catalog.json?c=87afcb13');
+const catalogUrl = siteUrl('console/builtin-components/catalog.json?c=bc1c99ce');
 let catalogCache = null;
 let lastSelectedId = null;
 
@@ -3186,9 +3191,13 @@ const fixCatalogText = text => typeof text === 'string'
 
 // 内置组件库不展示的组件（内置组合、布局、导航等）：被别的组件当替代项提到时，写中文名、不放链接
 const HIDDEN_NAMES = new Map();
+const compositeRenderers = new Map();
 function applyThemeOwnership(catalog) {
   for (const [g, list] of Object.entries(catalog.groups)) if (['内置组合组件', '布局', '导航', '装饰与辅助', '复合业务组件'].includes(g)) for (const c of list) HIDDEN_NAMES.set(c.metadata.component_id, (c.metadata.kind === 'composite' ? '内置组合「' + c.metadata.display_name + '」' : c.metadata.display_name));
-  // 2026-12-10 用户定：内置组件库只放基础组件，4 个内置组合组件不在这里展示（组合卡片在组件库里）
+  // 2026-12-10 用户定：内置组件库只放基础组件，内置组合组件不在这里展示（组合卡片在组件库里）
+  for (const c of catalog.groups['内置组合组件'] || []) {
+    compositeRenderers.set(c.metadata.component_id, c);
+  }
   delete catalog.groups['内置组合组件'];
   // 2026-12-10 用户定：布局、导航、装饰与辅助类先不放
   for (const g of ['布局', '导航', '装饰与辅助', '复合业务组件']) delete catalog.groups[g]; // 高级组件（复合业务组件）2026-12-10 也删掉
@@ -3223,21 +3232,33 @@ function loadCatalog() {
 // 2026-12-10：不再在空闲时预先下载组件目录（近 2MB），用到内置组件时才加载
 
 // 对话卡片、组件库预览用：按内置组件 ID 渲染。找不到这个组件时返回 null
-export async function renderBuiltinCard(componentId, params, emit) {
+export async function renderBuiltinCard(componentId, params, emit, {preview = false} = {}) {
   const catalog = await loadCatalog();
-  const component = Object.values(catalog.groups).flat().find(item => item.metadata.component_id === componentId);
-  return component ? renderCardSample(component, params, emit) : null;
+  const component = compositeRenderers.get(componentId) || catalog.legacy?.[componentId] || Object.values(catalog.groups).flat().find(item => item.metadata.component_id === componentId);
+  return component ? renderCardSample(component, params, emit, preview) : null;
+}
+
+// 构建和浏览入口共用模板目录，不修改对话渲染使用的基础组件目录。
+async function loadBuildCatalog(includeDrafts=false) {
+  const catalog = await loadCatalog();
+  const templates = [...compositeRenderers.values()].filter(c => c.metadata.tpl_key);
+  const custom=customBasics(includeDrafts);
+  return {...catalog, groups: {...(custom.length?{'自定义':custom}:{}), ...catalog.groups, '内置组合组件': templates}};
 }
 
 export async function builtin(container, params = []) {
-  // 内置组件库从组件库进入，侧栏高亮「组件库」
-  setTimeout(() => document.querySelectorAll('.tree .tc').forEach(b => { const on = b.textContent.trim() === '组件库'; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }));
+  if (params[0] === 'code') return editBasic(container, params[1]);
+  if (params[0] === 'pick') {
+    const {pickComponent} = await import('./component-picker.js?v=basic4');
+    return pickComponent(container, loadBuildCatalog, aiSelection, (c, emit) =>
+      c.files ? codePreview(c.files) : renderCardSample(c, demoConfiguration(c), emit, true), params[1] === 'new');
+  }
   const browsing = params[0] === 'browse';
   if (browsing) {
     params = params.slice(1);
     if (!params.length) {
-      const {browseComponents} = await import('./browse-components.js');
-      return browseComponents(container, loadCatalog, aiSelection, c => renderCardSample(c, demoConfiguration(c)));
+      const {browseComponents} = await import('./browse-components.js?v=version3');
+      return browseComponents(container, () => loadBuildCatalog(true), aiSelection, c => renderCardSample(c, demoConfiguration(c), undefined, true));
     }
   }
   if (!params[0]) return renderBuiltinList(container);
@@ -3305,8 +3326,8 @@ export async function builtin(container, params = []) {
     clear(statusBox, loading(4));
     detailSection.hidden = true;
     try {
-      const [{groups, types: catalogTypes}, themeList] = await Promise.all([
-        loadCatalog(),
+      const [{groups, legacy, types: catalogTypes}, themeList] = await Promise.all([
+        browsing ? loadBuildCatalog() : loadCatalog(),
         api('/api/v2/themes').then(result => result.themes || []).catch(() => [])
       ]);
       const systemTheme = themeList.find(theme => theme.builtin);
@@ -3334,6 +3355,7 @@ export async function builtin(container, params = []) {
       panels.append(styleCanvas);
       const categories = Object.keys(groups);
       const entries = Object.values(groups).flat();
+      if (legacy?.[params[0]]) entries.push(legacy[params[0]]);
       const byId = new Map(entries.flatMap(entry => [
         [entry.metadata.component_id, entry],
         [entry.metadata.name, entry]
@@ -3533,7 +3555,7 @@ export async function builtin(container, params = []) {
         showReference(active !== 'overview');
         viewer.src = (composite
           ? './composite-component-create-design/?tpl=' + encodeURIComponent(metadata.tpl_key || 'entity_detail_card')
-          : './single-component-create-design/?builtin=' + encodeURIComponent(metadata.component_id)) + '&view=detail';
+          : './single-component-create-design/?builtin=' + encodeURIComponent(metadata.component_id)) + '&view=detail' + (metadata.component_id === 'basic.chart' ? '&preview=chart2' : '');
         const createHref = composite
           ? `./composite-component-create-design/?tpl=${encodeURIComponent(metadata.tpl_key || 'entity_detail_card')}`
           : selection.selectable ? `./single-component-create-design/?builtin=${encodeURIComponent(metadata.component_id)}` : null;
@@ -3560,7 +3582,7 @@ export async function builtin(container, params = []) {
             el('span.detail-meta', {}, [el('code', {}, metadata.component_id), tokens ? ' · 进入候选约 ' + tokens + ' tokens' : null, metadata.layout_width ? ` · 组合卡片里占 电脑 ${({12: '1/1', 8: '2/3', 6: '1/2', 4: '1/3'})[metadata.layout_width.pc] || metadata.layout_width.pc + '/12'} · 手机 ${({12: '1/1', 8: '2/3', 6: '1/2', 4: '1/3'})[metadata.layout_width.mobile] || metadata.layout_width.mobile + '/12'}` : null])
           ]);
         detailHeader.replaceChildren(el('div.detail-header', {}, [
-          el('a.detail-back', {href: browsing ? '#/builtin/browse' : '#/builtin'}, [I('left'), browsing ? '浏览基础组件' : '内置组件库']),
+          el('a.detail-back', {href: browsing ? '#/builtin/browse' : '#/builtin'}, [I('left'), browsing ? '基础组件' : '内置组件库']),
           el('div.detail-head-top', {}, [
             el('h1.detail-title', {tabindex: -1}, [
               metadata.display_name,

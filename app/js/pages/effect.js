@@ -1,5 +1,5 @@
-import { mountComponentDashboard } from './component-dashboard.js';
-import { el, clear, toast, go, head, I, productBar, curProductId, api } from '../core.js?v=mx8rdqrp-261';
+import { mountComponentDashboard } from './component-dashboard.js?v=exposure4';
+import { el, clear, toast, go, head, I, productBar, curProductId, api } from '../core.js?v=mx8rdqrp-262';
 
 const STYLE_ID = 'sia-analytics-v3-style';
 
@@ -1847,7 +1847,7 @@ export async function effect(root, params = []) {
     <div id="ra-view-overview" class="ra-stack">
       <!-- 1. 三大核心模块（组件供给 / 曝光触达 / 用户互动）指标矩阵 -->
       <section class="ra-kpi-grid" aria-label="组件供给、曝光触达与用户互动指标">
-        <!-- Card 1: 组件供给（可用组件数 / 有曝光组件数 / 组件使用率） -->
+        <!-- Card 1: 组件供给（可用组件数 / 有效曝光组件数 / 组件使用率） -->
         <div class="ra-kpi-card" data-kpi="cmps" style="--kpi-accent:#0D9488">
           <div class="ra-kpi-head">
             <span class="ra-kpi-label">
@@ -1857,29 +1857,29 @@ export async function effect(root, params = []) {
               可用组件数
               <span class="ra-kpi-help" data-tip="当前 Agent 下处于已启用且生效状态的组件总数，按 component_id 去重"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg></span>
             </span>
-            <span class="ra-delta neutral" id="kpi-cmp-usage-rate" data-tip="衍生指标 · 组件使用率 = 有曝光组件数 ÷ 可用组件数 × 100%">使用率 0%</span>
+            <span class="ra-delta neutral" id="kpi-cmp-usage-rate" data-tip="衍生指标 · 组件使用率 = 有效曝光组件数 ÷ 可用组件数 × 100%">使用率 0%</span>
           </div>
           <div class="ra-kpi-body">
             <div class="ra-kpi-val-wrap">
               <span class="ra-kpi-val" id="kpi-cmp-avail">0</span>
               <span class="ra-kpi-unit">个</span>
             </div>
-            <span class="ra-rate-pill green" id="kpi-cmp-exposed" data-tip="主要指标 · 有曝光组件数：统计周期内至少产生过 1 次有效曝光的可用组件数，按 component_id 去重">有曝光 0 个</span>
+            <span class="ra-rate-pill green" id="kpi-cmp-exposed" data-tip="主要指标 · 有效曝光组件数：统计周期内至少产生过 1 次有效曝光的可用组件数，按 component_id 去重">有效曝光 0 个</span>
           </div>
-          <div class="ra-kpi-foot" data-tip="周期内无曝光的可用组件在明细表中标记「零曝光」">
+          <div class="ra-kpi-foot" data-tip="周期内无有效曝光的可用组件在明细表中标记「无有效曝光」">
             <span>组件使用率</span>
-            <b id="kpi-cmp-foot">0%（零曝光 0）</b>
+            <b id="kpi-cmp-foot">0%（无有效曝光 0）</b>
           </div>
         </div>
 
-        <!-- Card 2: 曝光数 -->
+        <!-- Card 2: 有效曝光数 -->
         <div class="ra-kpi-card active" data-kpi="exp" style="--kpi-accent:#3E63DD">
           <div class="ra-kpi-head">
             <span class="ra-kpi-label">
               <span class="ra-kpi-ic" style="background:#EEF2FD;color:#3E63DD">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
               </span>
-              曝光数
+              有效曝光数
               <span class="ra-kpi-help" data-tip="统计周期内，组件渲染成功、可见面积 ≥ 50% 且停留 ≥ 1 秒的有效曝光次数。按组件实例去重，重复滚动、刷新及历史消息回放不重复计数"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg></span>
             </span>
             <span class="ra-delta up" id="kpi-exp-delta">▲ 21.4%</span>
@@ -1892,7 +1892,7 @@ export async function effect(root, params = []) {
             <svg class="ra-spark" viewBox="0 0 56 24" aria-hidden="true"><polyline fill="none" stroke="#3E63DD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="2,19 11,17 20,14 29,15 38,10 47,7 54,4"/></svg>
           </div>
           <div class="ra-kpi-foot">
-            <span>日均曝光</span>
+            <span>日均有效曝光</span>
             <b id="kpi-exp-daily">0 次/日</b>
           </div>
         </div>
@@ -1941,7 +1941,7 @@ export async function effect(root, params = []) {
             </div>
             <svg class="ra-spark" viewBox="0 0 56 24" aria-hidden="true"><polyline fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="2,19 11,18 20,15 29,14 38,10 47,8 54,5"/></svg>
           </div>
-          <div class="ra-kpi-foot" data-tip="单轮对话可能渲染 1 个或多个组件实例（曝光数 ÷ 触达轮次数）">
+          <div class="ra-kpi-foot" data-tip="单轮对话可能渲染 1 个或多个组件实例（有效曝光数 ÷ 触达轮次数）">
             <span>单轮均曝光</span>
             <b id="kpi-exp-per-turn">0.00 次/轮</b>
           </div>
@@ -1964,7 +1964,7 @@ export async function effect(root, params = []) {
               <span class="ra-kpi-val" id="kpi-interact">0</span>
               <span class="ra-kpi-unit">次</span>
             </div>
-            <span class="ra-rate-pill violet" id="kpi-ir" data-tip="衍生指标 · 互动率 = 互动数 ÷ 可交互组件曝光数 × 100%（分母排除纯展示组件）">0%</span>
+            <span class="ra-rate-pill violet" id="kpi-ir" data-tip="衍生指标 · 互动率 = 互动数 ÷ 可交互组件有效曝光数 × 100%（分母排除纯展示组件）">0%</span>
           </div>
           <div class="ra-kpi-foot">
             <span>可交互组件曝光</span>
@@ -2014,7 +2014,7 @@ export async function effect(root, params = []) {
           <div class="ra-chart-bd">
             <div class="ra-series-bar">
               <div class="ra-series-pills" id="ra-series-toggles">
-                <button type="button" class="ra-s-pill on" data-s="exp" style="--c:#3E63DD"><i></i>曝光数</button>
+                <button type="button" class="ra-s-pill on" data-s="exp" style="--c:#3E63DD"><i></i>有效曝光数</button>
                 <button type="button" class="ra-s-pill on" data-s="turns" style="--c:#2563EB"><i></i>触达轮次数</button>
                 <button type="button" class="ra-s-pill on" data-s="sess" style="--c:#0891B2"><i></i>触达会话数</button>
                 <button type="button" class="ra-s-pill on" data-s="interact" style="--c:#6E4BD8"><i></i>互动数</button>
@@ -2171,7 +2171,7 @@ export async function effect(root, params = []) {
                   <tr>
                     <td><span class="ra-badge teal">组件供给</span></td>
                     <td>主要指标</td>
-                    <td class="nm">有曝光组件数</td>
+                    <td class="nm">有效曝光组件数</td>
                     <td class="un">个</td>
                     <td>统计周期内，可用组件中至少产生过 1 次有效曝光的组件数量，按 <code>component_id</code> 去重。</td>
                   </tr>
@@ -2180,12 +2180,12 @@ export async function effect(root, params = []) {
                     <td>衍生指标</td>
                     <td class="nm">组件使用率</td>
                     <td class="un">%</td>
-                    <td><code>有曝光组件数 ÷ 可用组件数 × 100%</code>。明细表对周期内无曝光的可用组件标记「零曝光」。</td>
+                    <td><code>有效曝光组件数 ÷ 可用组件数 × 100%</code>。明细表对周期内无有效曝光的可用组件标记「无有效曝光」。</td>
                   </tr>
                   <tr>
                     <td><span class="ra-badge blue">曝光触达</span></td>
                     <td>主要指标</td>
-                    <td class="nm">曝光数</td>
+                    <td class="nm">有效曝光数</td>
                     <td class="un">次</td>
                     <td>统计周期内，组件渲染成功、可见面积 ≥ 50% 且停留 ≥ 1 秒的有效曝光次数。按组件实例去重，重复滚动、刷新及历史消息回放不重复计数。</td>
                   </tr>
@@ -2229,7 +2229,7 @@ export async function effect(root, params = []) {
                     <td>衍生指标</td>
                     <td class="nm">互动率</td>
                     <td class="un">%</td>
-                    <td><code>互动数 ÷ 可交互组件曝光数 × 100%</code>。分母排除纯展示组件。</td>
+                    <td><code>互动数 ÷ 可交互组件有效曝光数 × 100%</code>。分母排除纯展示组件。</td>
                   </tr>
                   <tr>
                     <td><span class="ra-badge violet">用户互动</span></td>
@@ -2470,7 +2470,7 @@ export async function effect(root, params = []) {
       const depthTxt = p.interact > 0 ? (p.ops / p.interact).toFixed(2) : '0.00';
       hud.innerHTML = `
         <span class="ra-hud-date">${p.label}</span>
-        <span class="ra-hud-item"><i style="background:#3E63DD"></i>曝光数 <b>${fmt(p.exp)}</b> 次</span>
+        <span class="ra-hud-item"><i style="background:#3E63DD"></i>有效曝光数 <b>${fmt(p.exp)}</b> 次</span>
         <span class="ra-hud-item"><i style="background:#2563EB"></i>触达轮次数 <b>${fmt(p.turns)}</b> 轮</span>
         <span class="ra-hud-item"><i style="background:#0891B2"></i>触达会话数 <b>${fmt(p.sess)}</b> 个 (${densityTxt} 次/会话)</span>
         <span class="ra-hud-item"><i style="background:#6E4BD8"></i>互动数 <b>${fmt(p.interact)}</b> 次 (互动率 ${irTxt})</span>
@@ -2522,7 +2522,7 @@ export async function effect(root, params = []) {
         <div class="ra-f-track"><div class="ra-f-fill" style="width:${agg.exp > 0 ? Math.max(6, agg.interactDenom / agg.exp * 100).toFixed(1) : turnW}%;background:#0891B2"></div></div>
       </div>
       <div class="ra-f-bridge">
-        <span>互动率 = 互动数 ÷ 可交互组件曝光数</span>
+        <span>互动率 = 互动数 ÷ 可交互组件有效曝光数</span>
         <span>互动率 <b style="color:#6E4BD8">${agg.interactDenom > 0 ? agg.ir.toFixed(1) + '%' : '—'}</b></span>
       </div>
       <div class="ra-f-step">
@@ -2663,7 +2663,7 @@ export async function effect(root, params = []) {
       thead.innerHTML = `<tr>
         <th>组件名称与预览</th>
         <th>类型 · 形态 · 能力</th>
-        ${thSort('exp', '曝光数')}
+        ${thSort('exp', '有效曝光数')}
         ${thSort('sess', '触达会话数 / 轮次数')}
         ${thSort('density', '会话组件密度')}
         ${thSort('interact', '互动数 / 互动率')}
@@ -2691,7 +2691,7 @@ export async function effect(root, params = []) {
         });
 
       const zeroCnt = filtered.filter(x => x.m.exp === 0).length;
-      byId('ra-table-summary').textContent = `可用 ${filtered.length} 个 · 有曝光 ${filtered.length - zeroCnt} 个${zeroCnt ? ` · 零曝光 ${zeroCnt} 个` : ''}`;
+      byId('ra-table-summary').textContent = `可用 ${filtered.length} 个 · 有效曝光 ${filtered.length - zeroCnt} 个${zeroCnt ? ` · 无有效曝光 ${zeroCnt} 个` : ''}`;
 
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:32px 12px;color:var(--t3)">没有符合当前筛选条件的可用组件</td></tr>`;
@@ -2700,7 +2700,7 @@ export async function effect(root, params = []) {
 
       tbody.innerHTML = filtered.map(({ c, m }) => {
         const capMeta = getInteractCapMeta(c.cap);
-        const idleBadge = m.exp === 0 ? `<span class="ra-badge amber" title="统计周期内无有效曝光">零曝光</span>` : '';
+        const idleBadge = m.exp === 0 ? `<span class="ra-badge amber" title="统计周期内无有效曝光">无有效曝光</span>` : '';
         const structTone = c.structure === '复合组件' ? 'blue' : 'gray';
 
         const interactHtml = c.cap === 'display_only'
@@ -2807,8 +2807,8 @@ export async function effect(root, params = []) {
 
     thead.innerHTML = `<tr>
       <th>维度分组</th>
-      <th class="r">可用 / 有曝光组件数 (使用率)</th>
-      <th class="r">曝光数</th>
+      <th class="r">可用 / 有效曝光组件数 (使用率)</th>
+      <th class="r">有效曝光数</th>
       <th class="r">触达会话数 / 轮次数</th>
       <th class="r">会话组件密度</th>
       <th class="r">互动数 (互动率)</th>
@@ -2819,7 +2819,7 @@ export async function effect(root, params = []) {
       const a = g.agg;
       return `<tr>
         <td><b>${g.title}</b></td>
-        <td class="r"><b>${a.availCmps}</b> 个可用<span class="ra-cell-sub">有曝光 ${a.exposedCmps} 个 (${a.usageRate.toFixed(1)}%)</span></td>
+        <td class="r"><b>${a.availCmps}</b> 个可用<span class="ra-cell-sub">有效曝光 ${a.exposedCmps} 个 (${a.usageRate.toFixed(1)}%)</span></td>
         <td class="r"><b>${fmt(a.exp)} 次</b><span class="ra-cell-sub">占 ${pct(a.exp, agg.exp)}</span></td>
         <td class="r"><b>${fmt(a.sess)} 个</b><span class="ra-cell-sub">${fmt(a.turns)} 轮</span></td>
         <td class="r"><b>${a.sess > 0 ? a.density.toFixed(2) : '—'}</b><span class="ra-cell-sub">${a.sess > 0 ? '次/会话' : ''}</span></td>
@@ -2835,9 +2835,9 @@ export async function effect(root, params = []) {
 
     // 1. 组件供给
     byId('kpi-cmp-avail').textContent = agg.availCmps;
-    byId('kpi-cmp-exposed').textContent = `有曝光 ${agg.exposedCmps} 个`;
+    byId('kpi-cmp-exposed').textContent = `有效曝光 ${agg.exposedCmps} 个`;
     byId('kpi-cmp-usage-rate').textContent = `使用率 ${agg.usageRate.toFixed(1)}%`;
-    byId('kpi-cmp-foot').textContent = `${agg.usageRate.toFixed(1)}%（零曝光 ${agg.zeroExpCmps} 个）`;
+    byId('kpi-cmp-foot').textContent = `${agg.usageRate.toFixed(1)}%（无有效曝光 ${agg.zeroExpCmps} 个）`;
 
     // 2. 曝光触达
     byId('kpi-exp').textContent = fmt(agg.exp);
@@ -2871,7 +2871,7 @@ export async function effect(root, params = []) {
     const m = computeComponentMetrics(c);
     const capMeta = getInteractCapMeta(c.cap);
 
-    byId('ra-drw-cmp-title').innerHTML = `${c.name} <span class="ra-vtag">${c.ver}</span>${m.exp === 0 ? ' <span class="ra-badge amber">零曝光</span>' : ''}`;
+    byId('ra-drw-cmp-title').innerHTML = `${c.name} <span class="ra-vtag">${c.ver}</span>${m.exp === 0 ? ' <span class="ra-badge amber">无有效曝光</span>' : ''}`;
     byId('ra-drw-cmp-meta').innerHTML = `
       <span class="mono" style="color:var(--t3)">${c.id}</span>
       <span class="ra-badge blue">${c.structure}</span>
@@ -2939,7 +2939,7 @@ export async function effect(root, params = []) {
           ${getThumb(c.id, c.rd)}
         </div>
         <div class="ra-mini-grid">
-          <div class="ra-stat-box"><span>曝光数</span><b>${fmt(m.exp)} 次</b><small>${m.exp === 0 ? '周期内零曝光' : '按组件实例去重'}</small></div>
+          <div class="ra-stat-box"><span>有效曝光数</span><b>${fmt(m.exp)} 次</b><small>${m.exp === 0 ? '周期内无有效曝光' : '按组件实例去重'}</small></div>
           <div class="ra-stat-box"><span>触达会话数</span><b>${fmt(m.sess)} 个</b><small>按 session_id 去重</small></div>
           <div class="ra-stat-box"><span>触达轮次数</span><b>${fmt(m.turns)} 轮</b><small>按 turn_id 去重</small></div>
           <div class="ra-stat-box"><span>会话组件密度</span><b>${m.density != null ? m.density.toFixed(2) + ' 次/会话' : '—'}</b><small>触达轮次数 ÷ 触达会话数</small></div>
@@ -2972,14 +2972,14 @@ export async function effect(root, params = []) {
   function exportComponentsCsv(list, filename) {
     const header = [
       '组件ID', '组件名称', '版本', '组件类型', '组件形态', '组件来源', '交互能力', '曝光状态',
-      '曝光数(次)', '触达会话数(个)', '触达轮次数(轮)', '会话组件密度(次/会话)',
+      '有效曝光数(次)', '触达会话数(个)', '触达轮次数(轮)', '会话组件密度(次/会话)',
       '互动数(次)', '互动率(%)', '操作次数(次)', '操作深度(次/互动实例)'
     ];
     const rows = list.map(c => {
       const m = computeComponentMetrics(c);
       return [
         c.id, c.name, c.ver, c.cat, c.structure, c.origin, getInteractCapMeta(c.cap).label,
-        m.exp === 0 ? '零曝光' : '有曝光',
+        m.exp === 0 ? '无有效曝光' : '有效曝光',
         m.exp, m.sess, m.turns, m.density != null ? m.density.toFixed(2) : '—',
         c.cap === 'display_only' ? '—' : m.interact,
         m.ir != null ? m.ir.toFixed(1) + '%' : '—',

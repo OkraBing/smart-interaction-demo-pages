@@ -1,5 +1,5 @@
-import { el, clear, head, I, productBar } from '../core.js?v=mx8rdqrp-261';
-import { createExampleTurns } from '../mock/component-turns.js';
+import { el, clear, head, I, productBar } from '../core.js?v=mx8rdqrp-262';
+import { createExampleTurns } from '../mock/component-turns.js?v=exposure4';
 
 export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
   if (!document.getElementById('component-dashboard-css')) {
@@ -7,7 +7,7 @@ export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
     css.id = 'component-dashboard-css';
     css.rel = 'stylesheet';
     css.href = new URL(
-      '../../css/component-dashboard.css',
+      '../../css/component-dashboard.css?v=exposure3',
       import.meta.url,
     ).href;
     document.head.append(css);
@@ -22,8 +22,8 @@ export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
       id="since"
       value="2026-11-13"
     /><input type="hidden" id="until" value="2026-12-12" />
-    <div popover id="dash-calendar" aria-label="曝光日期范围">
-      <b>曝光时间</b>　<small>2026/11/13 – 2026/12/12</small>
+    <div popover id="dash-calendar" aria-label="有效曝光日期范围">
+      <b>有效曝光时间</b>　<small>2026/11/13 – 2026/12/12</small>
       <article>
         <button data-days="7">近 7 天</button
         ><button data-days="14">近 14 天</button
@@ -61,7 +61,7 @@ export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
     <div class="row" style="grid-template-columns:1fr">
       <div class="panel">
         <article>
-          <h2 id="trendTitle">曝光与互动趋势</h2>
+          <h2 id="trendTitle">有效曝光与互动趋势</h2>
           <i></i>
           <div class="tabs" id="granularity" style="cursor:pointer">
             <button class="on">按日</button><button>按周</button>
@@ -91,7 +91,7 @@ export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
           <div class="parts" id="mix"></div>
         </article>
         <small style="font-size:12px"
-          >同一轮出现多个组件时，按首次曝光的组件归类。</small
+          >同一轮出现多个组件时，按首次有效曝光的组件归类。</small
         >
       </div>
       <div class="panel">
@@ -129,12 +129,12 @@ export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
     </div>
     <dialog id="definitions" aria-labelledby="specTitle">
       <div class="spec-top">
-        <h2 id="specTitle">指标与口径</h2>
+        <h2 id="specTitle">数据说明</h2>
         <button
           type="button"
           id="closeSpec"
           autofocus
-          aria-label="关闭指标与口径"
+          aria-label="关闭数据说明"
         >
           ×
         </button>
@@ -157,29 +157,25 @@ export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
               当前 Agent 下处于已启用且生效状态的组件总数，按 component_id
               去重。
             </dd>
-            <dt>
-              <b>有曝光组件数</b><span>主要指标</span><small>单位 · 个</small>
-            </dt>
+            <dt><b>有效曝光组件数</b><span>主要指标</span><small>单位 · 个</small></dt>
             <dd>
-              统计周期内，可用组件中至少产生过 1 次有效曝光的组件数量，按
-              component_id 去重。
+              统计周期内至少有效曝光 1 次的可用组件数，按 component_id 去重。同一组件的多个版本合计为 1 个。
             </dd>
             <dt>
               <b>组件使用率</b><span>衍生指标</span><small>单位 · %</small>
             </dt>
             <dd>
-              有曝光组件数 ÷ 可用组件数 ×
-              100%。明细表对周期内无曝光的可用组件标记「零曝光」。
+              有效曝光组件数 ÷ 可用组件数 ×
+              100%。明细表对周期内无有效曝光的可用组件标记「无有效曝光」。
             </dd>
           </dl>
         </div>
         <div data-module="曝光触达">
           <h3>曝光触达</h3>
           <dl>
-            <dt><b>曝光数</b><span>主要指标</span><small>单位 · 次</small></dt>
+            <dt><b>有效曝光数</b><span>主要指标</span><small>单位 · 次</small></dt>
             <dd>
-              统计周期内，组件渲染成功、可见面积 ≥ 50% 且停留 ≥ 1
-              秒的有效曝光次数。按组件实例去重，重复滚动、刷新及历史消息回放不重复计数。
+              组件成功渲染后，可见面积 ≥ 50% 的累计时长达到 1 秒，计为 1 次有效曝光。按出卡实例 instance_id 去重，重复滚动、刷新和历史回放不重复计数，预览和测试不计入。
             </dd>
             <dt>
               <b>触达会话数</b><span>主要指标</span><small>单位 · 个</small>
@@ -193,7 +189,7 @@ export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
             </dt>
             <dd>
               统计周期内，至少产生过 1 次组件有效曝光的去重对话轮次数，按
-              turn_id 去重。
+              session_id 和 turn_id 组合去重。
             </dd>
             <dt>
               <b>会话组件密度</b><span>衍生指标</span
@@ -221,7 +217,7 @@ export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
               1 次互动。
             </dd>
             <dt><b>互动率</b><span>衍生指标</span><small>单位 · %</small></dt>
-            <dd>互动数 ÷ 可交互组件曝光数 × 100%。分母排除纯展示组件。</dd>
+            <dd>互动数 ÷ 可交互组件有效曝光数 × 100%。分母排除纯展示组件。</dd>
             <dt>
               <b>操作深度</b><span>衍生指标</span
               ><small>单位 · 次/互动实例</small>
@@ -304,7 +300,7 @@ export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
 
   function makeCards(values, series, full) {
     const metrics = [
-      ['曝光组件数', '个', '14.3%', '#5376ef'],
+      ['有效曝光组件数', '个', '14.3%', '#5376ef'],
       ['触达会话数', '个', '18.2%', '#3898ec'],
       ['触达轮次数', '轮', '19.6%', blue],
       ['互动数', '次', '24.1%', green],
@@ -386,13 +382,13 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
   const { records, catalog } = createExampleTurns(choices);
   let scope = records,
     weekly = false;
-  function donut() {
+  function donut(reached) {
     let angle = 0,
       arcs = [],
       parts = '';
     choices.cat.forEach((v, i) => {
-      const n = scope.filter((r) => r.cat === v).length,
-        pct = (n / Math.max(1, scope.length)) * 100;
+      const n = reached.filter((r) => r.cat === v).length,
+        pct = (n / Math.max(1, reached.length)) * 100;
       if (pct > 0)
         arcs.push(
           colors[i] +
@@ -420,7 +416,7 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
         '%</b>';
     });
     $('mix').innerHTML = parts;
-    dashboard.querySelector('.ring').style.background = scope.length
+    dashboard.querySelector('.ring').style.background = reached.length
       ? 'conic-gradient(' + arcs.join(',') + ')'
       : '#e9edf5';
   }
@@ -473,10 +469,10 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
           label,
           cat,
           available: new Set(),
-          exposed: new Set(),
+          effective: new Set(),
           sessions: new Set(),
           turns: 0,
-          exp: 0,
+          effectiveExp: 0,
           eligible: 0,
           inter: 0,
           ops: 0,
@@ -508,21 +504,23 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
     }
     for (const r of scope) {
       const g = map.get(component ? r.id : r[dimension]);
-      g.exposed.add(r.id);
-      g.sessions.add(r.session);
-      g.turns++;
-      for (const k of ['exp', 'eligible', 'inter', 'ops']) g[k] += r[k];
+      if (r.effectiveExp) {
+        g.effective.add(r.id);
+        g.sessions.add(r.session);
+        g.turns++;
+      }
+      for (const k of ['effectiveExp', 'eligible', 'inter', 'ops']) g[k] += r[k];
     }
     const result = [...map.values()].sort((x, y) =>
-      dimension === 'day' ? y.label.localeCompare(x.label) : y.exp - x.exp,
+      dimension === 'day' ? y.label.localeCompare(x.label) : y.effectiveExp - x.effectiveExp,
     );
     const columns = [
       [component ? '组件名称' : groups[dimension], (r) => r.label],
       ...(component ? [['组件类型', (r) => r.cat]] : []),
       ['可用组件数', (r) => r.available.size],
-      ['有曝光组件数', (r) => r.exposed.size],
-      ['组件使用率', (r) => percent(r.exposed.size, r.available.size)],
-      ['曝光数', (r) => r.exp],
+      ['有效曝光组件数', (r) => r.effective.size],
+      ['组件使用率', (r) => percent(r.effective.size, r.available.size)],
+      ['有效曝光数', (r) => r.effectiveExp],
       ['触达会话数', (r) => r.sessions.size],
       ['触达轮次数', (r) => r.turns],
       ['会话组件密度', (r) => ratio(r.turns, r.sessions.size)],
@@ -535,7 +533,7 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
     const header = columns.map(([name]) => name);
     const data = result.map((g) => ({
       cells: columns.map(([, get]) => get(g)),
-      zero: component && !g.exp,
+      zero: component && !g.effectiveExp,
     }));
     if (sortKey != null) {
       const numeric = (v) => (typeof v === 'number' ? v : parseFloat(v));
@@ -555,11 +553,11 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
     csv = [
       header,
       ...data.map(({ cells, zero }) => [
-        cells[0] + (zero ? '（零曝光）' : ''),
+        cells[0] + (zero ? '（无有效曝光）' : ''),
         ...cells.slice(1),
       ]),
     ];
-    const defaultSort = dimension === 'day' ? 0 : header.indexOf('曝光数');
+    const defaultSort = dimension === 'day' ? 0 : header.indexOf('有效曝光数');
     $('columns').dataset.defaultSort = defaultSort;
     $('columns').innerHTML =
       '<tr>' +
@@ -583,7 +581,7 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
     $('rows').innerHTML =
       shown
         .map(({ cells, zero }) => {
-          const badge = zero ? '<span class="zero-exp">零曝光</span>' : '';
+          const badge = zero ? '<span class="zero-exp">无有效曝光</span>' : '';
           return (
             '<tr>' +
             cells
@@ -674,11 +672,12 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
   }
   $('download').onclick = () =>
     exportCSV('组件明细-按' + groups[dimension], csv);
+  let reportEffectiveTotal;
   report.onclick = () =>
     exportCSV('智能组件分析报告', [
       ['演示数据', $('since').value, $('until').value],
-      [...cards.querySelectorAll('.panel>b')].map((e) => e.textContent),
-      [...cards.querySelectorAll('.num')].map((e) => e.firstChild.textContent),
+      ['有效曝光数', ...Array.from(cards.querySelectorAll('.panel>b'), (e) => e.textContent)],
+      [reportEffectiveTotal, ...Array.from(cards.querySelectorAll('.num'), (e) => e.firstChild.textContent)],
       [],
       ...csv,
     ]);
@@ -743,15 +742,15 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
   $('dateCancel').onclick = () => calendar.hidePopover();
   syncDate();
   const trendMetrics = [
-    ['exp', '曝光数', '次', blue],
+    ['effectiveExp', '有效曝光数', '次', blue],
     ['inter', '互动数', '次', green],
     ['rate', '互动率', '%', purple],
-    ['components', '曝光组件数', '个', '#d97706'],
+    ['effectiveComponents', '有效曝光组件数', '个', '#59782a'],
     ['sessions', '触达会话数', '个', '#0284c7'],
     ['turn', '触达轮次数', '轮', '#db5786'],
     ['ops', '操作次数', '次', '#975cc0'],
   ];
-  const selected = new Set(['exp', 'inter']);
+  const selected = new Set(['effectiveExp', 'inter']);
   const picker = $('metricPicker');
   for (const [key, name, unit, color] of trendMetrics) {
     const button = document.createElement('button');
@@ -785,8 +784,8 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
       ? '左轴 · ' + units + '　右轴 · %'
       : '单位 · ' + (units || '%');
     $('trendTitle').textContent =
-      selected.size === 2 && selected.has('exp') && selected.has('inter')
-        ? '曝光与互动趋势'
+      selected.size === 2 && selected.has('effectiveExp') && selected.has('inter')
+        ? '有效曝光与互动趋势'
         : selected.size === 1
           ? metrics[0][1] + '趋势'
           : '指标趋势对比';
@@ -801,12 +800,12 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
       const eligible = sum('e');
       buckets.push({
         label: keys[0].slice(5).replace('-', '/'),
-        exp: sum('exp'),
+        effectiveExp: sum('effectiveExp'),
         inter: sum('inter'),
         turn: sum('turn'),
         ops: sum('ops'),
         e: eligible,
-        components: distinct('n'),
+        effectiveComponents: distinct('effectiveNames'),
         sessions: distinct('s'),
         rate: eligible ? (100 * sum('inter')) / eligible : null,
       });
@@ -902,16 +901,17 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
     if (!visible)
       paths.push(
         '<text x="50%" y="49%" text-anchor="middle">' +
-          (total ? '当前范围无可交互曝光' : '暂无符合条件的数据') +
+          (total ? '当前范围无可交互组件有效曝光' : '暂无符合条件的数据') +
           '</text>',
       );
     trend.innerHTML = paths.join('');
   }
 
   function refresh() {
-    const total = scope.length,
+    const reached = scope.filter((r) => r.effectiveExp > 0),
+      total = reached.length,
+      effectiveNames = new Set(),
       sessions = new Map(),
-      names = new Set(),
       days = new Map();
     let start = Date.parse($('since').value || '2026-11-13'),
       end = Date.parse($('until').value || '2026-12-12');
@@ -921,31 +921,34 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
       t += 86400000
     )
       days.set(new Date(t).toISOString().slice(0, 10), {
-        n: new Set(),
+        effectiveNames: new Set(),
         s: new Set(),
         turn: 0,
-        exp: 0,
+        effectiveExp: 0,
         inter: 0,
         e: 0,
       });
-    let inter = 0,
+    let effectiveExp = 0, inter = 0,
       eligible = 0;
     for (const r of scope) {
+      const d = days.get(r.day);
+      if (!r.effectiveExp) continue;
       sessions.set(r.session, (sessions.get(r.session) || 0) + 1);
-      names.add(r.id);
+      effectiveNames.add(r.id);
+      d.effectiveNames.add(r.id);
+      effectiveExp += r.effectiveExp;
+      d.effectiveExp += r.effectiveExp;
       inter += r.inter;
       eligible += r.eligible;
-      let d = days.get(r.day);
-      d.n.add(r.id);
       d.s.add(r.session);
       d.turn++;
-      d.exp += r.exp;
       d.inter += r.inter;
       d.e += r.eligible;
       d.ops = (d.ops || 0) + r.ops;
     }
+    reportEffectiveTotal = fmt(effectiveExp);
     let vals = [
-      fmt(names.size),
+      fmt(effectiveNames.size),
       fmt(sessions.size),
       fmt(total),
       fmt(inter),
@@ -953,7 +956,7 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
     ];
     let ds = [...days.values()],
       series = [
-        (d) => d.n.size,
+        (d) => d.effectiveNames.size,
         (d) => d.s.size,
         (d) => d.turn,
         (d) => d.inter,
@@ -962,9 +965,9 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
         let v = ds.map(fn);
         return v.length > 1 ? v : [v[0] || 0, v[0] || 0];
       });
-    makeCards(vals, series, total === records.length);
+    makeCards(vals, series, scope.length === records.length);
     dashboard.querySelector('.ring b').textContent = fmt(total);
-    donut();
+    donut(reached);
     $('avgs').textContent =
       '触达轮次 ' +
       fmt(total) +
@@ -1001,7 +1004,7 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
             '</text>',
         )
         .join('') + '<path d="M0 134H600" stroke="#e1e7f1"/>';
-    drawTrend(days, total);
+    drawTrend(days, scope.length);
     const extra = [
       ...dashboard.querySelectorAll(
         '#fields label:nth-child(n+5) :is(select,input)',
@@ -1033,12 +1036,13 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
   const help = document.createElement('button');
   help.id = 'metricHelp';
   help.type = 'button';
-  help.title = '指标与口径';
+  help.title = '数据说明';
   help.setAttribute('aria-label', help.title);
   help.setAttribute('aria-haspopup', 'dialog');
   help.setAttribute('aria-controls', 'definitions');
   help.innerHTML =
     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9a2.7 2.7 0 1 1 4.3 2.2Q12 12.2 12 14M12 17v.1"/></svg>';
+  help.append('数据说明');
   page.querySelector('.head h1').after(help);
   const modules = drawer.querySelectorAll('.spec-filters button');
   function selectModule(button) {

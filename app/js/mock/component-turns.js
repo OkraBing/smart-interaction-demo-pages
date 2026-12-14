@@ -1,4 +1,4 @@
-// Deterministic example records. A record represents one reached turn.
+// Deterministic example records. A record represents one turn with at least one effective impression.
 export function createExampleTurns(choices) {
   const items = [
     '需求澄清卡 预约登记表 地址填写卡 联系信息表 反馈表单 备注输入框',
@@ -42,7 +42,7 @@ export function createExampleTurns(choices) {
           day,
           model: choices.model[m < 0.4 ? 0 : m < 0.7 ? 1 : m < 0.9 ? 2 : 3],
           device: choices.device[+(random() < 0.44)],
-          exp: 1,
+          effectiveExp: 1,
           score: random() + [0.07, 0.05, -0.04, 0][t] - j * 0.025,
         });
       }
@@ -54,14 +54,14 @@ export function createExampleTurns(choices) {
   choices.cat.forEach((v, i) =>
     give(
       records.filter((r) => r.cat === v),
-      'exp',
+      'effectiveExp',
       [349, 249, 149, 83][i],
     ),
   );
   let left = 7683,
     engaged = [];
   for (const r of [...records].sort((a, b) => b.score - a.score)) {
-    r.eligible = r.cap === '纯展示' ? 0 : r.exp;
+    r.eligible = r.cap === '纯展示' ? 0 : r.effectiveExp;
     r.inter = Math.min(left, r.eligible);
     left -= r.inter;
     r.ops = r.inter;
@@ -80,5 +80,10 @@ export function createExampleTurns(choices) {
     for (let n = 0; n < len; n++) records[offset++].session = i;
   });
 
+  // Newly enabled components with no effective impressions yet.
+  catalog.push(
+    { ...catalog[6], id: 'C1025', name: '时段选择卡' },
+    { ...catalog[20], id: 'C1026', name: '配送进度卡' },
+  );
   return { records, catalog };
 }

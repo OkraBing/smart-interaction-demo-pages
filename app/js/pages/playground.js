@@ -1,9 +1,9 @@
 // 智能对话（2026-12-04 用户定）：把用户端的对话助手放进配置端，开发可以像 playground 一样边配边试。
 // 三栏：配置端导航｜对话历史｜对话流（复用用户端的对话页）；对话流标题栏右上角列出这段对话里的文件（上传的、生成的）。
-import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-261';
-import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-261-themes6';
+import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText } from '../core.js?v=mx8rdqrp-262';
+import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-262-themes6';
 import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-6';
-import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-261';
+import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-262';
 
 let q = '', convs = [];
 
@@ -124,7 +124,7 @@ export async function trial(view, params) {
   const SWAP = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5h10l-2.5-2.5M13.5 10.5h-10l2.5 2.5"/></svg>';
   const composerLead = () => { const other = mode === 'ix' ? 'route' : 'ix'; const b = el('button.try-modesw', { type: 'button', 'aria-label': `当前${MODES[mode].name}模式，点击切换到${MODES[other].name}`, 'data-tip': `切换到${MODES[other].name}`, onclick: () => setMode(other) }); b.innerHTML = SWAP; b.append(el('span', {}, MODES[mode].name)); return b; };
   Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: pickScene, topActs: null, hero: () => MODES[mode], noCards: () => mode === 'route', composerLead,
-    cardExtra: (inst, node) => { if (!inst.component_id) return; node.classList.add('try-card'); node.append(el('button.try-info', { type: 'button', 'aria-label': `查看「${inst.component_name}」的组件详情`, onclick: e => { e.stopPropagation(); compDrawer(inst.component_id, inst); } }, [I('info'), '组件详情'])); } }); // v2.16 L-1633：把这张卡片实例传进去，组件样式按实例上的样式快照
+    cardExtra: (inst, node) => { if (!inst.component_id) return; node.classList.add('try-card'); node.append(el('button.try-info', { type: 'button', 'aria-label': `查看「${inst.component_name}」的组件详情`, onclick: e => { e.stopPropagation(); compDrawer(inst.component_id, inst); } }, [I('info'), inst.version ? `组件详情 v${inst.version}` : '组件详情'])); } }); // v2.16 L-1633：把这张卡片实例传进去，组件样式按实例上的样式快照
   // v2.16 U-1645：后退回到已结束的体验对话（离开时已删掉）：换成空白体验页，不显示「对话不存在」
   if (id) { const ok = await api('/api/v2/conversations/' + encodeURIComponent(id)).then(d => !!d.conversation?.trial, e => (e.status === 404 ? false : true)); if (!ok) { history.replaceState(null, '', '#/try'); toast('上一轮体验已结束，已为你新开一轮'); return trial(view, []); } }
   if (!id) await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); // 回到空白页 = 新开一轮，上一轮体验对话删掉
@@ -192,6 +192,7 @@ async function compDrawer(cid, inst = null) {
   const body = el('div.cd', {}, [
     row('组件名称', el('a.lnk.cd-lib', { href: siteUrl('/console/#/library/c/' + c.id), target: '_blank', rel: 'noopener', 'data-tip': '在组件库中查看' }, [c.name, I('ext')])),
     row('组件 ID', el('span.cd-id', {}, [el('code.mono', {}, c.id), el('button.ib.s', { type: 'button', 'aria-label': '复制组件 ID', 'data-tip': '复制', onclick: async () => { await copyText(c.id); } }, I('copy'))])),
+    row('组件版本', el('span.mono', {}, inst?.version ? `v${inst.version}` : c.current ? `v${c.current}（当前）` : '—')),
     row('组件类型', el('span.tag.b', {}, c.category || (display ? '展示' : '交互'))),
     row('组件描述', el('span.cd-desc', {}, c.description || c.intent || '—')),
     el('section.cd-sec', {}, [el('div.cd-h', {}, ['预览', el('span.sp'), segBox]), stage]),

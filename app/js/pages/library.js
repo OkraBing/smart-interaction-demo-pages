@@ -1,13 +1,30 @@
 import {libraryPager} from './library-pager.js';
 import { isSystemComponent } from "../component-source.js";
-import{setCurProduct as Da,curProductId as Bn,productBar as An,curProductName as wt,api as N,el as e,clear as _,I as w,toast as F,dialog as ht,confirm as Fe,menu as Rt,busy as Ee,pct as $i,n0 as Ut,when as Ht,fullTime as _i,head as kt,crumbs as Vt,empty as At,emptyS as Kt,loading as Tt,failed as ai,alert as Ei,tabs as ri,seg as $t,table as Tn,st as oi,tag as dt,meter as qn,go as Be,viewState as La,setViewState as Ia,redirectTo as Ja,guardLeave as Qi,copyText as Fi,replaceRoute as _t,state as Ci,tzParts as Pn,toggle as Ra}from"../core.js?v=mx8rdqrp-261";import{renderInstance as qt,applyStyle as Nn,normTheme as si,deriveDark as Et,FONT_LIST as rt,SHADOW_STOPS as zi,PAD_STOPS as Ft,shadowCss as Mn}from"../cards.js?v=mx8rdqrp-261";import{editProductDrawer as Ua,productLogo as Ha}from"./products.js?v=mx8rdqrp-261";import{ECHO_NO as Va,ECHO_FIELDS as Ka,echoBaseline as Dn,echoOK as Si,echoNorm as Ln}from"../echo.js?v=mx8rdqrp-6";document.querySelector('style[data-page="library"]')||document.head.append(e("style",{"data-page":"library",html:`
+import{setCurProduct as Da,curProductId as Bn,productBar as An,curProductName as wt,api as N,el as e,clear as _,I as w,toast as F,dialog as ht,confirm as Fe,menu as Rt,busy as Ee,pct as $i,n0 as Ut,when as Ht,fullTime as _i,head as kt,crumbs as Vt,empty as At,emptyS as Kt,loading as Tt,failed as ai,alert as Ei,tabs as ri,seg as $t,table as Tn,st as oi,tag as dt,meter as qn,go as Be,viewState as La,setViewState as Ia,redirectTo as Ja,guardLeave as Qi,copyText as Fi,replaceRoute as _t,state as Ci,tzParts as Pn,toggle as Ra}from"../core.js?v=mx8rdqrp-262";import{renderInstance as qt,applyStyle as Nn,normTheme as si,deriveDark as Et,FONT_LIST as rt,SHADOW_STOPS as zi,PAD_STOPS as Ft,shadowCss as Mn}from"../cards.js?v=mx8rdqrp-262";import{editProductDrawer as Ua,productLogo as Ha}from"./products.js?v=mx8rdqrp-262";import{ECHO_NO as Va,ECHO_FIELDS as Ka,echoBaseline as Dn,echoOK as Si,echoNorm as Ln}from"../echo.js?v=mx8rdqrp-6";document.querySelector('style[data-page="library"]')||document.head.append(e("style",{"data-page":"library",html:`
 .lib-mb3{margin-bottom:var(--s3)}.lib-mb4{margin-bottom:var(--s4)}.lib-mb5{margin-bottom:var(--s5)}.lib-mt3{margin-top:var(--s3)}.lib-mt4{margin-top:var(--s4)}
 .lib-full{width:100%}
 .cp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s4);align-items:start}
-.lib-create{position:relative;display:inline-flex}
-.lib-create-panel:not([hidden]){position:absolute;top:calc(100% + 8px);right:0;z-index:200;display:grid;gap:6px;width:max-content;padding:8px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--panel);box-shadow:0 12px 32px rgba(15,23,42,.14)}
-.lib-create-panel .btn{justify-content:flex-start;white-space:nowrap}
-#lib-create-empty-panel{right:auto;left:50%;transform:translateX(-50%)}
+.lib-create{display:inline-flex}
+dialog.lib-create-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;width:min(580px,calc(100vw - 32px));max-width:none;height:fit-content;max-height:90dvh;border:0;border-radius:15px;background:var(--panel,#fff);color:var(--t1);box-shadow:0 16px 60px #0e224e30;overflow:auto;text-align:left;white-space:normal}
+.lib-create-dialog::backdrop{background:#14234256}
+.lib-create-dialog .create-head,.lib-create-dialog .create-bottom{display:flex;align-items:center;justify-content:space-between}
+.lib-create-dialog .create-head{min-height:56px;padding:0 20px 0 22px;border-bottom:1px solid var(--line)}
+.lib-create-dialog .create-head h2{font-size:16px;font-weight:600;margin:0}
+.lib-create-dialog .create-head button{border:0;background:none;color:inherit;padding:7px;cursor:pointer;display:flex;border-radius:6px}
+.lib-create-dialog .create-head button:hover{background:var(--bg)}
+.lib-create-dialog .create-choices{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:22px}
+.lib-create-dialog .create-choice{width:100%;box-sizing:border-box;display:flex;align-items:center;gap:15px;padding:16px;border:1px solid var(--line2,#d5ddea);border-radius:10px;background:var(--panel,#fff);color:var(--t1);text-align:left;font:inherit;line-height:1.55;text-decoration:none;cursor:pointer;white-space:normal}
+.lib-create-dialog .create-choice:hover,.lib-create-dialog .create-choice:focus-visible{background:#f4f7ff;border-color:#7597fb;color:#1b2940;outline:none}
+.lib-create-dialog .create-choice strong{display:block;font-size:15px;font-weight:550}
+.lib-create-dialog .create-choices small{display:block;font-size:13px;font-weight:400;color:var(--t2);line-height:1.55}
+.lib-create-dialog .create-choice small{margin-top:4px}
+.lib-create-dialog .create-symbol{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:9px;background:#eaf0ff;color:#365ede}
+.lib-create-dialog .create-symbol svg{width:21px;height:21px}
+.lib-create-dialog .create-choice>svg{margin-left:auto;flex:none;color:#8897ad}
+.lib-create-dialog .create-examples{display:flex;gap:8px;flex-wrap:wrap}
+.lib-create-dialog .create-result{font-size:13px;color:var(--blue);padding:4px 0}
+.lib-create-dialog textarea{width:100%;resize:vertical}
+@media(max-width:540px){.lib-create-dialog .create-choices{padding:14px}.lib-create-dialog .create-choice{padding:12px;gap:10px}}
 .cp-left{padding:18px 20px}.cp-right{position:sticky;top:0;padding:18px 20px;max-height:calc(100vh - 32px);overflow:auto}
 .cp-lh{display:flex;justify-content:space-between;align-items:baseline}.cp-cnt{font-size:var(--fs-12);color:var(--t3);font-variant-numeric:tabular-nums}
 .cp-left textarea.in,.cp-left :is(select,.sel-trig).in{width:100%}
@@ -473,7 +490,7 @@ div.lib-src{cursor:default;border-style:solid;background:#F7F8FA}
 .lib-list .lib-gt b{min-width:0;max-width:100%}
 .lib-list .lib-gt .lib-idc{min-width:0;max-width:48%;align-self:center;text-overflow:ellipsis}
 .lib-list .lib-gt .tag{flex:none}
-@container (max-width: 1100px){
+@container (max-width: 1140px){
   .lib-list table.t{min-width:var(--list-min)!important}
   .lib-list table.t :is(th,td){padding-inline:5px}
   .lib-list table.t :is(th,td):first-child{padding-left:10px}
@@ -946,6 +963,13 @@ const libIsComposite = (comp) => libIsCanvas(comp) || comp?.generated?.inputs?.s
 const libSpecOf = (comp) => (libIsComposite(comp) ? COMPOSITE_RENDERER_SPEC[comp.renderer] : null);
 const libShape = (comp) => (libIsComposite(comp) ? "组合组件" : "单组件");
 
+function libCreationMethod(comp) {
+  if (comp.source === "AI 生成" || comp.generated?.inputs?.assisted) return "AI 生成";
+  if (isSystemComponent(comp)) return "—";
+  if (comp.renderer === "custom") return "自定义代码";
+  return comp.generated?.inputs?.shape || comp.renderer === "builtin" || libIsComposite(comp) ? "可视化配置" : "—";
+}
+
 const libSource = comp => isSystemComponent(comp) ? "系统" : "自定义";
 
 // AI 使用方式：开了群体回显的内容固化，其余由 AI 填写
@@ -1396,63 +1420,39 @@ async function libDropDraft(button, comp, all = []) {
   });
 }
 
-function componentCreateButton({ buttonClass = "btn.p", panelId = "lib-create-panel" } = {}) {
+function componentCreateButton({buttonClass = "btn.p", panelId = "lib-create-panel"} = {}) {
   const trigger = e("button." + buttonClass, {
-    type: "button",
-    "aria-controls": panelId,
-    "aria-expanded": "false"
-  }, [w("plus"), "新增组件", w("down")]);
-  const choices = [
-    { label: "单组件", href: "./single-component-create-design/", icon: "box" },
-    { label: "组合组件", href: "./composite-component-create-design/?derive=preset", icon: "layers" },
-    { label: "浏览基础组件", href: "#/builtin/browse", icon: "book" }
-  ];
-  const panel = e("div.lib-create-panel", {
-    id: panelId,
-    role: "group",
-    "aria-label": "新增组件与浏览基础组件",
-    hidden: true
-  }, choices.map(({ label, href, icon }) => e("a.btn", {
-    href
-  }, [w(icon), label])));
-  const wrapper = e("div.lib-create", {}, [trigger, panel]);
-  let listeners;
-
-  function close() {
-    panel.hidden = true;
-    trigger.setAttribute("aria-expanded", "false");
-    listeners?.abort();
+    type:"button", "aria-haspopup":"dialog", "aria-controls":panelId
+  }, [w("plus"), "新增组件"]);
+  const title = e("h2", {id:panelId+"-title"}, "新增组件");
+  const body = e("div.create-choices");
+  const panel = e("dialog.lib-create-dialog", {id:panelId, "aria-labelledby":title.id}, [
+    e("div.create-head", {}, [title, e("button", {type:"button", "aria-label":"关闭", onclick:()=>panel.close()}, w("x"))]),
+    body
+  ]);
+  const single = "./single-component-create-design/";
+  function showChoices() {
+    title.textContent="新增组件";
+    const choices = [
+      ["box","从基础组件构建","选择按钮、输入框、图表等基础控件，配置样式、参数和交互。","#/builtin/pick/new"],
+      ["layers","自由组合搭建","从空白画布开始，添加多个组件，编排布局和交互逻辑。","./composite-component-create-design/?source=free"],
+      ["code","自定义代码","编写 HTML、CSS 和 JavaScript，实现自定义组件。",single+"?source=custom"],
+    ];
+    body.replaceChildren(...choices.map(([icon,label,description,href])=>
+      e("a.create-choice", {href,onclick:()=>panel.close()},[
+        e("span.create-symbol",{},w(icon)),
+        e("span",{},[e("strong",{},label),e("small",{},description)]),w("right")
+      ])));
   }
-
-  trigger.onclick = () => {
-    if (!panel.hidden) {
-      close();
-      return;
-    }
-
-    panel.hidden = false;
-    trigger.setAttribute("aria-expanded", "true");
-    listeners = new AbortController();
-    const options = { signal: listeners.signal };
-    document.addEventListener("click", event => {
-      if (!wrapper.contains(event.target)) close();
-    }, options);
-    document.addEventListener("keydown", event => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      close();
-      trigger.focus();
-    }, options);
-    window.addEventListener("hashchange", close, options);
+  panel.onclick=ev=>{
+    if(ev.target!==panel)return;
+    const r=panel.getBoundingClientRect();
+    if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)panel.close();
   };
-
-  panel.addEventListener("click", close);
-  wrapper.addEventListener("focusout", event => {
-    if (event.relatedTarget && !wrapper.contains(event.relatedTarget)) close();
-  });
-  return wrapper;
+  trigger.onclick=()=>{showChoices();panel.showModal()};
+  return e("div.lib-create",{},[trigger,panel]);
 }
-async function er(t,a){const[n="",r,i]=a,d=e("div.page");if(t.append(d),n==="c"&&r)return i==="edit"?libRedirectEdit(r):Ai(d,r);if(n==="common"||n==="new"){Ja("#/library");return}if(["candidates","reviews","review"].includes(n)){Ja("#/library/drafts");return}if(n==="offline"){Ja("#/library");return}const o=[["","全部组件"],["drafts","\u8349\u7A3F\u7BB1"]],s=e("div"),c=e("div.lib-tabsticky"),b=e("div",{},Tt(4));_(d,kt("组件库",null,[componentCreateButton()],null,[],An()),c,b);const f=p=>_(c,e("div.lib-tabrow",{},[ri(o.map(([E,T])=>[E,T,p?.[E]||null]),n,E=>Be("library"+(E?"/"+E:"")))]));f();try{await pt()}catch{ie={id:"assistant",kind:"assistant",products:[],product:null,scope:null}}const j=async p=>{try{await pt(p)}catch(E){F(E.message,{error:!0});return}d.remove(),er(t,a)};let D=N("/api/v2/components");yt=(p=N("/api/v2/components"))=>Promise.all([p,N("/api/v2/candidates").catch(()=>({candidates:[]})),N("/api/v2/reviews").catch(()=>({reviews:[]})),N("/api/v2/themes").catch(()=>({themes:[]})),N("/api/v2/bootstrap").catch(()=>({}))]).then(([E,T,H,K,A])=>{const ce=new Map(T.candidates.filter(C=>C.type==="gap").map(C=>[C.key,C])),ve=new Map(E.components.map(C=>[C.id,C])),O=C=>ce.get(C?.generated?.from),h=H.reviews.filter(C=>C.status==="pending"&&ve.has(C.component_id)&&cn(ve.get(C.component_id),O(ve.get(C.component_id)))),J=E.components.filter(C=>C.status==="draft"&&!C.reviewing&&cn(C,O(C)));libPaintUsage(libSaveUsage(libUsage(E.components))),f({"":E.components.filter(C=>pn(C)&&["active","offline"].includes(C.status)).length,drafts:J.length+h.length})}).catch(()=>{}),yt(D);const R={"":(p,E)=>oa(p,E,"active"),offline:(p,E)=>oa(p,E,"offline"),drafts:p=>un(p,"draft")}[n];if(!R){_(b,e("div.card",{},At("\u8FD9\u4E2A\u9875\u7B7E\u4E0D\u5B58\u5728",null,e("button.btn",{onclick:()=>Be("library")},"回到全部组件"),"help")));return}await R(b,D)}const Yn=t=>{const a=String(t||""),n=r=>[...a.matchAll(r)].map(i=>i[1].trim()).join(`
+async function er(t,a){const[n="",r,i]=a,d=e("div.page");if(t.append(d),n==="c"&&r)return i==="edit"?libRedirectEdit(r):Ai(d,r);if(n==="common"||n==="new"){Ja("#/library");return}if(["candidates","reviews","review"].includes(n)){Ja("#/library/drafts");return}if(n==="offline"){Ja("#/library");return}const o=[["","全部组件"],["drafts","\u8349\u7A3F\u7BB1"]],s=e("div"),c=e("div.lib-tabsticky"),b=e("div",{},Tt(4));_(d,kt("交互组件","管理当前产品的交互组件。模型只会调用已启用的组件。",[componentCreateButton()],null,[],An()),c,b);const f=p=>_(c,e("div.lib-tabrow",{},[ri(o.map(([E,T])=>[E,T,p?.[E]||null]),n,E=>Be("library"+(E?"/"+E:"")))]));f();try{await pt()}catch{ie={id:"assistant",kind:"assistant",products:[],product:null,scope:null}}const j=async p=>{try{await pt(p)}catch(E){F(E.message,{error:!0});return}d.remove(),er(t,a)};let D=N("/api/v2/components");yt=(p=N("/api/v2/components"))=>Promise.all([p,N("/api/v2/candidates").catch(()=>({candidates:[]})),N("/api/v2/reviews").catch(()=>({reviews:[]})),N("/api/v2/themes").catch(()=>({themes:[]})),N("/api/v2/bootstrap").catch(()=>({}))]).then(([E,T,H,K,A])=>{const ce=new Map(T.candidates.filter(C=>C.type==="gap").map(C=>[C.key,C])),ve=new Map(E.components.map(C=>[C.id,C])),O=C=>ce.get(C?.generated?.from),h=H.reviews.filter(C=>C.status==="pending"&&ve.has(C.component_id)&&cn(ve.get(C.component_id),O(ve.get(C.component_id)))),J=E.components.filter(C=>C.status==="draft"&&!C.reviewing&&cn(C,O(C)));libPaintUsage(libSaveUsage(libUsage(E.components))),f({"":E.components.filter(C=>pn(C)&&["active","offline"].includes(C.status)).length,drafts:J.length+h.length})}).catch(()=>{}),yt(D);const R={"":(p,E)=>oa(p,E,"active"),offline:(p,E)=>oa(p,E,"offline"),drafts:p=>un(p,"draft")}[n];if(!R){_(b,e("div.card",{},At("\u8FD9\u4E2A\u9875\u7B7E\u4E0D\u5B58\u5728",null,e("button.btn",{onclick:()=>Be("library")},"回到全部组件"),"help")));return}await R(b,D)}const Yn=t=>{const a=String(t||""),n=r=>[...a.matchAll(r)].map(i=>i[1].trim()).join(`
 
 `);return{css:n(/<style[^>]*>([\s\S]*?)<\/style>/gi),js:n(/<script[^>]*>([\s\S]*?)<\/script>/gi),html:a.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi,"").trim()}},an=({css:t="",html:a="",js:n=""})=>`<style>
 ${t}
@@ -1490,6 +1490,10 @@ function libraryPageCheckbox(rows,selected,key,redraw){
   };
   return e("label.lib-thck",{},box);
 }
+function componentVersionTag(row) {
+  const version = row.version || dn(row.comp);
+  return version ? e("span.lib-vtag", {title:"组件版本 " + version}, version) : null;
+}
 function libraryTable(rows,{pickAll,foot,nav,draft=false,sortKey,sortDir,onSort,timeLabel="更新时间"}={}){
   const columns=[];
   if(pickAll) columns.push({key:"pick",label:pickAll,w:"44px",cls:"lib-ckcol"});
@@ -1503,9 +1507,11 @@ function libraryTable(rows,{pickAll,foot,nav,draft=false,sortKey,sortDir,onSort,
       p.desc?e("div.lib-summary",{title:p.desc},p.desc):null,
       ...(p.extra||[])
     ])},
+    {key:"version",label:"版本",w:"68px",nowrap:true,render:p=>componentVersionTag(p)||"—"},
     {key:"source",label:"来源",w:"72px",render:p=>e("span.lib-source",{},p.source)},
     {key:"type",label:"交互类型",w:"86px",nowrap:true},
     {key:"shape",label:"组件结构",w:"86px",nowrap:true,render:p=>libShape(p.comp)},
+    {key:"method",label:"创建方式",w:"100px",nowrap:true,render:p=>libCreationMethod(p.comp)},
     {key:"echo",label:"群体回显",w:"86px",render:p=>p.comp.echo?.on
       ?e("span.lib-echo.enabled",{},"开启"):e("span.lib-echo",{},"关闭")},
     {key:"updated",label:timeLabel,w:"100px",cls:"muted lib-time",sort:!!onSort}
@@ -1515,7 +1521,7 @@ function libraryTable(rows,{pickAll,foot,nav,draft=false,sortKey,sortDir,onSort,
   const table=Tn(columns,rows,{caption:draft?"组件草稿列表":"全部组件列表",
     onRow:p=>pickAll?p.pick.querySelector("input").click():p.onOpen(),rowClass:p=>p.selected?"on":"",sortKey,sortDir,onSort});
   table.classList.add("lib-tbl","lib-list");
-  const compact={thumb:72,source:54,type:64,shape:64,echo:64,updated:82,acts:126,live:94};
+  const compact={thumb:72,version:52,source:54,type:64,shape:64,method:84,echo:64,updated:82,acts:126,live:94};
   table.style.setProperty("--list-min",columns.reduce((sum,col)=>sum+(compact[col.key]||parseInt(col.w)||180),0)+"px");
   table.querySelectorAll(":scope > table > thead > tr > th").forEach((th,index)=>{
     const {key,w}=columns[index];

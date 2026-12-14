@@ -1,0 +1,44 @@
+.pick-page{display:flex;flex-direction:column;gap:18px;padding-bottom:22px}
+.pick-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,34%);gap:18px;flex:1;min-height:530px}
+.pick-list,.pick-panel{min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+.pick-list{padding:20px;gap:16px}
+.pick-search,.pick-heading,.pick-caption,.pick-meta,.pick-footer,.pick-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pick-search .search{flex:1;max-width:420px}
+.pick-search .in{width:100%}
+.pick-count,.pick-caption small,.pick-meta>span,.pick-log{font-size:12px;color:var(--t3)}
+.pick-filters{display:flex;gap:4px;flex-wrap:wrap}
+.pick-filters button,.pick-reset,.pick-meta button{color:var(--t2);border:0;background:none;font:inherit;font-size:13px;cursor:pointer;padding:6px 10px;border-radius:6px}
+.pick-filters button[aria-pressed=true],.pick-filters button:hover{color:var(--blue);background:var(--blue-w);font-weight:550}
+.pick-grid{display:grid;grid-auto-rows:max-content;min-height:0;grid-template-columns:repeat(auto-fill,minmax(min(100%,178px),1fr));gap:13px;overflow:auto;align-content:start;padding:2px 4px 6px 2px;scrollbar-width:thin}
+.pick-tile{position:relative;min-width:0;border-radius:10px;border:1px solid var(--line);overflow:hidden;background:var(--panel)}
+.pick-tile:hover,.pick-tile:focus-within{border-color:var(--blue-b);box-shadow:0 2px 6px #233a7214}
+.pick-tile.is-picked{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.pick-hit{position:absolute;inset:0;background:none;border:0;cursor:pointer;border-radius:inherit}
+.pick-hit:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+.pick-art,.pick-stage{background:radial-gradient(#dce2ee .8px,transparent .9px) 0 0/14px 14px,#f6f8fc;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pick-art{height:114px;pointer-events:none}
+.pick-mini.builtin-page,.pick-demo.builtin-page{flex:none;margin:0;padding:0;display:block;min-width:0;min-height:0;height:auto;color:#192338;background:white;border-radius:10px;box-shadow:0 2px 12px #16306112}
+.pick-mini.builtin-page{width:316px;max-width:none;padding:14px;transform:scale(.42);pointer-events:none}
+.pick-caption{height:43px;padding:0 12px;border-top:1px solid var(--line)}
+.pick-caption strong{font-size:13px;font-weight:560}
+.pick-check{display:none;position:absolute;right:8px;top:8px;background:var(--blue);color:white;border-radius:50%;width:19px;height:19px;align-items:center;justify-content:center}
+.pick-check svg{width:13px;height:13px}
+.pick-tile.is-picked .pick-check{display:flex}
+.pick-heading{padding:13px 18px;border-bottom:1px solid var(--line);font-size:15px}
+.pick-reset{display:flex;align-items:center;gap:5px;font-size:12px;padding:5px 0}
+.pick-reset:hover,.pick-meta button:hover{color:var(--blue)}
+.pick-stage{padding:22px;min-height:165px;flex:1 1 0;overflow:auto;align-items:safe center;justify-content:safe center}
+.pick-demo.builtin-page{width:100%;padding:16px;overflow:auto}
+.pick-log{flex:none;padding:10px 18px;white-space:nowrap;overflow:auto;border-block:1px solid var(--line)}
+.pick-info{padding:18px 20px}
+.pick-title{justify-content:flex-start}
+.pick-title h2{font-size:17px;margin:0}
+.pick-info p{margin:8px 0 16px;color:var(--t2);font-size:13px;line-height:1.6}
+.pick-meta{font-size:12px;min-height:26px;flex-wrap:wrap}
+.pick-meta button.mono{padding:0;font-size:12px}
+.pick-footer{padding:15px 20px;border-top:1px solid var(--line)}
+.pick-start{flex:1}
+.pick-none{grid-column:1/-1;display:grid;justify-items:center;gap:14px;color:var(--t3);padding:50px 0}
+.pick-panel[hidden]{display:none}
+@media(max-width:1150px){.pick-body{grid-template-columns:minmax(0,1fr) 310px;gap:12px}.pick-list{padding:14px}.pick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pick-stage{padding:14px}}
+@media(max-width:880px){.pick-body{display:flex;flex-direction:column;flex:none}.pick-grid{max-height:340px}.pick-stage{max-height:340px;flex:auto}.pick-art{height:100px}.pick-list{flex:none}.pick-caption{padding:0 8px}.pick-caption small{display:none}}

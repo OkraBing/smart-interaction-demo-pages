@@ -1,4 +1,4 @@
-import {el, I} from '../../app/js/core.js?v=mx8rdqrp-261';
+import {el, I} from '../../app/js/core.js?v=mx8rdqrp-262';
 
 const shadowMap = {
   none: 'none',

@@ -650,6 +650,11 @@
 </style>
   <link rel="stylesheet" href="../builtin-components/button.css">
   <link rel="stylesheet" href="../shared/component-workbench.css">
+<style>
+    @media (max-width:759px) {
+      .wizard-page .wb-grid:has(.sx-chart-picker) .wb-stage { order:-1; }
+    }
+  </style>
 </head>
 <body>
 <div class="shell">
@@ -662,7 +667,7 @@
     <div class="tp">智能对话</div>
     <a class="nav-row" href="../#/try">对话体验</a>
     <div class="tp">智能交互</div>
-    <a class="nav-row" href="../#/library" aria-current="page">组件库</a>
+    <a class="nav-row" href="../#/library" aria-current="page">交互组件</a>
     <a class="nav-row" href="../#/themes">风格主题</a>
     <a class="nav-row" href="../#/effect">数据分析</a>
     <div class="tp">智能路由</div>
@@ -1305,11 +1310,11 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-261"></script>
-<script src="../shared/style-parts.js?v=mx8rdqrp-261"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-262"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-262"></script>
 <script src="../../app/js/param-range.js"></script>
 <script src="../shared/range-input.js"></script>
-<script src="../shared/component-edit.js?v=range-1"></script>
+<script src="../shared/component-edit.js?v=range-extra1-ai1"></script>
 <script>
   // 2026-12-10 用户定：「AI 使用方式」（含内容固化）挪到「样式」前一步，即「数据」这一步的最上面；
   // 基本信息里不再显示「适用范围」「关键词」（值照常保存，默认仅当前产品）
@@ -1528,7 +1533,10 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const s = String(raw ?? '').trim();
     if (type === 'number') return hasNum(s) ? Number(s) : s;
     if (type === 'boolean') return s === 'true';
-    if (type === 'array') return splitList(s);
+    if (type === 'array') {
+      if (s.startsWith('[')) { try { return JSON.parse(s); } catch {} }
+      return splitList(s);
+    }
     if (type === 'object') { try { return JSON.parse(s); } catch { return s; } }
     return s;
   }
@@ -1540,7 +1548,10 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     if (perm === 'restrict') {
       Object.assign(spec, SiaRange.schema(rangeFor(f)));
     }
-    if (f.type === 'array') spec.items = { type: 'string' };
+    if (f.type === 'array') {
+      const rows = castVal('array', f.def);
+      spec.items = { type: rows.length && rows.every(r => r && typeof r === 'object' && !Array.isArray(r)) ? 'object' : 'string' };
+    }
     const d = String(f.def ?? '').trim();
     if (full && d) {
       if (perm === 'fixed') spec.const = castVal(f.type, d);
@@ -1739,6 +1750,10 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     return { refresh };
   })();
   function populateBuiltinOptions(cat, selectId) {
+    const old = CATALOG?.['basic.' + selectId]?.metadata;
+    if (old && !builtinAll().some(i => i.id === selectId) && builtinByType[old.component_type]) {
+      builtinByType[old.component_type].push({id: selectId, label: old.display_name + '（旧版）', preset: 'card'});
+    }
     $('f-tpl').innerHTML = Object.entries(builtinByType).filter(([, list]) => list.length)
       .map(([t, list]) => `<optgroup label="${t}">${list.map(item => `<option value="${item.id}">${item.label}</option>`).join('')}</optgroup>`).join('');
     const all = builtinAll();
@@ -1786,6 +1801,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     });
   }
   // 目录加载后，可选的内置组件按目录重建（可直接调用、未隐藏的分组）
+  function catalogById(cat) {
+    return {...cat.legacy, ...Object.fromEntries(Object.values(cat.groups).flat().map(e => [e.metadata.component_id, e]))};
+  }
   function builtinListFromCatalog(cat) {
     const HIDDEN = ['内置组合组件', '布局', '导航', '装饰与辅助', '复合业务组件'], PRESET = { 确认: 'button', 选择: 'select', 填写: 'input', 展示: 'card' };
     const out = { 展示: [], 选择: [], 填写: [], 确认: [] };
@@ -2396,6 +2414,34 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       ${actionBtn(esc(p.actionLabel))}`;
   }
 
+  // 自定义预览只在隔离的 iframe 里运行。消息只显示在预览日志中。
+  function previewCode(frame) {
+    const config = JSON.stringify({params:pvParams(),readonly:state.pvState==='disabled',style:{},theme:{primary:'#365ede'}}).replaceAll('<','\\u003c');
+    const setup = `const CMP = ${config};
+      const report = (event,payload) => parent.postMessage({event,payload},'*');
+      CMP.action = CMP.emit = report;
+      CMP.submit = data => report('submit',data);
+      CMP.skip = () => report('skip');
+      CMP.resize = () => report('resize',document.body.scrollHeight);
+      addEventListener('error', e => report('error',e.message));
+      addEventListener('load', () => {
+        CMP.resize();
+        new ResizeObserver(CMP.resize).observe(document.body);
+      });`;
+    frame.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
+      <style>body{margin:0;font:14px/1.5 system-ui;color:${state.pvTheme==='dark'?'white':'#192338'}}</style>
+      <body><script>${setup}<\/script>${window.SiaEdit.joinCode({html:$('f-code-html').value,css:$('c-css-editor').value,js:$('f-code').value})}`;
+  }
+  window.addEventListener('message',event=>{
+    const frame=$('pv-canvas').querySelector('iframe[data-custom-preview]');
+    if(!frame || frame.contentWindow!==event.source || typeof event.data?.event!=='string')return;
+    const {event:name,payload}=event.data;
+    if(name==='resize'){
+      if(Number.isFinite(payload) && payload>0)frame.height=Math.min(800,Math.max(60,payload+4));
+      return;
+    }
+    $('pv-log').textContent=name==='error'?'运行出错 · '+payload:'事件回传 · '+name+' '+(JSON.stringify(payload)??'');
+  });
   function renderPreview() {
     try { renderFixedBox(); } catch {}
     const p = presets[state.tpl];
@@ -2438,15 +2484,15 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     const srcBadge = state.source === 'custom' ? ' · 空白自定义' : '';
     const btEntry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
     const firstAsk = (window.SiaEdit?.parsePrompt?.($('f-prompt').value).examples || [])[0];
-    const uMsg = state.source === 'custom' ? '帮我看看近 7 天的活跃用户趋势' : btEntry ? esc(firstAsk || p.userMsg) : p.userMsg;
-    const bMsg = state.source === 'custom' ? '已为您生成近 7 天趋势折线图（点击数据点可查看事件回传）：' : btEntry ? '好的，请看：' : p.botMsg;
+    const uMsg = state.source === 'custom' ? esc(firstAsk || '请展示' + compName) : btEntry ? esc(firstAsk || p.userMsg) : p.userMsg;
+    const bMsg = state.source === 'custom' ? '好的，请看：' : btEntry ? '好的，请看：' : p.botMsg;
     canvas.innerHTML = `
       <div class="chat-user">${uMsg}</div>
       <div class="chat-bot">
         <div class="chat-bot-txt">${bMsg}</div>
         <div class="demo-surface" style="${surfBg}${surfSh}${surfPad}">
           <div style="font-size:11.5px;color:var(--t3);margin-bottom:8px;${textEll}">${esc(compName)}${srcBadge}</div>
-          ${btEntry ? `<div class="pv-bt" data-pvbt style="min-height:${pvBtH}px"></div>` : buildWidgetHtml(p)}
+          ${btEntry ? `<div class="pv-bt" data-pvbt style="min-height:${pvBtH}px"></div>` : state.source==='custom' ? '<iframe data-custom-preview title="自定义代码预览" sandbox="allow-scripts" height="230" style="border:0;display:block;width:100%"></iframe>' : buildWidgetHtml(p)}
           ${echoHtml}
         </div>
       </div>
@@ -2468,6 +2514,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         $('pv-log').innerHTML = `事件回传：<code>${state.actMode === 'reply' ? 'onSubmit' : 'onClick'}</code> → ${actLabel}${act ? ` (<code>${esc(act.id)}</code>)` : ''}${guard}`;
       };
     }
+    if(state.source==='custom') previewCode(canvas.querySelector('[data-custom-preview]'));
     if (btEntry) pvRenderBuiltin(canvas.querySelector('[data-pvbt]'), btEntry);
     renderSchema();
     renderChecks();
@@ -2499,11 +2546,11 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   async function pvRenderBuiltin(slot, entry) {
     if (!slot) return;
     const my = ++pvSeq;
-    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-261').catch(() => null);
+    pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-262-extra1').catch(() => null);
     const mod = await pvBt;
     if (my !== pvSeq || !slot.isConnected || !mod?.renderBuiltinCard) return;
     let node = null;
-    try { node = await mod.renderBuiltinCard(entry.metadata.component_id, { ...pvParams(), ...(state.pvState === 'disabled' ? { disabled: true } : {}) }, (ev, payload) => { $('pv-log').innerHTML = `事件回传：<code>${esc(ev)}</code> → ${esc(JSON.stringify(payload ?? {}))}`; }); } catch {}
+    try { node = await mod.renderBuiltinCard(entry.metadata.component_id, { ...pvParams(), ...(state.pvState === 'disabled' ? { disabled: true } : {}) }, (ev, payload) => { $('pv-log').innerHTML = `事件回传：<code>${esc(ev)}</code> → ${esc(JSON.stringify(payload ?? {}))}`; }, {preview: true}); } catch {}
     if (my !== pvSeq || !slot.isConnected) return;
     const wrap = document.createElement('div'); wrap.className = 'builtin-page pv-btwrap';
     if (node) wrap.append(node); else wrap.innerHTML = '<div class="xs muted">这个组件暂时画不出预览</div>';
@@ -2865,6 +2912,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     $('src-builtin').classList.toggle('on', state.source === 'builtin');
     $('src-custom').classList.toggle('on', state.source === 'custom');
     $('field-tpl').hidden = state.source !== 'builtin';
+    if(state.source === 'custom' && $('step-code').firstElementChild !== $('code-file-tabs').closest('section')) $('step-code').prepend($('code-file-tabs').closest('section'));
     document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('on', b.dataset.scope === state.scope));
     const isCustomComp = state.source === 'custom';
     const fixed = isFixedMode();
@@ -2956,8 +3004,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
 
   function applyCustomCss() {
     // 自定义 CSS 只在空白自定义里开放；基于内置的组件用AI 权限和主题控制样式
-    const raw = state.source === 'custom' ? ($('c-css-editor')?.value || '').trim() : '';
-    liveStyleEl.textContent = scopeCss(raw);
+    // 自定义样式与代码一起注入预览 iframe，避免影响宿主页。
+    liveStyleEl.textContent = '';
   }
 
   // 样式参数的 AI 权限：内容固化时都是固定内容；颜色最多到范围限制
@@ -3536,6 +3584,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   async function createSave(publish) {
     const E = window.SiaEdit;
     if (creating || !E) return;
+    if (state.source === 'custom' && !validateCode()) { state.step='data';configTab='style';renderAll();return; }
     if (state.fields.some(f=>effPerm(f)==='restrict' && !rangeOk(f))) { E.toast('请先完善参数的取值范围',{error:true}); return; }
     await window.slugState?.check?.();
     if (window.slugState?.msg) { $('f-id').focus(); E.toast('组件标识' + (window.slugState?.msg.startsWith('已被') ? window.slugState?.msg : '格式不对'), { error: true }); return; }
@@ -3573,8 +3622,9 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         kind: interactive ? 'interactive' : 'display',
         texts: interactive ? { submit: (!isCode && presets[state.tpl]?.actionLabel) || '提交', skip: '跳过' } : null,
         group: await E.currentGroup(state.scope),
+        assisted: state.assisted === true && !isCode,
         shape: 'single', tpl: isCode ? 'custom' : state.builtinId || state.tpl, label: isCode ? '空白自定义' : builtin?.label || '',
-        sample, fixedParams, publish,
+        sample: isCode ? pvParams() : sample, fixedParams, publish,
         interaction: { onClick: state.link.type, link: state.link.type === 'jump' ? { url: state.link.url } : null, fn: state.link.type === 'fn' ? state.link.fn : null, userUtterance: state.link.type === 'chat' ? $('ix-utter').value.trim() : '' }
       });
       location.href = E.detailUrl(id);
@@ -3663,7 +3713,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     E.header({ title: TITLE, comp, editOf: ctx.editOf, onlineHere: ctx.onlineHere });
 
     const isCode = comp.renderer === 'custom';
-    const interactive = comp.kind !== 'display';
+    const interactive = comp.kind !== 'display' || (isCode && comp.code?.includes('function renderRevenue('));
     const aiFixed0 = !!comp.echo?.on;
 
     // ----- 基本信息 -----
@@ -3673,7 +3723,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     if (comp.renderer === 'builtin' && comp.builtin_id) {
       const catalog = await window.__siaCatalog().catch(() => null);
       if (catalog) {
-        CATALOG = Object.fromEntries(Object.values(catalog.groups || {}).flat().map(e => [e.metadata.component_id, e]));
+        CATALOG = catalogById(catalog);
         state.builtinId = comp.builtin_id.replace(/^basic\./, '');
       }
     }
@@ -3725,12 +3775,13 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       const perm = E.levelOf(def);
       const bdef = baseProps[key];
       const fixedVal = aiFixed0 ? (comp.echo?.params?.[key] ?? comp.sample?.[key]) : def.const;
+      const fieldValue = aiFixed0 || perm === 'fixed' ? fixedVal : def.default;
       return {
         name: key, refName: key, type, loadedType: type, req: required.has(key), perm,
         base: bdef ? E.levelOf(bdef) : perm, baseReq: bdef ? baseRequired.has(key) : required.has(key),
         rk: rng.rk,
         vals: rng.vals, min: rng.min, max: rng.max,
-        def: E.valueText(aiFixed0 || perm === 'fixed' ? fixedVal : def.default),
+        def: def.items?.type === 'object' && Array.isArray(fieldValue) ? JSON.stringify(fieldValue) : E.valueText(fieldValue),
         desc: def.description || def.title || ''
       };
     });
@@ -3835,6 +3886,12 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       state.codeFiles = { js: parts.js, html: parts.html };
       $('c-css-editor').value = parts.css;
     }
+    if (isCode && !ctx.blocked && !E.viewOnly && state.codeFiles.html.includes('id="trend"') && state.codeFiles.js.includes('function renderRevenue(')) {
+      const series = state.fields.find(f=>f.name==='series');
+      if (series && Array.isArray(comp.sample?.series)) series.def=JSON.stringify(comp.sample.series);
+      state.actMode = state.outputs.length ? 'reply' : 'display';
+      enableAssistant();
+    }
     const codeOk = () => { try { new Function('CMP', 'renderLineChart', $('f-code').value); return true; } catch { return false; } };
     // 代码在预览的卡片里运行，不往页面里注入 CSS
     applyCustomCss = () => { liveStyleEl.textContent = ''; };
@@ -3873,7 +3930,11 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       tplCss: entry ? savedStyleCss() : undefined,
       loadedStyle
     });
-    const currentBody = () => E.buildBody(comp, formOf());
+    const currentBody = () => {
+      const result = E.buildBody(comp, formOf());
+      if (state.aiApplied) result.body.sample = pvParams();
+      return result;
+    };
 
     // ----- 发布前检查（编辑） -----
     // 选填的参数是固定内容时可以不填值，表示不传
@@ -3918,7 +3979,8 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       renderPreview0();
       if (entry) { updateConfirm(); return; }
       const canvas = $('pv-canvas');
-      const q = esc((comp.examples || [])[0] || comp.name);
+      const question = state.aiApplied ? state.aiQuestion : comp.examples?.[0];
+      const q = esc(question || comp.name);
       if (state.pvState === 'loading') {
         canvas.innerHTML = `<div class="chat-user">${q}</div><div class="chat-bot"><div class="demo-surface" style="display:flex;flex-direction:column;gap:10px;">
           <div style="height:12px;width:45%;border-radius:6px;background:var(--line);"></div>
@@ -3930,7 +3992,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         const params = isFixedMode() ? { ...body.sample, ...(body.echo?.params || {}) } : body.sample;
         E.preview(canvas, comp, {
           name: body.name, params, texts: body.texts || comp.texts, style: body.style, code: body.code,
-          question: (comp.examples || [])[0], readonly: state.pvState === 'disabled', pv: state.pvState
+          question, readonly: state.pvState === 'disabled', pv: state.pvState
         });
       }
       updateConfirm();
@@ -4028,7 +4090,159 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
   const initTpl = new URLSearchParams(location.search).get('tpl');
   // ?builtin=basic.xxx：从内置组件库「基于当前组件新建组件」进来，直接选中这个内置组件
   const initBuiltin = new URLSearchParams(location.search).get('builtin');
-  loadPreset(initTpl && presets[initTpl] ? initTpl : 'button');
+  if (initBuiltin && new URLSearchParams(location.search).get('from') === 'picker') {
+    const back = document.querySelector('.pback-btn');
+    back.href = '../#/builtin/pick';
+    back.setAttribute('aria-label', '返回选择基础组件');
+    back.nextElementSibling.textContent = '从基础组件构建 / 配置组件';
+    document.querySelector('h1').textContent = document.title = '配置组件';
+  }
+  function startCustom() {
+    state.source = 'custom';
+    state.tpl = 'card';
+    state.step = 'data';
+    configTab = 'style';
+    loadPreset('card');
+    document.querySelector('h1').textContent = document.title = '新增自定义组件';
+    $('field-cat').style.display = '';
+    const crumb = document.querySelector('.xs.muted');
+    if (crumb?.textContent.trim()==='组件库 / 新增单组件') crumb.textContent='组件库 / 新增自定义组件';
+    $('f-name').value = '营收趋势卡';
+    $('f-id').value = 'revenue_trend';
+    $('f-desc').value = '展示最近七天的每日营收和累计金额。';
+    $('f-prompt').value = formatPrompt({desc:$('f-desc').value,when:'需要查看营收变化，且有每日金额时调用。',examples:'最近一周的营收情况如何？'});
+    const series = [18600,26400,20200,30800,24200,33500,32700];
+    state.fields = [
+      {name:'title',type:'string',def:'近七天营收',desc:'统计标题'},
+      {name:'series',type:'array',def:JSON.stringify(series),desc:'按时间升序排列的每日营收，单位为元'}
+    ].map(f=>({...f,req:true,baseReq:true,base:'allow',perm:'allow',vals:'',min:'',max:''}));
+    $('mock-json').value = JSON.stringify({title:'近七天营收',series},null,2);
+    state.customStyleProps=[];
+    state.codeFiles = {
+      html:'<div id="trend">\n  <strong id="heading"></strong>\n  <div id="amount"></div>\n  <div id="bars"></div>\n</div>',
+      js:`const { title, series = [] } = CMP.params;
+const values = series.map(Number).filter(Number.isFinite);
+const total = values.reduce((sum, n) => sum + n, 0);
+document.getElementById('heading').textContent = title;
+document.getElementById('amount').textContent =
+  '¥' + total.toLocaleString('zh-CN');
+
+const bars = document.getElementById('bars');
+const max = Math.max(1, ...values);
+values.forEach((value, index) => {
+  const bar = document.createElement('button');
+  bar.style.height = (value / max * 100) + '%';
+  bar.title = '第 ' + (index + 1) + ' 天 · ¥' + value;
+  bar.onclick = () => CMP.action('detail', { index, value });
+  bars.append(bar);
+});`
+    };
+    $('c-css-editor').value = `#amount { font-size: 28px; font-weight: 600; margin: 10px 0 20px; }
+#bars { height: 130px; display: flex; align-items: end; gap: 12px; }
+#bars button { flex: 1; background: #4169e1; border: 0; border-radius: 6px 6px 0 0; cursor: pointer; }
+#bars button:hover { background: #2552ce; }`;
+  }
+  // Keep the chat in a separate document so its styles cannot affect the editor.
+  const assistantEnabled = false;
+  const aiEntry = new URLSearchParams(location.search).get('source') === 'ai' && !window.SiaEdit.active && !initBuiltin;
+  function enableAssistant() {
+    if (!assistantEnabled || $('ai-create')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn';
+    button.id = 'ai-create';
+    button.textContent = 'AI 辅助创建';
+    button.onclick = () => openAssistant(false);
+    $('head-acts').before(button);
+  }
+  async function openAssistant(fresh) {
+    const panel = document.createElement('dialog');
+    panel.style.cssText = 'margin:0;padding:0;border:0;max-width:none;max-height:none;width:100%;height:100%;background:#f3f5f9';
+    const frame = document.createElement('iframe');
+    frame.title = 'AI 辅助创建';
+    frame.style.cssText = 'border:0;width:100%;height:100%;display:block';
+    const close = () => {
+      panel.close();
+      panel.remove();
+      if (fresh) location.replace('../#/library');
+    };
+    panel.oncancel = event => { event.preventDefault(); close(); };
+    const current = fresh ? null : {
+      name: $('f-name').value, title: pvParams().title || '营收趋势',
+      period: Number(pvParams().period) || 7, share: state.outputs.some(o => o.name === 'period'),
+      width: Number($('c-css-editor').value.match(/#trend \{[^}]*max-width:(\d+)px/)?.[1]) || 560,
+      color: $('c-css-editor').value.match(/#trend button \{color:\s*(#[a-f0-9]{6})/i)?.[1] || '#365ede'
+    };
+    const scope = window.SiaEdit.scopeCtx().catch(() => null);
+    frame.onload = async () => {
+      const ctx = await scope;
+      if (!panel.open) return;
+      frame.contentWindow.initialize({
+        product: ctx?.name || '当前产品', current, close,
+        useBuiltin(id,brief) {
+          sessionStorage.setItem('sia-create-brief',brief);
+          location.assign('?builtin=basic.' + encodeURIComponent(id) + '&assist=1');
+        },
+        apply(result) {
+          const {html,js,css,description,prompt,question,sample,share} = result;
+          if (fresh && ctx) state.scope = ctx.kind === 'product' ? 'product' : 'global';
+          state.source = 'custom';
+          state.step = 'data';
+          configTab = 'style';
+          state.aiApplied = true;
+          state.aiQuestion = question;
+          state.codeFiles = {html,js};
+          $('c-css-editor').value = css;
+          $('f-desc').value = description;
+          $('f-prompt').value = formatPrompt({desc:description,when:prompt,examples:question});
+          $('mock-json').value = JSON.stringify(sample,null,2);
+          state.fields = [
+            {name:'title',type:'string',perm:'fixed',desc:'统计标题'},
+            {name:'period',type:'number',perm:'restrict',rk:'vals',vals:'7,14,30',desc:'统计周期（天）'},
+            {name:'series',type:'array',perm:'runtime',desc:'每日营收，按日期升序，包含 date 和 amount'},
+            {name:'currency',type:'string',perm:'fixed',desc:'货币单位'}
+          ].map(f => ({vals:'',min:'',max:'',base:f.perm,req:true,baseReq:true,
+            def:f.type==='array'?JSON.stringify(sample[f.name]):String(sample[f.name]), ...f}));
+          state.actMode = share ? 'reply' : 'display';
+          state.outputs = share ? [{ name:'period',type:'number',from:'param:period',req:false,desc:'统计周期（天）' }] : [];
+          panel.close();
+          panel.remove();
+          if (fresh) history.replaceState(null,'','?source=custom');
+          enableAssistant();
+          renderAll();
+          validateCode();
+          window.SiaEdit.toast('已应用到编辑器，请保存草稿');
+        }
+      });
+    };
+    frame.src = '../ai-component-create/';
+    panel.append(frame);
+    document.body.append(panel);
+    panel.showModal();
+  }
+  if (aiEntry || new URLSearchParams(location.search).get('source') === 'custom' && !window.SiaEdit?.active && !initBuiltin) startCustom();
+  else loadPreset(initTpl && presets[initTpl] ? initTpl : 'button');
+
+  const baseId = new URLSearchParams(location.search).get('base');
+  if (baseId && state.source === 'custom' && !window.SiaEdit?.active) {
+    const base = JSON.parse(localStorage.getItem('sia-basic-code:' + baseId) || 'null');
+    if (!base?.published) {
+      location.replace('../#/builtin/browse');
+    } else {
+      const {html, css, js, params} = base.files;
+      state.codeFiles = {html, js};
+      $('c-css-editor').value = css;
+      $('mock-json').value = params;
+      $('f-name').value = base.metadata.display_name;
+      $('f-id').value = '';
+      $('f-desc').value = $('f-prompt').value = base.metadata.description;
+      state.fields = Object.entries(JSON.parse(params)).map(([name,value])=>({
+        name,type:Array.isArray(value)?'array':typeof value,def:typeof value==='string'?value:JSON.stringify(value),
+        desc:name,req:true,baseReq:true,base:'allow',perm:'allow',vals:'',min:'',max:''
+      }));
+    }
+  }
+
   renderAll();
   // 预览栏「测试」：用自己的测试模型，按组件描述生成问题，点一条看出卡
   window.SiaEdit?.mountTester?.({
@@ -4041,7 +4255,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
     renderCard: async (q) => {
       const entry = state.source === 'builtin' ? catalogEntry(state.builtinId) : null;
       if (!entry) { const src = $('pv-canvas').querySelector('.demo-surface, .chat-bot > :last-child'); return src ? src.cloneNode(true) : null; }
-      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-261').catch(() => null);
+      pvBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-262-extra1').catch(() => null);
       const mod = await pvBt; if (!mod?.renderBuiltinCard) return null;
       const p = pvParams(q);
       const node = await mod.renderBuiltinCard(entry.metadata.component_id, p, () => {});
@@ -4049,13 +4263,17 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
       return wrap;
     }
   });
+  if (aiEntry) {
+    if (assistantEnabled) openAssistant(true);
+    else location.replace('../#/library');
+  }
   if (window.SiaEdit?.active) startEdit();
   else {
     // 内置组件目录加载到后，参数表换成这个内置组件的全部属性（用户还没动过参数时）
     const before = JSON.stringify(state.fields);
     window.__siaCatalog().catch(() => null).then(c => {
       if (!c) return;
-      CATALOG = Object.fromEntries(Object.values(c.groups || {}).flat().map(e => [e.metadata.component_id, e]));
+      CATALOG = catalogById(c);
       builtinByType = builtinListFromCatalog(c);
       if (state.source === 'builtin') populateBuiltinOptions($('f-cat').value, state.builtinId);
       if (initBuiltin && CATALOG[initBuiltin] && (window.SiaEdit.viewOnly || CATALOG[initBuiltin].metadata.ai_selectable)) {
@@ -4065,6 +4283,14 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
         populateBuiltinOptions(m.component_type, initBuiltin.split('.')[1]);
         loadPreset(state.tpl, true);
         applyCatalogDefaults();
+        if (new URLSearchParams(location.search).get('assist') === '1') {
+          const brief = sessionStorage.getItem('sia-create-brief');
+          if (brief) {
+            state.assisted = true;
+            $('f-prompt').value = formatPrompt({desc:$('f-desc').value,when:brief,examples:brief});
+            state.step = 'ai';
+          }
+        }
         if (window.SiaEdit.viewOnly) {
           $('f-id').value = initBuiltin;
           tplPick.refresh();
@@ -4078,7 +4304,7 @@ CMP.resize()              // 内容高度变化后通知宿主自适应高度</p
 })();
 </script>
 <script src="../shared/component-view.js"></script>
-<script src="../shared/nav.js?v=mx8rdqrp-261"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-261"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-262-nav3"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-262"></script>
 </body>
 </html>
