@@ -3,11 +3,11 @@
 import {
   api, el, clear, I, seg, menu, toast, dialog, confirm, copyText, failed,
   productBar, guardLeave, replaceRoute, curProductId, state as coreState
-} from "../core.js?v=mx8rdqrp-259";
+} from "../core.js?v=mx8rdqrp-261";
 import {
   renderInstance, applyStyle, normTheme, deriveDark,
   FONT_LIST, SHADOW_STOPS, PAD_STOPS, shadowCss
-} from "../cards.js?v=mx8rdqrp-259";
+} from "../cards.js?v=mx8rdqrp-261-themes6";
 
 const STYLE = `
     /* ==========================================================================
@@ -20,8 +20,8 @@ const STYLE = `
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      padding: var(--s6) var(--page-px) 16px;
-      gap: 16px;
+      padding: 16px var(--page-px);
+      gap: 12px;
     }
     .page.tz2-page > * {
       width: 100%;
@@ -38,7 +38,28 @@ const STYLE = `
     .tz2-page .phead .head {
       align-items: flex-start;
       margin-bottom: 0;
-      gap: var(--s4);
+      gap: 12px;
+    }
+    .tz2-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 16px;
+      min-width: 0;
+    }
+    .tz2-page .phead .head p.head-d { margin: 0; display: block; white-space: normal; }
+    .tz2-page .np-hd .np-trig {
+      background: var(--panel);
+      border-color: var(--line);
+      border-radius: 9px;
+      height: 36px;
+      padding-inline: 8px;
+      box-shadow: 0 1px 2px #1018280d, 0 1px 6px -2px #1018280f;
+    }
+    .tz2-page .np-hd .np-trig:hover { border-color: var(--line2); }
+    .tz2-page .np-hd .np-trig:is(.open, :focus-visible) {
+      border-color: var(--blue);
+      box-shadow: var(--ring);
     }
     .tz2-page .phead .head-t {
       gap: 12px;
@@ -51,9 +72,9 @@ const STYLE = `
       padding-top: 0;
     }
     .tz-pick-btn {
-      height: 44px;
-      padding: 0 12px 0 10px;
-      border-radius: 12px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
       gap: 8px;
       background: #fff;
       border: 1px solid var(--line);
@@ -76,6 +97,7 @@ const STYLE = `
       box-shadow: var(--ring);
     }
     .tz-pick-sub {
+      white-space: nowrap;
       font-size: 12px;
       color: var(--t3);
       font-weight: 400;
@@ -142,10 +164,8 @@ const STYLE = `
       background: var(--soft);
     }
 
-    .tz-pick-btn { height: 34px !important; border-radius: 9px !important; box-shadow: none !important; padding: 0 10px !important; }
-    .tz-pick-btn:hover { box-shadow: none !important; }
-    .tz-more-btn { width: 34px !important; height: 34px !important; border-radius: 9px !important; box-shadow: none !important; }
     .tz2-head-acts {
+      flex: none;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -296,8 +316,8 @@ const STYLE = `
       flex: 1 1 0 !important;
       min-height: 0;
       display: grid;
-      grid-template-columns: minmax(380px, 436px) minmax(0, 1fr);
-      gap: 16px;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: 14px;
       align-items: stretch;
     }
 
@@ -347,7 +367,7 @@ const STYLE = `
       flex: 1 1 0;
       min-height: 0;
       overflow-y: auto;
-      padding: 14px 16px 18px;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -394,7 +414,7 @@ const STYLE = `
       margin-bottom: 7px;
     }
     .tzs-sec-title b {
-      font-size: var(--fs-13);
+      font-size: 15px;
       font-weight: 600;
       color: var(--t1);
     }
@@ -403,33 +423,74 @@ const STYLE = `
       color: var(--t3);
     }
 
-    /* 2x2 核心色卡 */
-    .tzc-core-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
+    /* 核心颜色：参数、用途、色值与单项还原 */
+    .tzc-core-grid { border-top: 1px solid var(--line); }
     .tzc-core-card {
+      display: grid;
+      grid-template-columns: minmax(76px, 18%) 1fr 120px 30px;
+      align-items: center;
+      padding: 10px 4px;
+      gap: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .tzc-core-card b { font-size: var(--fs-13); font-weight: 550; }
+    .tzc-core-hint { font-size: 12px; color: var(--t2); }
+    .tzc-core-info {
       display: flex;
       align-items: center;
       gap: 9px;
-      padding: 8px 10px;
-      border-radius: var(--r-md);
-      border: 1px solid var(--line);
-      background: var(--panel);
-      cursor: pointer;
-      transition: border-color var(--d1), box-shadow var(--d1);
-      min-width: 0;
+      padding: 4px 6px;
+      border: 1px solid var(--line2);
+      border-radius: 7px;
     }
-    .tzc-core-card:hover {
-      border-color: var(--line3);
-      box-shadow: 0 2px 6px rgba(16, 24, 40, .04);
+    .tzc-core-info:focus-within { border-color: var(--blue); }
+    .tzc-core-info input[type=text] {
+      min-width: 0;
+      width: 100%;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      font: 13px var(--mono);
+      color: var(--t1);
+    }
+    .tzc-core-card .ib:disabled { opacity: .35; }
+    .tzc-quick {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin: 14px 2px 5px;
+      color: var(--t2);
+      font-size: 12px;
+    }
+    .tzc-tint {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      color: white;
+      cursor: pointer;
+    }
+    .tzc-tint .i { width: 14px; height: 14px; }
+    .tzc-tint[aria-pressed=true] { outline: 1px solid #8792ac; outline-offset: 2px; }
+    .tzc-tint:is(:hover,:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .tzc-contrast { margin-left: auto; color: var(--t3); }
+    .tzc-contrast.ok { color: #217657; }
+    .tzc-contrast.low { color: #bf432e; }
+    .tzc-core-card .ib:not(:disabled) { color: var(--blue); }
+    @media (max-width: 580px) {
+      .tzc-core-card { grid-template-columns: 1fr 116px 28px; }
+      .tzc-core-hint { grid-column: 1 / -1; grid-row: 2; }
     }
     .tzc-swatch-btn {
       position: relative;
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
+      width: 23px;
+      height: 23px;
+      border-radius: 5px;
       border: 1px solid rgba(16, 24, 40, .14);
       flex: none;
       overflow: hidden;
@@ -445,22 +506,6 @@ const STYLE = `
       border: 0;
       padding: 0;
     }
-    .tzc-core-info { min-width: 0; flex: 1; }
-    .tzc-core-info b {
-      display: block;
-      font-size: var(--fs-13);
-      font-weight: 500;
-      color: var(--t1);
-      line-height: 1.25;
-    }
-    .tzc-core-info code {
-      display: block;
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--t3);
-      margin-top: 2px;
-    }
-
     /* 高级配色折叠组 */
     .tzc-groups { display: flex; flex-direction: column; gap: 6px; }
     details.tzc-grp {
@@ -475,7 +520,7 @@ const STYLE = `
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 11px;
+      padding: 12px;
       cursor: pointer;
       user-select: none;
       font-size: var(--fs-13);
@@ -507,8 +552,8 @@ const STYLE = `
       gap: 4px;
     }
     .tzc-dots i {
-      width: 12px;
-      height: 12px;
+      width: 14px;
+      height: 14px;
       border-radius: 4px;
       border: 1px solid rgba(16, 24, 40, .14);
       display: inline-block;
@@ -530,7 +575,7 @@ const STYLE = `
       border-top: 1px dashed var(--line);
     }
     .tzc-row:first-child { border-top: 0; padding-top: 2px; }
-    .tzc-tp, .tzc-swatch-s.tp { background: conic-gradient(#C9CED6 25%, #fff 0 50%, #C9CED6 0 75%, #fff 0) 0 0 / 8px 8px; }
+    .tzc-tp, .tzc-swatch-btn.tp, .tzc-swatch-s.tp { background: conic-gradient(#C9CED6 25%, #fff 0 50%, #C9CED6 0 75%, #fff 0) 0 0 / 8px 8px; }
     .tzc-tp { display: block; width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--line2); }
     .tzc-tpbtn.on { background: var(--blue-w); }
     .tzc-tpbtn.on .tzc-tp { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
@@ -588,7 +633,7 @@ const STYLE = `
     .tzc-chart-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; gap: 2px; margin-bottom: 4px; }
     .tzc-chart-bar i { flex: 1; height: 100%; }
 
-    /* === 页签 2：形状与质感 === */
+    /* === 页签 2：形状与间距 === */
     .tz-anat-box {
       padding: 12px;
       border-radius: var(--r-md);
@@ -706,7 +751,39 @@ const STYLE = `
     .tzs-fstate.dirty .tzs-fdot { background: var(--amber-s); }
     .tzs-facts { display: flex; align-items: center; gap: 6px; flex: none; }
 
-    /* === 右栏：单行顶栏 + 全高独立滚动预览画布 === */
+    .tzs-facts .btn.s { height: 34px; padding-inline: 15px; font-size: 13px; }
+
+    /* 预览区按可用宽度排列工具和组件 */
+    .tzp-zoom {
+      margin: auto;
+      padding: 0;
+      border: 0;
+      width: 88vw;
+      height: 92dvh;
+      border-radius: var(--r-md);
+    }
+    .tzp-zoom::backdrop { background: rgba(16, 27, 53, .34); }
+    .tzp-zoom .tzp-card { height: 100%; overflow: hidden; }
+    .tzp-zoom .tzp-body { flex: 1 1 0; overflow: auto; }
+    .tzp-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      min-height: 44px;
+      flex: none;
+      border-bottom: 1px solid var(--line);
+    }
+    .tzp-top b { margin-right: auto; font-size: 13px; }
+    .tzp-card { container-type: inline-size; }
+    @container (max-width: 560px) {
+      .tzp-card .tzp-canvas { padding: 14px; }
+      .tzp-card .tz-bench-grid { grid-template-columns: minmax(0, 1fr); }
+      .tzp-card .tzp-head .seg button { font-size: 12px; padding-inline: 8px; }
+      .tzp-card .tz-msg-ai { grid-template-columns: minmax(0, 1fr); }
+      .tzp-card .tz-ai-av { display: none; }
+      .tzp-card .tz-msg-user { max-width: 96%; }
+    }
     .tzp-card {
       padding: 0;
       display: flex;
@@ -716,7 +793,7 @@ const STYLE = `
       min-height: 0;
     }
     .tzp-head {
-      padding: 0 14px;
+      padding: 6px 10px;
       min-height: 44px;
       border-bottom: 1px solid var(--line);
       background: var(--panel);
@@ -838,7 +915,7 @@ const STYLE = `
       font-size: 13px;
       flex: none;
     }
-    .tz-ai-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .tz-ai-col { display: flex; flex-direction: column; gap: 15px; min-width: 0; }
     .tz-ai-lead { font-size: var(--fs-14); color: var(--t1); line-height: 1.65; padding: 2px 0; }
     .tz-chat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .tz-chat-chip {
@@ -853,7 +930,7 @@ const STYLE = `
     }
     .tz-chat-chip:hover { border-color: var(--cmp-hover, var(--blue)); color: var(--blue); }
     .tz-chat-inputbar {
-      margin-top: 2px;
+      margin-top: 6px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1058,7 +1135,33 @@ const STYLE = `
     @media (max-width: 1240px) {
       .tz-bench-grid { grid-template-columns: minmax(0, 1fr); }
     }
-    @media (max-width: 1080px) {
+    @media (max-width: 1120px) {
+      .shell:has(.tz2-page) { min-width: 0; --nav-w: 160px; }
+      .shell:has(.tz2-page) .tree { padding-inline: 6px; }
+      .page.tz2-page { padding-inline: 12px; gap: 12px; }
+      .tz2-ws { gap: 10px; }
+      .tz2-page .phead .head { gap: 8px; }
+      .tz2-page .phead .np-hd .np-trig { width: 150px; min-width: 0; }
+      .tz2-page .tz-pick-btn { gap: 5px; padding-inline: 7px; }
+      .tz2-page .tz-pick-name { max-width: 72px; }
+      .tzc-quick { gap: 5px; }
+      .tz2-page .phead .head-t { gap: 6px; }
+      .tzs-body { padding: 14px 12px; }
+      .tzc-core-card { grid-template-columns: 72px 1fr 110px 26px; gap: 6px; }
+      .tzs-foot { padding-inline: 10px; flex-wrap: wrap; }
+      .tzs-facts .btn.s { padding-inline: 9px; }
+    }
+    @container (max-width: 365px) {
+      .tzp-card .tzp-top { padding-inline: 8px; gap: 4px; }
+      .tzp-card .tzp-head { padding: 6px 8px; gap: 6px; }
+      .tzp-card .tzp-head .seg button { padding-inline: 5px; }
+      .tzp-card .tzp-canvas { padding: 10px; }
+      .tzp-card .tz-chat-frame.is-phone { max-width: 100%; padding: 6px; }
+      .tzp-card .tzp-fchip { padding-inline: 5px; }
+    }
+    @media (max-width: 799px) {
+      .tz2-page .phead .head { flex-wrap: wrap; }
+      .tz2-head-acts { flex-wrap: wrap; max-width: 100%; }
       .page.tz2-page { height: auto; min-height: 100vh; overflow-y: auto; }
       .tz2-mob-switch { display: flex; }
       .tz2-ws { grid-template-columns: minmax(0, 1fr); flex: none !important; }
@@ -1075,6 +1178,259 @@ const STYLE = `
     @media (max-width: 760px) {
       .tz-preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+
+    /* 限定主题编辑器样式，避免影响其他配置页面。 */
+    .tz2-page {
+.ft-wrap{color:var(--t1);display:flex;flex-direction:column;gap:0}
+.ft-section{padding:22px 0;border-bottom:1px solid var(--line)}
+.ft-section:first-child{padding-top:4px}
+.ft-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ft-row b{font-size:15px;font-weight:600;line-height:24px}
+.ft-tip{margin-top:4px;color:var(--t3);font-size:12px}
+.ft-row select.in{width:43%;max-width:235px;height:36px;font-size:14px}
+.ft-now{font-size:13px;font-weight:500;color:var(--blue-a)}
+.ft-weights,.ft-sizes{display:grid;gap:9px;margin-top:15px}
+.ft-sizes{grid-template-columns:repeat(8,minmax(0,1fr))}
+.ft-choice{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;position:relative;padding:0;background:var(--panel);border:1px solid var(--line2);border-radius:9px;color:var(--t2);height:43px;font-size:12px;cursor:pointer}
+.ft-weights .ft-choice{height:93px}
+.ft-choice:hover{border-color:var(--blue);background:var(--soft)}
+.ft-choice.selected{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:var(--blue-w);color:var(--blue-a)}
+.ft-glyph{font-size:24px;line-height:32px;color:var(--t1)}
+.selected .ft-glyph{color:inherit}
+
+
+
+
+.tzp-canvas :is(.tz-msg-user,.tz-ai-lead,.tz-chat-chip,.tz-chat-inputbar){font-weight:var(--draft-weight);font-family:var(--draft-font)}
+@media(max-width:1120px),(max-height:780px){.ft-section{padding:15px 0}.ft-weights,.ft-sizes{gap:6px;margin-top:11px}.ft-weights .ft-choice{height:77px}.ft-glyph{font-size:21px}}
+@media(max-width:580px){.ft-sizes{grid-template-columns:repeat(4,1fr)}}
+
+.ft-wrap .ft-section{padding:13px 0}
+.ft-wrap .ft-section:first-child{padding-top:0}
+.ft-wrap .ft-tip:empty{display:none}
+.ft-wrap .ft-weights,.ft-wrap .ft-sizes{margin-top:9px}
+.ft-wrap .ft-weights .ft-choice{height:74px;gap:3px}
+.ft-wrap .ft-sizes .ft-choice{height:37px}
+.ft-wrap .ft-glyph{font-size:21px}
+.design-picks,.slots{display:flex;gap:8px}
+.design-picks{margin-top:9px}
+.design-picks>*{flex:1;height:36px;font-size:13px}
+.levels{margin-top:12px}
+.levels .ft-tip{margin:0 auto 0 0}
+.levels .ft-row{margin-bottom:8px}
+.level{display:grid;grid-template-columns:80px 1fr auto;align-items:center;padding:5px 12px;background:var(--soft);font-size:12px;color:var(--t2)}
+.level:nth-child(2){border-radius:9px 9px 0 0;padding-top:10px}
+.level:last-child{border-radius:0 0 9px 9px;padding-bottom:10px}
+.level>span:last-child{font-variant-numeric:tabular-nums;color:var(--t3)}
+.geometry{display:grid;gap:16px}
+.geometry .design-divider{border-top:1px solid var(--line);padding-top:16px}
+.setting-pair,.live-range,.density-name{display:flex;align-items:center;gap:10px}
+.density-name>i{display:grid;width:19px}
+.density-name i i{background:currentColor;height:2px;border-radius:2px}
+.geometry .design-picks button{height:47px}
+.setting-pair{margin-top:14px;font-size:13px}
+.setting-pair>span{width:90px}
+.setting-pair .design-picks,.live-range{flex:1;min-width:0;margin:0}
+.setting-pair .design-picks button{height:32px;font-size:12px}
+.live-range input{flex:1;min-width:0;accent-color:var(--blue)}
+.live-range output{width:58px;text-align:center;border:1px solid var(--line);border-radius:6px;line-height:28px}
+.room-state{font-size:12px;padding:3px 8px}
+.booking .ft-row{margin-bottom:6px}
+.booking-time{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;justify-content:space-between;margin-top:15px;padding-top:14px;border-top:1px solid}
+.slots{margin:12px 0}
+.booking button{font:inherit;cursor:pointer;padding:7px 0}
+.slots button{flex:1;min-width:0;border:1px solid}
+.slots button:hover{outline:1px solid var(--cmp-hover,var(--blue))}
+.booking-submit{width:100%;border:none;margin-bottom:8px}
+.booking-demo .tz-chat-chips{gap:6px}
+@media(max-height:780px){.ft-wrap .ft-section{padding:8px 0}.ft-wrap .ft-weights .ft-choice{height:60px}.level{padding-block:3px}.levels{margin-top:6px}}
+@media(max-width:1120px){.level{grid-template-columns:64px 1fr auto;padding-inline:8px}.design-picks{gap:5px}.setting-pair>span{width:76px}.levels .ft-tip{font-size:11px}}
+    .tzs-body{padding:18px 22px;scrollbar-width:thin}
+    .ft-wrap .ft-row select.in{min-width:50%}
+    .tzs-tabs,.tzp-top{height:48px;min-height:48px}
+    .tzs-tabs{padding:0 22px}
+    .tzs-tabs .tabs{gap:28px}
+    .tzs-tabs .tabs button,.tzp-top b{font-size:14px}
+    .tzs-tabs .tabs button.on{color:var(--blue)}
+    .ft-wrap .ft-section{border:0;padding:0;margin:0 0 18px}
+    .ft-row b,.geometry .tzs-sec-title b{font-size:14px;line-height:22px}
+    .ft-row select.in{width:52%;max-width:280px;height:34px;font-size:13px}
+    .ft-now{font-size:12px;font-variant-numeric:tabular-nums;color:var(--t2)}
+    .ft-wrap .ft-sizes,.ft-wrap .design-picks,.setting-pair .design-picks{background:var(--soft);border:1px solid var(--line);padding:3px;gap:3px;border-radius:9px}
+    .ft-wrap :is(.ft-sizes,.design-picks) .ft-choice,.setting-pair .design-picks button{border-radius:6px;border:1px solid transparent;background:transparent;height:30px;font-size:13px;color:var(--t2)}
+    .ft-wrap :is(.ft-sizes,.design-picks) .ft-choice:hover,.setting-pair .design-picks button:hover{background:var(--panel)}
+    .ft-wrap :is(.ft-sizes,.design-picks) .selected,.setting-pair .design-picks button.selected{background:var(--panel);color:var(--blue-a);font-weight:600;box-shadow:0 1px 3px #18213c18;border-color:#dbe1f3}
+    .ft-wrap .ft-weights .ft-choice{height:84px;gap:7px}
+    .ft-wrap .ft-glyph{font-size:23px}
+    .ft-choice.selected,.geometry .tz-tile.on{box-shadow:none;border-color:var(--blue);background:#f1f5ff}
+    .weight-caption{display:flex;gap:6px;line-height:18px}
+    .weight-caption span{font-variant-numeric:tabular-nums;opacity:.82}
+    .checked{position:absolute;right:7px;top:7px;display:grid;place-items:center;width:15px;height:15px;background:var(--blue);color:white;border-radius:100%}
+    .checked .i{width:11px;height:11px}
+    .levels{border-top:1px solid var(--line);padding-top:13px;margin-top:0}
+    .level-table{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+    .level-table :is(.level,.level-label){display:grid;grid-template-columns:20% 1fr 15% 13%;align-items:center;min-height:38px;background:var(--panel);border-radius:0;padding:5px 14px;line-height:1.5;font-size:12px;color:var(--t2)}
+    .level-table .level-label{background:var(--soft);color:var(--t3);min-height:31px}
+    .level-table .level{border-top:1px solid var(--line)}
+    .level-table .level:is(:hover,:focus-visible){background:var(--blue-w);outline:0}
+    .level-table span:nth-child(n+3){text-align:right;color:inherit;font-variant-numeric:tabular-nums}
+    .booking [data-sample]{transition:outline-color .12s;outline:2px solid transparent;outline-offset:2px;border-radius:3px}
+    .booking .matched{outline-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+    .number-field{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;border:1px solid var(--line2);color:var(--t3);padding:5px 8px;border-radius:7px}
+    .number-field input{width:27px;color:var(--t1);text-align:center;font-variant-numeric:tabular-nums;background:none;outline:none;border:none;padding:0;font-size:13px;appearance:textfield}
+    .number-field input::-webkit-inner-spin-button{appearance:none}
+    .number-field:focus-within{border-color:var(--blue)}
+    .geometry .design-picks .ft-choice.selected{color:var(--blue-a)}
+    .tzc-rlab small{display:none}
+    .tzc-quick{padding:12px 0;margin:0}
+    .tzc-grp .tzc-rows{background:var(--panel)}
+    .tzp-top .btn.s{padding:0 7px}
+    #original-view[aria-pressed=true]{color:var(--blue-a);background:var(--blue-w)}
+    .tzp-top #original-view:disabled{background:none;color:var(--t3);border-color:transparent;opacity:.6}
+    .tzp-card .tzp-canvas{padding:18px}
+    .booking-demo .tz-msg-user{padding:9px 13px}
+    .assistant-response{display:flex;gap:9px;align-items:flex-start}
+    .ai-symbol{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none}
+    .ai-symbol .i{width:16px;height:16px}
+    .booking .room-state{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px}
+    .room-state:before{content:"";border-radius:100%;background:currentColor;width:5px;height:5px}
+    .booking .booking-submit{font-weight:550;padding:9px 0}
+    .booking .slots button[aria-pressed=true]{font-weight:600}
+    .booking .booking-submit+[data-sample]{text-align:center}
+    .tzp-card .booking-demo{max-width:640px}
+    .tzp-card .booking-demo.is-phone{max-width:375px}
+    @container(max-width:365px){
+      .tzp-card .tzp-top{gap:3px;padding-inline:7px}
+      .tzp-card .tzp-top .btn.s{font-size:12px;padding:0 3px}
+      .tzp-card .tzp-top b{font-size:13px}
+      .tzp-card .tzp-canvas{padding:10px}
+      .tzp-card .tzp-head .seg button{padding-inline:6px}
+      .tzp-card .assistant-response{gap:6px}
+      .booking-demo .tz-chat-chips{gap:4px}
+      .booking-demo .tz-chat-chip{padding:5px 7px;font-size:11px}
+    }
+    @media(max-width:1120px){
+      .tzs-body{padding:15px 13px}
+      .tzs-tabs{padding:0 14px}
+      .tzs-tabs .tabs{gap:18px}
+      .ft-wrap .ft-section{margin-bottom:14px}
+      .ft-wrap .ft-weights .ft-choice{height:76px}
+      .ft-wrap .ft-glyph{font-size:20px}
+      .checked{right:4px;top:4px;width:12px;height:12px}
+      .level-table :is(.level,.level-label){padding-inline:10px;grid-template-columns:19% 1fr 15% 11%}
+      .tzc-quick{gap:5px}
+    }
+    @media(max-height:780px){
+      .ft-wrap .ft-section{margin-bottom:10px}
+      .ft-wrap :is(.ft-weights,.ft-sizes,.design-picks){margin-top:5px}
+      .ft-wrap .ft-weights .ft-choice{height:64px;gap:3px}
+      .level-table .level{min-height:32px;padding-block:3px}
+      .levels{padding-top:6px}
+      .tzs-body{padding-block:12px}
+    }
+
+    @media (min-width:800px) and (max-width:890px){
+      .shell:has(.tz2-page) { --nav-w:132px }
+      .shell:has(.tz2-page) .tree .brand{gap:5px;padding-inline:2px}
+      .shell:has(.tz2-page) .tree .brand b{font-size:12px}
+      .shell:has(.tz2-page) .tree .tc{padding-inline:7px}
+      .tz2-page .phead .np-hd .np-trig{width:154px}
+      .tz2-page .tz2-head-acts{gap:5px}
+      .tz2-page .tz2-head-acts .btn.p{padding-inline:8px}
+      .tzs-tabs .tabs{gap:14px}
+      .tzs-tabs .tabs button{font-size:13px}
+      .tzc-core-card{grid-template-columns:68px 1fr 104px 26px}
+      .tzc-quick{gap:4px}
+      .tzc-tint{width:19px;height:19px}
+    }
+    @media(max-height:870px){
+      .ft-wrap .ft-section{margin-bottom:12px}
+      .ft-wrap .ft-weights .ft-choice{height:70px}
+      .levels{padding-top:8px}
+      .level-table .level{min-height:34px;padding-block:3px}
+      .tzs-body{padding-block:14px}
+    }
+    @media(max-height:780px){
+      .ft-wrap .ft-section{margin-bottom:9px}
+      .ft-wrap .ft-weights .ft-choice{height:59px}
+      .level-table .level{min-height:30px}
+    }
+    @container(max-width:290px){
+      .tzp-card .tzp-top .btn.s{font-size:11px;padding:0 2px}
+      .tzp-card .tzp-top .seg button{padding-inline:5px;font-size:12px}
+      .tzp-card .tzp-head .seg button{padding-inline:5px}
+    }
+
+    #editor-body{--edge:92px;--key:92px;--gutter:16px}
+    .precise{display:grid;grid-template-columns:var(--key) minmax(0,1fr) var(--edge);align-items:center;gap:var(--gutter);margin-top:16px}
+    .precise .key{font-size:13px;font-weight:500;white-space:nowrap}
+    .precise input[type=range]{width:100%;accent-color:var(--blue);margin:0;cursor:pointer}
+    .precise .design-picks{margin:0;gap:3px;background:var(--soft);border:1px solid var(--line);padding:3px;border-radius:9px}
+    .precise .design-picks button{height:28px;color:var(--t2);background:transparent;border:1px solid transparent;font-size:13px;border-radius:6px;min-width:0}
+    .precise .design-picks button:hover{background:var(--panel)}
+    .precise .design-picks button.selected{background:var(--panel);color:var(--blue-a);font-weight:600;box-shadow:0 1px 3px #18213c17;border-color:#dbe1f3}
+    .precise .design-picks.miniweights{gap:5px;padding:0;background:none;border:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr))}
+    .precise .miniweights button{height:64px;background:var(--panel);border-color:var(--line2);border-radius:8px}
+    .precise .miniweights button.selected,.elevs .ft-choice.selected{color:var(--blue-a);background:var(--blue-w);border-color:var(--blue);box-shadow:none}
+    .weight-eg{display:grid;gap:2px;font-size:19px;line-height:1.2}
+    .weight-eg small{font:12px/16px var(--mono)}
+    .face-sample{font-size:17px}
+    .font-config .levels{margin-top:21px}
+    .font-config .level-table :is(.level,.level-label){grid-template-columns:72px minmax(0,1fr) 66px 66px 25px;gap:10px;padding:7px 12px}
+    .font-config .level-table .level-label span:nth-child(n+3){text-align:center}
+    .font-config .level .ib:disabled{opacity:.24}
+    .level-table .edited>span:first-child{color:var(--blue-a)}
+    .demo-text{overflow-wrap:anywhere}
+    .number-field,.precise .sel-trig.font-face{box-sizing:border-box;height:34px;width:100%;border:1px solid var(--line2);border-radius:8px;background:var(--panel);display:flex;align-items:center;font-size:12px;padding:0 9px;gap:4px}
+    .precise .sel-trig.font-face{font-size:13px;padding-right:19px;justify-content:space-between;min-width:0!important;color:var(--t1);cursor:pointer}
+    .number-field input{width:100%;min-width:0;flex:1}
+    .number-field:hover{border-color:var(--line3)}
+    .number-field:focus-within{box-shadow:var(--ring);border-color:var(--blue)}
+    .level .number-field{height:29px;padding:0 4px;gap:0;border-radius:6px}
+    .level .number-field input{font-size:12px}
+    .elevs{grid-column:2/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+    .elevs .ft-choice{white-space:nowrap;min-width:0}
+    .elevs .custom-sample{display:grid;place-items:center;color:var(--t2)}
+    .custom-sample .i{width:12px;height:12px}
+    .elevs button{height:62px;gap:8px}
+    .elevs i{background:white;width:23px;height:15px;border:1px solid var(--line);border-radius:4px}
+    .shadow-fields{border-top:1px dashed var(--line);margin-top:16px}
+    .tzc-core-grid .tzc-core-card{grid-template-columns:var(--key) minmax(0,1fr) 26px 118px;padding-inline:0}
+    .tzc-core-card .tzc-core-info{grid-column:4;grid-row:1}
+    .tzc-core-card button.ib{grid-column:3;grid-row:1}
+    .tzc-rctl .tzc-hex{width:118px;height:30px}
+    .geometry .design-divider{padding-top:18px}
+    .geometry{gap:20px}
+    @media(max-width:1120px){
+      #editor-body{--edge:78px;--key:74px;--gutter:9px}
+      .precise .design-picks button{font-size:12px}
+      .font-config .level-table :is(.level,.level-label){grid-template-columns:54px minmax(0,1fr) 52px 52px 23px;gap:5px;padding:7px}
+      .tzc-core-grid .tzc-core-card{grid-template-columns:68px minmax(0,1fr) 26px 107px}
+      .tzc-rctl .tzc-hex{width:107px}
+      .precise .sel-trig.font-face{padding:0 3px}
+    }
+    @media(max-height:780px){
+      .precise{margin-top:10px}
+      .geometry{gap:12px}
+      .geometry .design-divider{padding-top:10px}
+      .font-config .levels{margin-top:12px}
+      .font-config .level-table .level{padding-block:4px}
+    }
+    .tzs-foot{position:sticky;bottom:0;z-index:2;box-shadow:0 -3px 10px #14274405}
+    .tzs-facts{margin-left:auto;flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+    .tzs-foot .tzs-facts .btn{white-space:nowrap}
+    .tzs-fstate{white-space:nowrap}
+    @media(max-width:1120px){
+      .tzs-foot{padding:10px 9px;gap:5px}
+      .tzs-facts{gap:5px}
+      .tzs-foot .tzs-facts .btn.s{padding:0 8px;font-size:12px}
+    }
+
+      .tzs-facts { min-width:0; }
+      .tzp-canvas [data-sample] { overflow-wrap:anywhere; }
+      .booking-demo .room-state { flex:none; }
+      .booking-demo .slots button { padding-inline:0; }
+    }
   `;
 
 const MARKUP = `
@@ -1082,7 +1438,7 @@ const MARKUP = `
         <!-- 统一标准页头：与组件库、智能组件分析共享同一套 .phead 结构与坐标 -->
         <div class="phead">
           <div class="head">
-            <div style="min-width:0">
+            <div class="tz2-heading">
               <div class="head-t">
                 <h1>风格主题</h1>
                 <span class="head-sep" aria-hidden="true"></span>
@@ -1099,7 +1455,7 @@ const MARKUP = `
           </div>
         </div>
 
-        <!-- 窄屏模式配置/预览切换条（<1080px 显示） -->
+        <!-- 窄屏模式配置/预览切换条（<860px 显示） -->
         <div class="tz2-mob-switch" id="mob-pane-switch">
           <span class="xs muted">视图切换</span>
           <div id="mob-seg-mount"></div>
@@ -1121,15 +1477,19 @@ const MARKUP = `
             </footer>
           </section>
 
-          <!-- ==================== 右栏：单行控制栏 + 多维实时预览台 ==================== -->
+          <!-- ==================== 右栏：实时预览 ==================== -->
           <section class="card tzp-card" aria-label="实时主题预览">
+            <div class="tzp-top">
+              <b>实时预览</b><button class="btn s g" id="original-view" disabled>查看原样</button>
+              <div id="pv-appearance-seg"></div>
+              <button type="button" class="btn s g" id="pv-expand" aria-haspopup="dialog">放大</button>
+            </div>
             <div class="tzp-head">
               <div class="tzp-head-l">
                 <div id="pv-view-seg"></div>
               </div>
               <div class="tzp-head-r">
                 <div id="pv-device-seg"></div>
-                <div id="pv-appearance-seg"></div>
               </div>
             </div>
 
@@ -1144,7 +1504,7 @@ const MARKUP = `
               <div class="tzp-split-stage" id="pv-split-stage"></div>
             </div>
           </section>
-
+          <dialog class="tzp-zoom" id="pv-zoom" aria-label="实时主题预览"></dialog>
         </div>
       `;
 
@@ -1159,7 +1519,7 @@ export async function themes(view, params = []) {
 const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
 
   // ==================== 1. 预设模板与语义 Token 元数据 ====================
-  const DEFAULT_SHAPE = { radius: 12, shadow: 1, pad: 16, font: 'pingfang', weight: 400, font_size: 14 };
+  const DEFAULT_SHAPE = { leading:1.5, controlRadius:8, gap:12, border_w:1, radius: 12, shadow: 1, pad: 16, font: 'pingfang', weight: 400, font_size: 14 };
 
   const INDUSTRY_PRESETS = [
     ['政企风', '沉稳深蓝 · 6px 小圆角 · 紧凑排版', {
@@ -1213,13 +1573,13 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
   ];
 
   const TOKEN_GROUPS = [
-    ['主色与交互态', [
+    ['选中与聚焦', [
       ['primary', '品牌主色', '主按钮、链接、选中描边与滑杆高亮', false, '--primary'],
       ['primary_weak', '选中浅底', '选中项背景色，留空按主色 8% 自动派生', true, '--primary-weak'],
       ['accent', '悬停高亮', '鼠标悬停在选项或卡片上的强调色', false, '--accent'],
       ['ring', '聚焦光环', '输入框与控件键盘聚焦描边，留空跟随主色', true, '--ring']
     ]],
-    ['容器背景与边框', [
+    ['辅助背景与边框', [
       ['page_bg', '对话区背景', '组件外层对话画布底色', true, '--background'],
       ['surface', '卡片背景', '交互组件卡片表面底色', false, '--card'],
       ['subtle', '内嵌控件底色', '输入框、表头、摘要块等次级表面底色', true, '--muted'],
@@ -1374,7 +1734,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     renaming: false,
     editorTab: 'colors',    // colors | shape | typo
     colorEditMode: 'light', // light | dark
-    openGroups: new Set(['主色与交互态']),
+    openGroups: new Set(),
     pvView: 'chat',         // chat | bench | all
     pvDevice: 'desktop',    // desktop | phone
     pvMode: 'light',        // light | dark | dual
@@ -1395,6 +1755,9 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
 
   function normalizeDraftTokens(raw) {
     const base = { ...DEFAULT_SHAPE, ...normTheme(structuredClone(raw || {})) };
+    if(raw?.controlRadius==null) base.controlRadius=Math.max(2,Math.round(base.radius*.6));
+    if(raw?.title_weight!=null && raw?.weight0==null)base.weight0=raw.title_weight;
+    delete base.title_weight;
     delete base.density;
     return base;
   }
@@ -1455,6 +1818,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
       }
     });
     await refreshThemeList();
+    comparing=false;
     const fresh = state.themes.find(t => t.id === th.id) || res.theme;
     state.draftName = fresh.name;
     state.draftTokens = normalizeDraftTokens(fresh.tokens);
@@ -1547,6 +1911,9 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
         label: '复制为新主题',
         icon: 'copy',
         onClick: () => duplicateCurrentTheme()
+      },
+      {
+        label: '导出参数', icon: 'export', hint:'JSON', onClick: exportParams
       },
       {
         label: '导出 CSS 变量',
@@ -1752,6 +2119,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     state.draftName = target.name;
     state.draftTokens = normalizeDraftTokens(target.tokens);
     state.renaming = false;
+    shadowOpen=false;comparing=false;
     try { replaceRoute('themes/' + target.id); } catch {}
     renderAll();
   }
@@ -1760,7 +2128,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
   function renderStudioTabs() {
     const tabItems = [
       ['colors', '色彩体系'],
-      ['shape', '形状与质感'],
+      ['shape', '形状与间距'],
       ['typo', '字体与排版']
     ];
 
@@ -1771,7 +2139,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
           role: 'tab',
           'aria-selected': String(state.editorTab === key),
           onclick: () => {
-            state.editorTab = key;
+            state.editorTab = key; $('editor-body').scrollTop=0;
             renderStudioTabs();
             renderStudioBody();
           }
@@ -1792,17 +2160,42 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
 
   function renderStudioBody() {
     const container = $('editor-body');
+    if (!state.draftTokens) return;
     if (state.editorTab === 'colors') renderColorsTab(container);
     else if (state.editorTab === 'shape') renderShapeTab(container);
     else renderTypoTab(container);
+  }
+
+  const quickColors = ['#3E63DD', '#7246CE', '#BA377D', '#C05518', '#12806C', '#23648E', '#263449'];
+
+  function renderQuickColors(pal) {
+    const contrast = checkTokenContrast('primary', pal);
+    const status = contrast ? (contrast.ok ? '.ok' : '.low') : '';
+    return el('div.tzc-quick', { role: 'group', 'aria-label': '快捷主色' }, [
+      el('span', {}, '快捷主色'),
+      ...quickColors.map(color => {
+        const selected = pal.primary?.toUpperCase() === color;
+        return el('button.tzc-tint', {
+          type: 'button', style: { background: color },
+          'aria-label': '使用主色 ' + color, 'aria-pressed': String(selected),
+          'data-tip': color,
+          onclick: () => { if (!selected) updateColorToken('primary', color); }
+        }, selected ? I('check') : null);
+      }),
+      el('span.tzc-contrast' + status, { title: contrast?.why }, contrast
+        ? `主色对比度 ${contrast.ratio.toFixed(2)} · ${contrast.ok ? '达标' : '偏低'}`
+        : '主色对比度 —')
+    ]);
   }
 
   function renderColorsTab(container) {
     const mode = state.colorEditMode;
     const pal = resolveEffectivePalette(state.draftTokens, mode);
 
+    const saved = normalizeDraftTokens(activeTheme().tokens);
+    const original = resolveEffectivePalette(saved, mode);
     const coreDefs = [
-      ['primary', '品牌主色', '派生选中底、焦点环与主按钮'],
+      ['primary', '品牌主色', '选中背景、焦点环与按钮'],
       ['accent', '悬停强调', '选项与交互态高亮描边'],
       ['page_bg', '对话区底色', '聊天画布整体背景'],
       ['surface', '卡片底色', '组件容器表面颜色']
@@ -1810,33 +2203,49 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
 
     const coreSection = el('div', {}, [
       el('div.tzs-sec-title', {}, [
-        el('b', {}, '核心品牌与表面'),
-        el('small', {}, mode === 'dark' ? '微调深色派生值' : '修改主色自动联动派生链')
+        el('b', {}, '常用颜色'),
+        el('small', {}, mode === 'dark' ? '深色模式 · 点击色块或输入色值' : '浅色模式 · 点击色块或输入色值')
       ]),
       el('div.tzc-core-grid', {}, coreDefs.map(([key, title, hint]) => {
-        const val = pal[key];
-        const picker = el('input', {
-          type: 'color',
-          value: val,
-          'aria-label': title,
-          oninput: ev => updateColorToken(key, ev.target.value.toUpperCase())
-        });
-        return el('label.tzc-core-card', { title: hint }, [
-          el('span.tzc-swatch-btn', { style: `background:${val}` }, picker),
+        const { colorInput, hexInput } = colorFields(key, title, pal[key], pal[key], false);
+        const reset = () => {
+          const before = mode === 'dark' ? saved.dark : saved;
+          const target = getEditableTargetObj();
+          if (before?.[key] == null) delete target[key];
+          else target[key] = before[key];
+          // 浅色主色修改时同步派生深色主色，撤销时保留独立编辑过的深色值。
+          if (mode === 'light' && key === 'primary' && linkedDark) {
+            if (saved.dark?.primary == null) delete state.draftTokens.dark.primary;
+            else state.draftTokens.dark.primary = saved.dark.primary;
+          }
+          refreshAfterTokenMutation();
+        };
+        const linkedDark = state.draftTokens.dark &&
+          state.draftTokens.dark.primary === deriveDark(state.draftTokens).primary;
+        return el('div.tzc-core-card', {}, [
+          el('b', {}, title),
+          el('span.tzc-core-hint', {}, hint),
           el('div.tzc-core-info', {}, [
-            el('b', {}, title),
-            el('code', {}, val)
-          ])
+            el('label.tzc-swatch-btn' + (isClear(pal[key]) ? '.tp' : ''),
+              isClear(pal[key]) ? {} : { style: `background:${pal[key]}` }, colorInput),
+            hexInput
+          ]),
+          el('button.ib', {
+            type: 'button', disabled: original[key] === pal[key],
+            'aria-label': '恢复' + title, 'data-tip': '恢复上次保存的' + title, onclick: reset
+          }, I('rollback'))
         ]);
-      }))
+      })),
+      renderQuickColors(pal)
     ]);
 
     const groupsWrap = el('div', {}, [
       el('div.tzs-sec-title', {}, [
-        el('b', {}, '精细语义 Token'),
-        el('small', {}, '留空项自动跟随核心色派生')
+        el('b', {}, '高级颜色'),
+        el('small', {}, '留空时跟随主题色')
       ]),
       el('div.tzc-groups', {}, TOKEN_GROUPS.map(([groupName, items]) => {
+        items=items.filter(([k])=>!coreDefs.some(([key])=>key===k));
         const groupBadCount = items.filter(([k]) => {
           const c = checkTokenContrast(k, pal);
           return c && !c.ok;
@@ -1872,12 +2281,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     clear(container, coreSection, groupsWrap);
   }
 
-  function renderFineTokenRow([key, label, desc, isAutoCapable, cssVar], pal) {
-    const target = state.colorEditMode === 'dark' ? (state.draftTokens.dark || {}) : state.draftTokens;
-    const rawVal = target[key] || '';
-    const effVal = pal[key];
-    const contrast = checkTokenContrast(key, pal);
-
+  function colorFields(key, label, rawVal, effVal, isAutoCapable) {
     const colorInput = el('input', {
       type: 'color',
       value: isHex(effVal) ? effVal : '#FFFFFF',
@@ -1885,9 +2289,10 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
       oninput: ev => updateColorToken(key, ev.target.value.toUpperCase())
     });
 
-    const hexInput = el('input.in.tzc-hex', {
+    const hexInput = el('input', {
       type: 'text',
       maxlength: 7,
+      onkeydown: ev => { if (ev.key === 'Enter') ev.target.blur(); },
       value: isClear(rawVal) ? '透明' : rawVal,
       placeholder: isAutoCapable ? `自动 ${isClear(effVal) ? '透明' : effVal}` : '#RRGGBB',
       'aria-label': `${label}色值`,
@@ -1906,6 +2311,18 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
       }
     });
 
+    return { colorInput, hexInput };
+  }
+
+  function renderFineTokenRow([key, label, desc, isAutoCapable, cssVar], pal) {
+    const target = state.colorEditMode === 'dark' ? (state.draftTokens.dark || {}) : state.draftTokens;
+    const rawVal = target[key] || '';
+    const effVal = pal[key];
+    const contrast = checkTokenContrast(key, pal);
+
+    const { colorInput, hexInput } = colorFields(key, label, rawVal, effVal, isAutoCapable);
+    hexInput.className = 'in tzc-hex';
+
     // 2026-12-10 用户定：右侧是「透明色」按钮，每一行都有。点一下设为透明，再点一下恢复
     // （恢复：可自动的回到自动，其余回到默认值）。要恢复自动也可以把色值清空。
     const cleared = isClear(rawVal);
@@ -1923,7 +2340,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
         el('b', {}, label),
         el('small.mono', {}, cssVar)
       ]),
-      el('div.tzc-rctl', {}, [hexInput, resetAutoBtn]),
+      el('div.tzc-rctl', {}, [resetAutoBtn, hexInput]),
       el('div.tzc-rmeta', {}, [
         el('span.tzc-rdesc', {}, desc),
         contrast
@@ -1964,216 +2381,387 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     refreshAfterTokenMutation();
   }
 
-  function renderShapeTab(container) {
-    const tok = state.draftTokens;
-    const pal = resolveEffectivePalette(tok, state.pvMode === 'dark' ? 'dark' : 'light');
-    const curRadius = Number(tok.radius ?? 12);
-    const curShadowIdx = Number(tok.shadow ?? 1);
-    const curPad = Number(tok.pad ?? 16);
-    const padLabel = (PAD_STOPS.find(p => p[0] === curPad) || [curPad, '自定义'])[1];
-    const shLabel = tok.shadow_custom ? '自定义阴影' : (SHADOW_STOPS[curShadowIdx]?.[0] || '轻');
-
-    const anatomyBox = el('div.tz-anat-box', { style: `background:${pal.page_bg}` }, [
-      el('div.tz-anat-card', {
-        style: [
-          `background:${pal.surface}`,
-          `border-color:${pal.border}`,
-          `border-radius:${curRadius}px`,
-          `padding:${curPad}px ${curPad + 4}px`,
-          `box-shadow:${shadowCss(tok) || 'none'}`,
-          `color:${pal.text}`
-        ].join(';')
-      }, [
-        el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px' }, [
-          el('b', { style: 'font-size:13px' }, '组件容器几何预览'),
-          el('span', {
-            style: `padding:2px 9px;background:${pal.btn_bg};color:${pal.btn_fg};border-radius:${Math.max(2, Math.round(curRadius * 0.6))}px;font-size:12px;font-weight:500`
-          }, '内部按钮圆角联动')
-        ]),
-        el('div', { style: `font-size:12px;color:${pal.text_2};margin-top:4px` },
-          '外层圆角按 0.6 倍自动联动内部输入框与按钮，保持内外曲率协调。'
-        )
-      ]),
-      el('div.tz-anat-tags', {}, [
-        `圆角 ${curRadius}px`,
-        `内边距 ${curPad}px (${padLabel})`,
-        `阴影 ${shLabel}`
-      ].map(txt => el('span.tz-anat-tag', {
-        style: `background:${pal.surface};border-color:${pal.border};color:${pal.text_2}`
-      }, txt)))
-    ]);
-
-    const radiusSec = el('div', {}, [
-      el('div.tzs-sec-title', {}, [el('b', {}, '卡片与控件圆角'), el('small.mono', {}, '--radius')]),
-      el('div.tz-tile-grid5', {}, RADIUS_PRESETS.map(([val, name]) =>
-        el('button.tz-tile' + (curRadius === val ? '.on' : ''), {
-          type: 'button',
-          onclick: () => { tok.radius = val; refreshAfterTokenMutation(); }
-        }, [
-          el('span.tz-corner-ico', { style: `border-top-left-radius:${Math.min(13, val)}px` }),
-          el('span', {}, name),
-          el('small', {}, `${val}px`)
-        ])
-      )),
-      el('div.tz-slider-row', {}, [
-        el('input', {
-          type: 'range', min: 0, max: 28, step: 1, value: curRadius,
-          'aria-label': '圆角滑杆',
-          oninput: ev => { tok.radius = Number(ev.target.value); refreshAfterTokenMutation(); }
-        }),
-        el('span.tz-num-unit', {}, [
-          el('input.in', {
-            type: 'number', min: 0, max: 28, value: curRadius,
-            'aria-label': '圆角像素值',
-            onchange: ev => {
-              tok.radius = Math.max(0, Math.min(28, Math.round(Number(ev.target.value) || 0)));
+  function pickRow(label, items, current, apply) {
+    return el(
+      'div.design-picks',
+      { role: 'group', 'aria-label': label },
+      items.map(([v, text]) =>
+        el(
+          'button.ft-choice' + (current === v ? '.selected' : ''),
+          {
+            type: 'button',
+            'aria-pressed': String(current === v),
+            onclick: () => {
+              apply(v);
               refreshAfterTokenMutation();
             }
-          }),
-          'px'
-        ])
-      ])
-    ]);
-
-    const customSh = tok.shadow_custom || { x: 0, y: 4, blur: 12, spread: 0, alpha: 12 };
-    const shadowSec = el('div', {}, [
-      el('div.tzs-sec-title', {}, [el('b', {}, '卡片立体阴影'), el('small.mono', {}, '--shadow')]),
-      el('div.tz-tile-grid4', {}, SHADOW_STOPS.map(([name, cssVal], idx) =>
-        el('button.tz-tile' + (!tok.shadow_custom && curShadowIdx === idx ? '.on' : ''), {
-          type: 'button',
-          onclick: () => { tok.shadow = idx; delete tok.shadow_custom; refreshAfterTokenMutation(); }
-        }, [
-          el('span.tz-elev-ico', { style: `box-shadow:${cssVal}` }),
-          el('span', {}, name),
-          el('small', {}, ['0px', '模糊 3px', '模糊 12px', '模糊 24px'][idx])
-        ])
-      )),
-      el('details.lib-det', {
-        open: !!tok.shadow_custom,
-        style: 'margin-top:8px;padding:7px 10px;border:1px solid var(--line);border-radius:var(--rc);background:var(--soft)'
-      }, [
-        el('summary', { style: 'font-size:12px;font-weight:500;cursor:pointer;color:var(--t2)' },
-          tok.shadow_custom ? '自定义阴影参数（已启用）' : '自定义阴影参数'
-        ),
-        el('div.tz-shcustom-grid', {}, [
-          ['x', 'X', -24, 24], ['y', 'Y', -24, 24], ['blur', '模糊', 0, 64], ['spread', '扩散', -12, 16], ['alpha', '透明%', 0, 60]
-        ].map(([k, lbl, min, max]) =>
-          el('label', {}, [
-            lbl,
-            el('input.in', {
-              type: 'number', min, max, value: customSh[k],
-              onchange: ev => {
-                tok.shadow_custom = { ...customSh, [k]: Math.max(min, Math.min(max, Math.round(Number(ev.target.value) || 0))) };
-                refreshAfterTokenMutation();
-              }
-            })
-          ])
-        ))
-      ])
-    ]);
-
-    const padSec = el('div', {}, [
-      el('div.tzs-sec-title', {}, [el('b', {}, '卡片呼吸感与内边距'), el('small.mono', {}, '--card-padding')]),
-      el('div.tz-tile-grid5', {}, PAD_STOPS.map(([pxVal, label]) =>
-        el('button.tz-tile' + (curPad === pxVal ? '.on' : ''), {
-          type: 'button',
-          onclick: () => { tok.pad = pxVal; refreshAfterTokenMutation(); }
-        }, [
-          el('span', {}, label),
-          el('small', {}, `${pxVal}px`)
-        ])
-      ))
-    ]);
-
-    clear(container, anatomyBox, radiusSec, shadowSec, padSec);
+          },
+          text
+        )
+      )
+    );
   }
-
-  function renderTypoTab(container) {
-    const tok = state.draftTokens;
-    const fontMeta = FONT_LIST.find(f => f[0] === tok.font) || FONT_LIST[0];
-    const weights = fontMeta[3];
-    if (!weights.some(w => w[0] === Number(tok.weight))) {
-      tok.weight = weights.find(w => w[0] === 400)?.[0] || weights[0][0];
-    }
-    const curSize = Number(tok.font_size ?? 14);
-
-    const specimen = el('div.tz-typo-spec', {
-      style: `font-family:${fontMeta[2]};font-weight:${tok.weight};font-size:${curSize}px`
-    }, [
-      el('div', { style: 'display:flex;align-items:baseline;justify-content:space-between;gap:8px' }, [
-        el('b', { style: `font-size:${curSize + 2}px;font-weight:600;color:var(--t1)` }, '季度智能交互转化总览'),
-        el('span.num', { style: 'font-weight:600;color:var(--blue)' }, '¥ 128,450.00 (+18.4%)')
-      ]),
-      el('div', { style: 'color:var(--t2);line-height:1.6' },
-        '在多轮对话中自动匹配交互卡片，兼顾中英文混排清晰度与表格数字等宽对齐（0123456789）。'
-      ),
-      el('div.xs.muted.mono', {}, `${fontMeta[1]} · 字重 ${tok.weight} · 字号 ${curSize}px`)
+  function numeric(label, value, min, max, unit, apply, step = 1) {
+    const field = el('input', {
+      type: 'number',
+      min,
+      max,
+      step,
+      value,
+      'aria-label': label,
+      onkeydown: (e) => {
+        if (e.key === 'Enter') e.target.blur();
+        if (e.key === 'Escape') {
+          e.target.value = value;
+          e.target.blur();
+        }
+      },
+      onchange: (e) => {
+        const v = e.target.valueAsNumber;
+        if (!Number.isFinite(v)) {
+          e.target.value = value;
+          return;
+        }
+        const result = Math.max(min, Math.min(max, Number((Math.round(v / step) * step).toFixed(1))));
+        e.target.value = result;
+        if (result !== value) {
+          apply(result);
+          refreshAfterTokenMutation();
+        }
+      }
+    });
+    return el('label.number-field', { title: label + '（' + min + '–' + max + ' ' + unit + '）' }, [
+      field,
+      unit
     ]);
-
-    const fontSelect = el('select.in', {
-      'aria-label': '字体家族',
-      style: `font-family:${fontMeta[2]}`,
-      onchange: ev => { tok.font = ev.target.value; refreshAfterTokenMutation(); }
-    }, FONT_LIST.map(([id, name, stack, wList]) =>
-      el('option', { value: id, selected: id === fontMeta[0], style: `font-family:${stack}` }, `${name}（${wList.length} 档字重）`)
-    ));
-
-    const cols = Math.min(4, Math.max(2, weights.length));
-    const weightSec = el('div', {}, [
-      el('div.tzs-sec-title', {}, [el('b', {}, '正文字重'), el('small.mono', {}, '--font-weight')]),
-      el('div.tz-weight-grid', { style: `grid-template-columns: repeat(${cols}, minmax(0, 1fr))` },
-        weights.map(([wNum, wName]) => {
-          const active = Number(tok.weight) === wNum;
-          return el('button.tz-wcard' + (active ? '.on' : ''), {
-            type: 'button',
-            onclick: () => { tok.weight = wNum; refreshAfterTokenMutation(); }
-          }, [
-            el('span.tz-wcard-glyph', { style: `font-family:${fontMeta[2]};font-weight:${wNum}` }, '永A'),
-            el('span.tz-wcard-lbl', {}, `${wName} ${wNum}`)
-          ]);
-        })
+  }
+  function setting(label, middle, right) {
+    return el('div.precise', {}, [el('span.key', {}, label), middle, right]);
+  }
+  function groupTitle(title, note) {
+    return el('div.tzs-sec-title', {}, [el('b', {}, title), el('small', {}, note)]);
+  }
+  let shadowOpen = false;
+  function renderShapeTab(container) {
+    const t = state.draftTokens;
+    const sets = [
+      ['紧凑', 12, 8],
+      ['标准', 16, 12],
+      ['宽松', 20, 16]
+    ];
+    const mode = sets.find(([, p, g]) => p === t.pad && g === t.gap)?.[0];
+    function slider(name, k, min, max, obj = t, save = (v) => (t[k] = v), unit = 'px') {
+      const output = numeric(name + unit, obj[k], min, max, unit, save);
+      const input = el('input', {
+        type: 'range',
+        min,
+        max,
+        value: obj[k],
+        'aria-label': name,
+        oninput: (e) => {
+          comparing = false;
+          save(e.target.valueAsNumber);
+          output.firstChild.value = e.target.value;
+          renderStudioFooter();
+          renderPreviewStage();
+        },
+        onchange: () => renderStudioBody()
+      });
+      return setting(name, input, output);
+    }
+    const spacing = el('div', {}, [
+      groupTitle('布局密度', mode ? '联动调整内边距和组件间距' : '自定义间距'),
+      pickRow(
+        '布局密度',
+        sets.map(([n, p, g]) => [
+          n,
+          el('span.density-name', {}, [
+            el('i', { style: 'gap:' + g / 3 + 'px' }, [el('i'), el('i'), el('i')]),
+            n
+          ])
+        ]),
+        mode,
+        (n) => {
+          const [, p, g] = sets.find((a) => a[0] === n);
+          t.pad = p;
+          t.gap = g;
+        }
+      ),
+      slider('卡片内边距', 'pad', 8, 28),
+      slider('组件间距', 'gap', 4, 24)
+    ]);
+    const corners = el('div.design-divider', {}, [
+      groupTitle('圆角与边框', '控件包括按钮和选项'),
+      slider('卡片圆角', 'radius', 0, 28),
+      slider('控件圆角', 'controlRadius', 0, 20),
+      setting(
+        '卡片边框',
+        pickRow(
+          '卡片边框',
+          [
+            [0, '无'],
+            [1, '细线'],
+            [2, '粗线']
+          ],
+          t.border_w,
+          (v) => (t.border_w = v)
+        ),
+        numeric('卡片边框像素', t.border_w, 0, 8, 'px', (v) => (t.border_w = v))
       )
     ]);
-
-    const sizeStops = [[12, '紧凑'], [13, '精细'], [14, '标准'], [15, '舒适'], [16, '醒目']];
-    const sizeSec = el('div', {}, [
-      el('div.tzs-sec-title', {}, [el('b', {}, '基准正文字号'), el('small.mono', {}, '--font-size')]),
-      el('div.tz-tile-grid5', {}, sizeStops.map(([px, tag]) =>
-        el('button.tz-tile' + (curSize === px ? '.on' : ''), {
-          type: 'button',
-          onclick: () => { tok.font_size = px; refreshAfterTokenMutation(); }
-        }, [el('span', {}, tag), el('small', {}, `${px}px`)])
-      )),
-      el('div.tz-slider-row', {}, [
-        el('input', {
-          type: 'range', min: 11, max: 18, step: 1, value: curSize,
-          'aria-label': '正文字号滑杆',
-          oninput: ev => { tok.font_size = Number(ev.target.value); refreshAfterTokenMutation(); }
-        }),
-        el('span.tz-num-unit', {}, [
-          el('input.in', {
-            type: 'number', min: 11, max: 18, value: curSize,
-            'aria-label': '正文字号像素',
-            onchange: ev => {
-              tok.font_size = Math.max(11, Math.min(18, Math.round(Number(ev.target.value) || 14)));
-              refreshAfterTokenMutation();
-            }
+    const defaults = [
+      [0, 0, 0, 0, 0],
+      [0, 2, 8, -2, 6],
+      [0, 4, 12, 0, 12],
+      [0, 8, 24, 0, 18]
+    ];
+    const [x, y, blur, spread, alpha] = defaults[t.shadow] || defaults[1];
+    const sh = t.shadow_custom || { x, y, blur, spread, alpha };
+    const shadow = el('div.design-divider', {}, [
+      groupTitle('卡片阴影', t.shadow_custom ? '已自定义' : '选择强度或精确调整'),
+      setting(
+        '阴影强度',
+        el('div.elevs', { role: 'group', 'aria-label': '阴影强度' }, [
+          ...SHADOW_STOPS.map(([name, css], i) => {
+            const active = !shadowOpen && !t.shadow_custom && t.shadow === i;
+            return el(
+              'button.ft-choice' + (active ? '.selected' : ''),
+              {
+                type: 'button',
+                'aria-pressed': String(active),
+                onclick: () => {
+                  t.shadow = i;
+                  delete t.shadow_custom;
+                  shadowOpen = false;
+                  refreshAfterTokenMutation();
+                }
+              },
+              [el('i', { style: { boxShadow: css } }), name]
+            );
           }),
-          'px'
+          el(
+            'button.ft-choice' + (shadowOpen || t.shadow_custom ? '.selected' : ''),
+            {
+              type: 'button',
+              'aria-expanded': String(shadowOpen),
+              'aria-pressed': String(shadowOpen || !!t.shadow_custom),
+              onclick: () => {
+                shadowOpen = !shadowOpen;
+                renderStudioBody();
+                if (shadowOpen) container.scrollTop = container.scrollHeight;
+              }
+            },
+            [
+              el(
+                'i.custom-sample',
+                { style: { boxShadow: t.shadow_custom ? shadowCss(t) : 'none' } },
+                I('sliders')
+              ),
+              '自定义'
+            ]
+          )
+        ]),
+        null
+      ),
+      shadowOpen
+        ? el(
+            'div.shadow-fields',
+            {},
+            [
+              ['x', '水平偏移', -24, 24],
+              ['y', '垂直偏移', -24, 24],
+              ['blur', '模糊半径', 0, 64],
+              ['spread', '扩散范围', -12, 16],
+              ['alpha', '不透明度', 0, 60]
+            ].map(([k, name, min, max]) =>
+              slider(
+                name,
+                k,
+                min,
+                max,
+                sh,
+                (v) => {
+                  t.shadow_custom = { ...sh, [k]: v };
+                },
+                k === 'alpha' ? '%' : 'px'
+              )
+            )
+          )
+        : null
+    ]);
+    clear(container, el('div.geometry', {}, [spacing, corners, shadow]));
+  }
+  const levelsNames = ['一级标题', '二级标题', '正文', '辅助文字'];
+  function textLevels(t) {
+    const n = Number(t.font_size);
+    return levelsNames.map((name, i) => [
+      name,
+      t['size' + i] ?? n + [4, 2, 0, -2][i],
+      t['weight' + i] ?? [600, 600, t.weight, 400][i]
+    ]);
+  }
+  function renderTypoTab(container) {
+    const t = state.draftTokens,
+      saved = normalizeDraftTokens(activeTheme().tokens);
+    const meta = FONT_LIST.find((f) => f[0] === t.font) || FONT_LIST[0];
+    const keys = [
+      'font',
+      'weight',
+      'font_size',
+      'leading',
+      ...levelsNames.flatMap((_, i) => ['size' + i, 'weight' + i])
+    ];
+    const reset = el(
+      'button.btn.s.g',
+      {
+        disabled: keys.every((k) => saved[k] === t[k]),
+        onclick: () => {
+          for (const k of keys)
+            if (saved[k] === undefined) delete t[k];
+            else t[k] = saved[k];
+          refreshAfterTokenMutation();
+        }
+      },
+      [I('rollback'), '还原字体']
+    );
+    const face = el(
+      'select.in.font-face',
+      {
+        'aria-label': '字体',
+        onchange: (e) => {
+          t.font = e.target.value;
+          refreshAfterTokenMutation();
+        }
+      },
+      FONT_LIST.map(([id, name, stack]) =>
+        el('option', { value: id, selected: meta[0] === id, style: { fontFamily: stack } }, name)
+      )
+    );
+    const sizes = pickRow(
+      '字号预设',
+      [12, 14, 16, 18].map((n) => [n, String(n)]),
+      t.font_size,
+      (v) => (t.font_size = v)
+    );
+    const weights = pickRow(
+      '字重预设',
+      meta[3].map(([n, name]) => [
+        n,
+        el('span.weight-eg', { style: { fontFamily: meta[2], fontWeight: n } }, [
+          el('span', {}, 'Aa'),
+          el('small', {}, String(n))
         ])
+      ]),
+      t.weight,
+      (v) => (t.weight = v)
+    );
+    weights.classList.add('miniweights');
+    const leading = Number((t.font_size * t.leading).toFixed(1));
+    const line = pickRow(
+      '行高预设',
+      [
+        [1.3, '紧凑'],
+        [1.5, '标准'],
+        [1.8, '宽松']
+      ],
+      t.leading,
+      (v) => (t.leading = v)
+    );
+    const highlight = (i) =>
+      root
+        .querySelectorAll('[data-sample]')
+        .forEach((e) => e.classList.toggle('matched', i === Number(e.dataset.sample)));
+    const sample = el('div.levels', {}, [
+      el('div.ft-row', {}, [el('b', {}, '文字层级'), el('span.ft-tip', {}, '单独修改后可恢复跟随'), reset]),
+      el('div.level-table', {}, [
+        el(
+          'div.level-label',
+          {},
+          ['层级', '文字示例', '字号 (px)', '字重', ''].map((x) => el('span', {}, x))
+        ),
+        ...textLevels(t).map(([label, n, w], i) => {
+          const sk = 'size' + i,
+            wk = 'weight' + i,
+            custom = t[sk] != null || t[wk] != null;
+          return el(
+            'div.level' + (custom ? '.edited' : ''),
+            {
+              onmouseenter: () => highlight(i),
+              onmouseleave: () => highlight(-1),
+              onfocusin: () => highlight(i),
+              onfocusout: () => highlight(-1)
+            },
+            [
+              el('span', {}, label),
+              el(
+                'span.demo-text',
+                {
+                  style: {
+                    fontFamily: meta[2],
+                    fontSize: n + 'px',
+                    fontWeight: w,
+                    lineHeight: t.leading,
+                    color: i === 3 ? 'var(--t3)' : 'var(--t1)'
+                  }
+                },
+                ['会议室预订', '选择时间', '云杉会议室', '预约后发送邀请'][i]
+              ),
+              numeric(label + '字号', n, 9, 36, '', (v) => (t[sk] = v)),
+              numeric(label + '层级字重', w, 100, 900, '', (v) => (t[wk] = v)),
+              el(
+                'button.ib.s',
+                {
+                  disabled: !custom,
+                  'aria-label': label + '恢复跟随',
+                  'data-tip': '恢复跟随',
+                  onclick: () => {
+                    delete t[sk];
+                    delete t[wk];
+                    refreshAfterTokenMutation();
+                  }
+                },
+                I('rollback')
+              )
+            ]
+          );
+        })
       ])
     ]);
-
     clear(
       container,
-      specimen,
-      el('div', {}, [el('div.tzs-sec-title', {}, [el('b', {}, '字体家族'), el('small.mono', {}, '--font-sans')]), fontSelect]),
-      weightSec,
-      sizeSec
+      el('div.font-config', {}, [
+        groupTitle('基础设置', '右侧可直接输入数值'),
+        setting('字体', el('span.face-sample', { style: { fontFamily: meta[2] } }, '永 Aa 0123'), face),
+        setting(
+          '基准字号',
+          sizes,
+          numeric('基准字号', t.font_size, 11, 18, 'px', (v) => (t.font_size = v))
+        ),
+        setting(
+          '正文字重',
+          weights,
+          numeric('正文字重', t.weight, 100, 900, '', (v) => (t.weight = v))
+        ),
+        setting(
+          '行高',
+          line,
+          numeric(
+            '行高像素',
+            leading,
+            t.font_size,
+            t.font_size * 3,
+            'px',
+            (v) => (t.leading = v / t.font_size),
+            0.1
+          )
+        ),
+        sample
+      ])
     );
   }
 
   function handleResetDraft() {
+    shadowOpen=false;
     const th = activeTheme();
     if (!th) return;
     state.draftName = th.name;
@@ -2219,54 +2807,38 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     }
   }
 
+  function exportParams() {
+    const blob = new Blob([JSON.stringify(state.draftTokens, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    el('a', { download: state.draftName + '-主题参数.json', href: url }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function renderStudioFooter() {
     const th = activeTheme();
     if (!th) return;
-    const prod = curProduct();
-    const isBound = prod.theme_id === th.id;
-    const diff = countModifiedTokens();
-    const dirty = diff > 0;
-
-    $('dirty-status').classList.toggle('dirty', dirty);
-    $('dirty-text').textContent = dirty
-      ? `已调整 ${diff} 项参数`
-      : (isBound ? '当前产品已同步生效' : '配置已保存');
-
-    const resetBtn = el('button.btn.s', {
-      type: 'button',
-      disabled: !dirty,
-      onclick: handleResetDraft
-    }, dirty ? '放弃' : '放弃修改');
-
-    // 保存按钮文案区分：已绑定当前产品时为「保存并生效」，未绑定时为「保存修改」，系统内置时为「另存为新主题」
-    const saveLabel = th.builtin
-      ? '另存为新主题'
-      : (isBound ? '保存并生效' : '保存修改');
-
-    // 当主题尚未应用到当前产品时，主视觉强调「应用到产品」（或内置主题有修改时引导先另存）
-    const showApplyBtn = !isBound;
-    const saveIsPrimary = isBound || (th.builtin && dirty);
-
-    const saveBtn = el('button.btn.s' + (saveIsPrimary ? '.p' : ''), {
-      type: 'button',
-      disabled: !dirty,
-      onclick: handleSaveTheme
-    }, saveLabel);
-
-    let applyBtn = null;
-    if (showApplyBtn) {
-      const blockedByBuiltinEdit = th.builtin && dirty;
-      applyBtn = el('button.btn.s' + (blockedByBuiltinEdit ? '' : '.p'), {
-        type: 'button',
-        disabled: blockedByBuiltinEdit,
-        title: blockedByBuiltinEdit
-          ? '系统默认主题有未保存试调参数，请先点击「另存为新主题」或「放弃」后再应用'
-          : `将此主题应用到当前产品「${prod.name}」（需二次确认）`,
-        onclick: () => confirmAndApplyToProduct(th)
-      }, [I('check'), '应用到产品']);
-    }
-
-    clear($('footer-actions-mount'), resetBtn, saveBtn, applyBtn);
+    const n = countModifiedTokens(),
+      bound = th.is_default;
+    const canApply = !bound && !(th.builtin && n);
+    const saveLabel = th.builtin ? '另存为新主题' : bound ? '保存并生效' : '保存主题';
+    $('dirty-status').classList.toggle('dirty', n > 0);
+    $('dirty-text').textContent = n ? '已修改 ' + n + ' 项' : bound ? '使用中' : '已保存';
+    const action = (text, click, primary, disabled = false) =>
+      el(
+        'button.btn.s' + (primary ? '.p' : ''),
+        {
+          type: 'button',
+          disabled,
+          onclick: click
+        },
+        text
+      );
+    clear(
+      $('footer-actions-mount'),
+      action('重置全部', handleResetDraft, false, !n),
+      action(saveLabel, handleSaveTheme, !canApply, !th.builtin && !n),
+      canApply ? action(n ? '保存并应用' : '应用到产品', () => confirmAndApplyToProduct(th), true) : null
+    );
   }
 
   // 应用到当前产品：严格执行二次确认（Double Confirm），清晰展示变更前后主题与未保存修改合并提示
@@ -2397,15 +2969,17 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     }, { dark: isDark });
     canvasEl.style.background = pal.page_bg;
     canvasEl.style.color = pal.text;
+    canvasEl.style.setProperty('--draft-weight',state.draftTokens.weight);
+    canvasEl.style.setProperty('--draft-font',FONT_LIST.find(f=>f[0]===state.draftTokens.font)?.[2]||'sans-serif');
   }
 
   function renderPreviewToolbar() {
     const total = state.components.length;
     $('pv-view-seg').replaceChildren(
       seg([
-        ['chat', '对话场景'],
-        ['bench', '核心样板 (6)'],
-        ['all', `生效中的组件 (${total})`]
+        ['chat', '对话'],
+        ['bench', '样板'],
+        ['all', `组件 (${total})`]
       ], state.pvView, nextView => {
         state.pvView = nextView;
         renderPreviewPane();
@@ -2452,12 +3026,32 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     }
   }
 
+  let comparing = false;
   function renderPreviewStage() {
+    const draft = state.draftTokens;
+    if (!state.draftTokens || !activeTheme()) return;
+    if (!countModifiedTokens()) comparing = false;
+    const toggle = $('original-view');
+    toggle.disabled = !countModifiedTokens();
+    toggle.setAttribute('aria-pressed', String(comparing));
+    toggle.textContent = comparing ? '返回试调' : '查看原样';
+    toggle.onclick = () => {
+      comparing = !comparing;
+      renderPreviewStage();
+    };
+    if (comparing) state.draftTokens = normalizeDraftTokens(activeTheme().tokens);
+    try {
+      drawPreview();
+    } finally {
+      state.draftTokens = draft;
+    }
+  }
+  function drawPreview() {
     const stage = $('pv-split-stage');
     const modes = state.pvMode === 'dual' ? [false, true] : [state.pvMode === 'dark'];
     stage.classList.toggle('is-dual', modes.length === 2);
 
-    const canvases = modes.map(isDark => {
+    const canvases = modes.map((isDark) => {
       const canvas = el('div.tzp-canvas');
       applyThemeToCanvas(canvas, isDark);
       if (modes.length === 2) {
@@ -2472,38 +3066,129 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
     clear(stage, ...canvases);
   }
 
+  let selectedSlot = 1,
+    booked = false;
   function buildChatContextPreview(isDark) {
-    const byRenderer = r => state.components.find(c => c.renderer === r);
-    const chartComp = byRenderer('chart') || state.components[0];
-    const plansComp = byRenderer('plans') || byRenderer('options') || state.components[1];
-    const confirmComp = byRenderer('confirm') || state.components[2];
-    const prod = curProduct();
-    const isPhone = state.pvDevice === 'phone' && state.pvMode !== 'dual';
-
-    return el('div.tz-chat-frame' + (isPhone ? '.is-phone' : ''), {}, [
-      el('div.tz-msg-user', {}, '帮我看下最近六周的客单价走势，并推荐一套适合 20 人团队的服务方案。'),
-      el('div.tz-msg-ai', {}, [
-        el('span.tz-ai-av', {}, '✦'),
-        el('div.tz-ai-col', {}, [
-          el('div.tz-ai-lead', {}, `已为您调取近六周均价趋势，并按 20 人团队规模匹配了 3 套可选方案（当前产品：${prod.name}）：`),
-          chartComp ? buildComponentNode(chartComp, isDark) : null,
-          plansComp ? buildComponentNode(plansComp, isDark) : null,
-          confirmComp ? buildComponentNode(confirmComp, isDark) : null,
-          el('div.tz-chat-chips', {}, [
-            '对比标准版与专业版差异',
-            '导出近六周明细数据',
-            '申请 14 天免费试用'
-          ].map(txt => el('button.tz-chat-chip', {
-            type: 'button',
-            onclick: () => toast(`追问胶囊交互预览：「${txt}」`)
-          }, `${txt} →`)))
-        ])
+    const t = state.draftTokens,
+      p = resolveEffectivePalette(t, isDark ? 'dark' : 'light');
+    const slots = ['13:00', '14:00', '15:00'];
+    const levels = textLevels(t);
+    const text = (i, txt) =>
+      el(
+        'div',
+        {
+          'data-sample': String(i),
+          style: { fontSize: levels[i][1] + 'px', fontWeight: levels[i][2], color: i === 3 ? p.text_2 : p.text }
+        },
+        txt
+      );
+    const box = {
+      background: p.surface,
+      color: p.text,
+      border: t.border_w + 'px solid ' + p.border,
+      padding: t.pad + 'px',
+      borderRadius: t.radius + 'px',
+      boxShadow: shadowCss(t)
+    };
+    const slotGrid = el(
+      'div.slots',
+      {},
+      slots.map((v, i) =>
+        el(
+          'button',
+          {
+            'aria-pressed': String(i === selectedSlot),
+            onclick: () => {
+              selectedSlot = i;
+              booked = false;
+              renderPreviewStage();
+            },
+            style: {
+              color: i === selectedSlot ? p.primary : p.text,
+              background: i === selectedSlot ? p.primary_weak : p.opt_bg,
+              borderColor: i === selectedSlot ? p.primary : p.opt_bc,
+              borderRadius: t.controlRadius + 'px'
+            }
+          },
+          v
+        )
+      )
+    );
+    const card = el('div.booking', { style: box }, [
+      el('div.ft-row', {}, [
+        text(0, '会议室预订'),
+        el(
+          'span.room-state',
+          { style: { color: p.primary, background: p.primary_weak, borderRadius: t.controlRadius + 'px' } },
+          booked ? '已选定' : '可预约'
+        )
       ]),
-      el('div.tz-chat-inputbar', {}, [
-        el('span', {}, '继续提问，或直接在上方卡片交互...'),
-        el('span.tz-chat-send', {}, I('send'))
-      ])
+      text(2, '云杉会议室 · 3 楼 · 10 人间'),
+      el('div.booking-time', { style: { borderColor: p.border } }, [
+        text(1, '选择时间'),
+        text(3, '明天 · 每场 1 小时')
+      ]),
+      slotGrid,
+      el(
+        'button.booking-submit',
+        {
+          style: { color: p.btn_fg, background: p.btn_bg, borderRadius: t.controlRadius + 'px' },
+          onclick: () => {
+            booked = !booked;
+            renderPreviewStage();
+          }
+        },
+        booked ? '重新选择' : '确认预约 · ' + slots[selectedSlot]
+      ),
+      text(3, booked ? '仅为交互预览，未创建预约。' : '预约成功后将发送日历邀请。')
     ]);
+    return el(
+      'div.tz-chat-frame.booking-demo' + (state.pvDevice === 'phone' ? '.is-phone' : ''),
+      {
+        style: {
+          fontFamily: 'var(--draft-font)',
+          fontSize: levels[2][1] + 'px',
+          fontWeight: levels[2][2],
+          lineHeight: t.leading,
+          gap: t.gap + 'px'
+        }
+      },
+      [
+        el(
+          'div.tz-msg-user',
+          {
+            style: {
+              fontSize: levels[2][1] + 'px',
+              fontWeight: levels[2][2],
+              lineHeight: t.leading,
+              background: p.primary,
+              color: p.btn_fg
+            }
+          },
+          '明天下午订间 8 人会议室。'
+        ),
+        el('div.assistant-response', {}, [
+          el('span.ai-symbol', { style: { background: p.primary, color: p.btn_fg } }, I('spark')),
+          el('span', {}, '云杉会议室可坐 10 人，配有投影仪和白板。明天下午有三个时段可选。')
+        ]),
+        card,
+        el(
+          'div.tz-chat-chips',
+          {},
+          ['查看其他会议室', '调整参会人数'].map((a) =>
+            el(
+              'button.tz-chat-chip',
+              { style: { borderRadius: t.controlRadius + 'px' }, onclick: () => toast('追问预览 · ' + a) },
+              a + ' →'
+            )
+          )
+        ),
+        el('div.tz-chat-inputbar', { style: { borderRadius: t.controlRadius + 'px' } }, [
+          el('span', {}, '继续提问…'),
+          el('span.tz-chat-send', {}, I('send'))
+        ])
+      ]
+    );
   }
 
   function buildBenchmarkPreview(isDark) {
@@ -2609,6 +3294,7 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
 
   // ==================== 9. 弹窗动作：新增主题、套用预设、导出 CSS ====================
   function refreshAfterTokenMutation() {
+    comparing=false;
     renderThemeBar();
     renderStudioTabs();
     renderStudioBody();
@@ -2874,6 +3560,13 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
       `  --radius: ${tok.radius ?? 12}px;`,
       `  --shadow: ${shadowCss(tok) || 'none'};`,
       `  --card-padding: ${tok.pad ?? 16}px;`,
+      `  --control-radius: ${tok.controlRadius}px;`,
+      `  --border-width: ${tok.border_w}px;`,
+      `  --component-gap: ${tok.gap}px;`,
+      `  --line-height: ${tok.leading};`,
+      ...textLevels(tok).flatMap(([,size,weight],i)=>[
+        `  --level-${i+1}-size: ${size}px;`, `  --level-${i+1}-weight: ${weight};`
+      ]),
       `  --font-sans: ${fontStack};`,
       `  --font-weight: ${tok.weight ?? 400};`,
       `  --font-size: ${tok.font_size ?? 14}px;`,
@@ -2896,6 +3589,22 @@ const isHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '');
 
   // ==================== 10. 事件绑定与初始化 ====================
   function wireEvents() {
+    const zoom = $('pv-zoom');
+    const expand = $('pv-expand');
+    const preview = expand.closest('.tzp-card');
+    expand.onclick = () => {
+      if (zoom.open) return zoom.close();
+      zoom.append(preview);
+      expand.textContent = '退出放大';
+      zoom.showModal();
+      expand.focus();
+    };
+    zoom.onclose = () => {
+      zoom.before(preview);
+      expand.textContent = '放大';
+      expand.focus();
+    };
+
     $('btn-new-theme').onclick = () => openCreateThemeModal();
     $('btn-theme-more').onclick = e => openThemeMoreMenu(e.currentTarget);
 

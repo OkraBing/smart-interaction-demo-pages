@@ -1,8 +1,8 @@
 // 对话：新建对话（落地页）、对话页、对话历史。所有内容来自后端，思考过程来自真实调用记录（trace）。
-import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-259';
-import { renderInstance } from '../cards.js?v=mx8rdqrp-259';
+import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-261';
+import { renderInstance } from '../cards.js?v=mx8rdqrp-261-themes6';
 import { utter } from '../utter.js?v=mx8rdqrp-6c';
-import { markdown, plainText } from '../md.js?v=mx8rdqrp-259';
+import { markdown, plainText } from '../md.js?v=mx8rdqrp-261';
 import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-6';
 
 const TASK = { coding: '代码', creative: '写作', judgment: '学术写作', chat: '对话聊天', knowledge: '知识问答', data: '数据分析', planning: '多步规划' };
@@ -862,7 +862,7 @@ export async function conversation(view, [id]) {
       else {
         // 文字和卡片交替的回答按 blocks 的顺序画；没有 blocks 的按「正文 → 卡片」
         const keepsTools = data.messages.slice(data.messages.indexOf(m) + 1).some(x => x.kind === 'tool_result' && x.status === 'success');
-        const card = inst => { const n = renderInstance(inst, { latest: isLast || inst.state === 'submitted', onAction, readonly: !!inst.archived || (inst.state === 'interactive' && data.messages.some(x => x.status === 'running')), keepsTools }); chatHooks.cardExtra?.(inst, n); return n; }; // cardExtra：对话体验在卡片上加「组件详情」 // C-1403：生成中旧卡只读
+        const card = inst => { const n = renderInstance(inst, { latest: isLast || inst.state === 'submitted', onAction, readonly: !!inst.archived || (inst.state === 'interactive' && data.messages.some(x => x.status === 'running')), keepsTools }); if (inst.component_name) n.dataset.cname = inst.component_name; chatHooks.cardExtra?.(inst, n); return n; }; // cardExtra：对话体验在卡片上加「组件详情」 // C-1403：生成中旧卡只读
         const insts = chatHooks.noCards?.() ? [] : m.instances || [], placed = new Set();
         if (m.blocks?.length) for (const b of m.blocks) {
           if (b.type === 'text') { if (b.text?.trim()) bodyEl.append(el('div.txt', {}, markdown(b.text))); continue; }

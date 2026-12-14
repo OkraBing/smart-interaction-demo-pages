@@ -1,5 +1,5 @@
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-259';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-259';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-261';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-261';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -46,11 +46,9 @@ const subOnlyComponents = {
 const groupLabels = {'复合业务组件': '高级组件'};
 const groupLabel = name => groupLabels[name] || name;
 const isComposite = component => component.metadata.kind === 'composite';
-// 2026-12-10 用户定：「通用」里的单个控件（按钮、文本、图标等）不能直接选用，只放进组合组件
-const isAtom = component => component.metadata.sub_category === '通用' && !Object.hasOwn(subOnlyComponents, component.metadata.component_id);
-const isSubOnly = component => Object.hasOwn(subOnlyComponents, component.metadata.component_id) || isAtom(component);
+const isSubOnly = component => Object.hasOwn(subOnlyComponents, component.metadata.component_id);
 const aiSelection = component => isSubOnly(component)
-  ? {selectable: false, reason: isAtom(component) ? '单个控件，只放进组合组件' : subOnlyReasons[subOnlyComponents[component.metadata.component_id]]}
+  ? {selectable: false, reason: subOnlyReasons[subOnlyComponents[component.metadata.component_id]]}
   : {selectable: true, reason: null};
 const buttonEventModes = {
   action: '业务动作',
@@ -140,10 +138,10 @@ function aiUsage(component) {
 
 // catalog.json 里的 Allow / Restricted / Deny / Runtime Only 只在显示时换成四种 AI 权限。
 const accessMeta = {
-  Allow: ['AI 自由生成', 'tag-allow'],
-  Restricted: ['范围限制', 'tag-restricted'],
-  'Runtime Only': ['禁止', 'tag-runtime'],
-  Deny: ['固定内容', 'tag-deny']
+  Allow: ['自由生成', 'tag-allow'],
+  Restricted: ['受限生成', 'tag-restricted'],
+  'Runtime Only': ['禁止使用', 'tag-runtime'],
+  Deny: ['固定赋值', 'tag-deny']
 };
 const themeTier = ['跟随主题', 'tag-theme'];
 const tierOrder = ['Allow', 'Restricted', 'Deny', 'Runtime Only', 'theme'];
@@ -1985,17 +1983,18 @@ function compositionRows(schema) {
   return [];
 }
 
-function overviewTab(component, {selectionSections}) {
+function overviewTab(component, {selectionSections, purpose}) {
   const ai = component.ai_metadata;
   const when = [...new Set([...(ai.use_cases || []), ai.selection_rules?.description].filter(Boolean))];
   const componentLink = ({id, name, selectable, hidden}) => el('span', {}, [
     hidden ? name : el('a', {href: hrefFor(id)}, name), selectable || hidden ? null : '（仅作子组件）'
   ]);
   const not = (selectionSections || []).find(([label]) => label === '何时不用');
-  return el('div.component-overview', {}, el('section', {}, list([
+  return el('div.component-overview', {}, [el('h2.panel-title', {}, '组件描述'), el('section', {}, list([
+    ['组件用途', purpose],
     ['何时使用', when.length ? modelContent(when.length === 1 ? when[0] : when) : missing()],
     ['何时不用', not ? el('ul.catalog-bullets', {}, not[1].map(rule => el('li', {}, selectionRuleContent(rule, componentLink)))) : missing()]
-  ])));
+  ]))]);
 }
 
 // ---- 属性与授权 ----
@@ -2133,7 +2132,7 @@ function callLimits(component) {
   const runtime = fields.filter(field => field.ai_access?.access === 'Runtime Only');
   return [
     rules.scope && rules.scope !== rules.description ? sentence(rules.scope) : null,
-    '只填写AI 权限为「AI 自由生成」「范围限制」的 ' + open.length + ' 个字段。',
+    '只填写AI 权限为「自由生成」「受限生成」的 ' + open.length + ' 个字段。',
     ...restricted.map(field => '`' + field.name + '`：' + sentence(field.ai_access.constraints)),
     runtime.length ? runtime.map(field => '`' + field.name + '`').join('、') + ' 由运行时决定。' : null
   ].filter(Boolean);
@@ -2544,12 +2543,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .detail-back .i { width:16px; height:16px }
 .builtin-page .detail-back:hover { background:var(--soft) }
 .builtin-page .detail-head-top { margin-top:8px }
-.builtin-page .detail-purpose { margin-top:12px !important }
 .builtin-page .component-tabs { position:relative }
-#tabbar { display:flex !important; align-items:center !important; border-bottom:1px solid var(--line) }
-#tabbar > .tabs { border-bottom:0 !important }
-#tabbar > .tabbar-actions { position:static; margin:0 0 8px auto; padding:0 !important; transform:none; align-self:center }
-#tabbar > .tabbar-actions .btn { height:28px }
 .builtin-page .detail-back:hover { color:var(--blue) }
 /* 2026-12-10 交互稿 K7：列表页，和组件库同一套分组卡片 */
 .bl-page .bl-tools { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px }
@@ -2711,9 +2705,6 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .detail-title .tag { font-size:12px; font-weight:500; vertical-align:middle }
 .builtin-page .detail-meta { display:block; margin-top:4px; font-size:12px; color:var(--t3) }
 .builtin-page .detail-meta code { font-size:12px; color:var(--t3) }
-#tabbar { display:flex; align-items:flex-end; gap:12px }
-#tabbar > .tabs { flex:1; min-width:0 }
-#tabbar .tabbar-actions { flex:none; padding-bottom:6px }
 .builtin-page .theme-list { list-style:none; margin:0; padding:4px 16px 10px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 24px }
 .builtin-page .theme-list li { display:flex; align-items:baseline; gap:8px; padding:6px 0; border-bottom:1px dashed var(--line); min-width:0; font-size:var(--fs-13) }
 .builtin-page .theme-list code { flex:none; font-size:12px; color:var(--t2) }
@@ -2744,7 +2735,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .comp-badge { flex:none; display:inline-flex; align-items:center; padding:0 5px; height:17px; border-radius:999px; background:var(--blue-w); color:var(--blue-a); font-size:10.5px; font-weight:600; font-style:normal }
 .builtin-page .sub-badge { background:var(--sunken); color:var(--t2); font-weight:500 }
 .builtin-page .component-row[aria-current=page] .sub-badge { background:var(--panel) }
-.builtin-page .detail-head-top { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px }
+.builtin-page .detail-head-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px }
 .builtin-page .detail-actions { display:flex; flex-wrap:wrap; gap:8px }
 .builtin-page .directory-back { margin-bottom:8px }
 .builtin-page .directory-title strong { font-size:var(--fs-15) }
@@ -2772,17 +2763,32 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .component-row[aria-current=page] { background:var(--blue-w); color:var(--blue-a); font-weight:600 }
 .builtin-page .component-row[aria-current=page] code { color:var(--blue-a); font-weight:400 }
 .page.builtin-page > .builtin-work { flex:1; min-width:0; max-width:none; margin:0 }
-.builtin-page .builtin-work { overflow-y:auto; padding:var(--s6) var(--page-px) var(--s12) }
-.builtin-page .builtin-work-in { container:builtin-work / inline-size }
-.builtin-page .detail { min-width:0 }
+.builtin-page .builtin-work { overflow-y:auto; padding:20px 28px 28px }
+.builtin-page .builtin-work-in { container:builtin-work / inline-size; height:100% }
+.builtin-page .detail:not([hidden]) { display:flex; flex-direction:column; height:100%; min-width:0 }
+.builtin-page .builtin-viewer { flex:1; min-height:490px; width:calc(100% + 10px); margin:-5px; border:0 }
+.builtin-page .panels[hidden],.builtin-page .builtin-viewer[hidden] { display:none }
+@media (max-width:960px) { .builtin-page .builtin-viewer { flex:none; height:calc(100dvh - 154px) } }
 .builtin-page .detail-header { margin:0 0 16px }
 .builtin-page .detail-title { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin:0; font-size:20px; line-height:28px; font-weight:600 }
 .builtin-page .detail-title .tag { background:var(--blue-w); color:var(--blue-a) }
-.builtin-page .detail-description { color:var(--t3); margin:4px 0 0; font-size:var(--fs-13) }
-.builtin-page .component-tabs .tabs { margin:0 0 16px; flex-wrap:wrap; gap:0 24px }
-.builtin-page .component-tabs .tabs button { flex:none; white-space:nowrap }
-.builtin-page .canvas-tabs .tabs { gap:0 20px }
-.builtin-page .canvas-tabs .tabs button { font-size:var(--fs-13); padding-inline:0 }
+.builtin-page .detail-description { color:var(--t1); margin:0; font-size:var(--fs-13) }
+/* 与新增单组件的步骤栏、预览栏对齐 */
+.builtin-page .component-tabs { display:flex; align-items:center; flex:none; gap:12px; min-height:57px; padding:10px 20px; border-bottom:1px solid var(--line) }
+.builtin-page .component-tabs .tabs { margin:0; border:0; gap:16px; overflow-x:auto; counter-reset:step }
+.builtin-page .component-tabs .tabs button { flex:none; white-space:nowrap; font-size:13px; height:36px; margin:0; border:0; font-weight:600 }
+.builtin-page #tabbar .tabs { gap:36px }
+.builtin-page #tabbar button + button::after { content:""; position:absolute; left:-30px; width:24px; height:1px; background:var(--line2) }
+.builtin-page #tabbar button { position:relative; gap:9px; padding:0 6px; border-radius:var(--r-md) }
+.builtin-page #tabbar button:hover { background:var(--soft) }
+.builtin-page #tabbar button.on { color:var(--blue-a) }
+.builtin-page #tabbar button::before { counter-increment:step; content:counter(step); display:grid; place-items:center; width:24px; height:24px; font-size:12px; border:1.5px solid var(--line2); color:var(--t3); border-radius:50% }
+.builtin-page #tabbar button.on::before { background:var(--blue); color:white; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.14) }
+.builtin-page .canvas-tabs { justify-content:space-between }
+.builtin-page .canvas-tabs .tabs button { font-size:14px; cursor:default }
+.builtin-page .canvas-tabs .preview-actions { margin:0 }
+.builtin-page .panels > .card > [role=tabpanel] { min-height:0; flex:1; overflow:auto; padding:20px }
+.builtin-page .component-overview > .panel-title { margin:0 0 12px }
 .builtin-page .canvas-reference .button-panel-head { justify-content:flex-end; margin-bottom:8px }
 .builtin-page .canvas-reference pre { max-height:52vh; overflow:auto }
 .builtin-page .canvas-reference .contract-heading { margin-bottom:8px }
@@ -2791,13 +2797,31 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .preview-call > .btn { position:absolute; inset-block-start:14px; inset-inline-end:0 }
 .builtin-page .preview-call pre { max-height:36vh; overflow:auto }
 .builtin-page .event-examples details + details { margin-top:8px }
-.builtin-page .panels { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start }
-.builtin-page .style-canvas { position:relative; inline-size:100%; min-width:0; container:builtin-preview / inline-size }
-@container builtin-work (min-width:700px) {
-  .builtin-page .panels { grid-template-columns:minmax(0,42fr) minmax(0,58fr) }
-  .builtin-page .style-canvas { position:sticky; top:12px; max-height:calc(100dvh - 80px); overflow:auto }
+.builtin-page .panels { display:grid; grid-template-columns:minmax(0,1fr); gap:20px }
+.builtin-page .style-canvas { min-width:0; container:builtin-preview / inline-size }
+.builtin-page .panels > .card { display:flex; flex-direction:column; overflow:hidden; padding:0; min-width:0; border-radius:var(--r-lg); border:1px solid var(--u-card-bd,var(--line)); box-shadow:var(--u-card-sh,var(--sh)) }
+@media (max-width:1280px) {
+  .builtin-page .builtin-work { padding:16px 20px 24px }
 }
-.builtin-page .panels > .card { padding:16px; min-width:0 }
+@media (max-width:1100px) {
+  .shell:has(> .view > .builtin-page) > .tree { display:none }
+}
+@media (min-width:961px) {
+  .builtin-page .panels { flex:1; min-height:480px; grid-template-columns:minmax(0,1.35fr) minmax(380px,.9fr); grid-template-rows:minmax(0,1fr) }
+}
+@media (min-width:961px) and (max-width:1280px) {
+  .builtin-page .panels { grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr); gap:16px }
+}
+@media (max-width:960px) {
+  .builtin-page .detail:not([hidden]) { height:auto }
+  .builtin-page .panels > .card > [role=tabpanel] { flex:auto; padding:16px }
+  .builtin-page .component-tabs { padding-inline:16px }
+  .builtin-page .component-overview .catalog-info { grid-template-columns:84px minmax(0,1fr); gap:12px }
+}
+@media (max-width:600px) {
+  .builtin-page .component-overview .catalog-info { grid-template-columns:minmax(0,1fr); gap:6px }
+  .builtin-page .detail-actions .btn { font-size:12px; padding-inline:8px }
+}
 .builtin-page .definition-card { container:builtin-definition / inline-size }
 .builtin-page .definition-card .contract-cards > .card { padding:0; border:0; box-shadow:none; background:transparent }
 .builtin-page .panel-title { margin:0 0 12px; font-size:var(--fs-14); font-weight:600 }
@@ -2889,7 +2913,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .button-canvas-toolbar,.builtin-page .button-canvas-tools {
   display:flex; align-items:center; flex-wrap:wrap; gap:10px
 }
-.builtin-page .button-canvas-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px; padding-right:64px }
+.builtin-page .button-canvas-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px }
 .builtin-page .button-canvas-toolbar .button-canvas-tools { display:contents }
 .builtin-page .button-canvas-toolbar .seg { height:28px; padding:2px; border-radius:8px }
 .builtin-page .button-canvas-toolbar .seg button { height:24px; padding:0 10px; font-size:var(--fs-12); border-radius:6px }
@@ -2897,8 +2921,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .button-canvas-surface {
   border:1px solid var(--line); border-radius:var(--r-md); padding:16px;
   color:var(--t1); background-color:var(--page-bg,var(--sunken));
-  background-image:radial-gradient(circle, color-mix(in srgb,var(--t2) 24%,transparent) 1px, transparent 1px);
-  background-size:16px 16px
+
 }
 .builtin-page .button-canvas-dark {
   --page-bg:#192131; --panel:#243147; --sunken:#1e293b; --t1:#f1f5ff; --t2:#becce0;
@@ -2938,16 +2961,10 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
 .builtin-page .button-canvas-hint { display:flex; flex-wrap:wrap; gap:8px; margin:0; font-weight:600 }
 .builtin-page .button-canvas-hint > span { font-weight:400 }
 .builtin-page .button-canvas-footer:has(.button-canvas-events > section:not([hidden])) > .button-canvas-hint { display:none }
-.builtin-page .style-canvas .preview-actions { position:absolute; right:0; top:0; margin:0; z-index:1 }
-.builtin-page .style-canvas .preview-actions .btn.s { height:28px; padding:0 10px; font-size:var(--fs-12) }
-.builtin-page #builtin-canvas-pane { position:relative }
-.builtin-page #builtin-canvas-pane > .preview-actions { position:absolute; right:0; top:0; margin:0; z-index:1 }
-.builtin-page #builtin-canvas-pane > .preview-actions .btn.s { height:28px; padding:0 10px; font-size:var(--fs-12) }
 .builtin-page .style-canvas .stage {
   align-content:center; min-height:200px; padding:20px;
   background-color:var(--page-bg,var(--sunken)); color:var(--t1);
-  background-image:radial-gradient(circle, color-mix(in srgb,var(--t2) 24%,transparent) 1px, transparent 1px);
-  background-size:16px 16px
+
 }
 @container builtin-work (max-width:659px) {
   .builtin-page .style-canvas .stage { min-height:144px }
@@ -2990,6 +3007,7 @@ document.querySelector('style[data-page="builtin"]') || document.head.append(el(
   .builtin-page .directory-title { margin-bottom:6px }
   .builtin-page #directory-toggle { display:inline-flex }
   .builtin-page .directory:not(.directory-open) #groups { display:none }
+  .builtin-page .builtin-work-in { height:auto }
   .builtin-page .builtin-work { overflow:visible; padding:16px 16px 28px }
 }
 .builtin-page .settings > .section { margin-top:16px }
@@ -3214,9 +3232,17 @@ export async function renderBuiltinCard(componentId, params, emit) {
 export async function builtin(container, params = []) {
   // 内置组件库从组件库进入，侧栏高亮「组件库」
   setTimeout(() => document.querySelectorAll('.tree .tc').forEach(b => { const on = b.textContent.trim() === '组件库'; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }));
+  const browsing = params[0] === 'browse';
+  if (browsing) {
+    params = params.slice(1);
+    if (!params.length) {
+      const {browseComponents} = await import('./browse-components.js');
+      return browseComponents(container, loadCatalog, aiSelection, c => renderCardSample(c, demoConfiguration(c)));
+    }
+  }
   if (!params[0]) return renderBuiltinList(container);
   if (params[0] === buttonId && params[1] === 'monitor') {
-    document.title = '运行监测 · 按钮 · 内置组件库｜配置端';
+    document.title = '运行监测 · 按钮 · 配置端';
     container.append(el('div.page', {}, [
       head('运行监测', null, [
         el('a.btn', {href: hrefFor(buttonId) + '/overview'}, '返回组件详情')
@@ -3264,9 +3290,10 @@ export async function builtin(container, params = []) {
   const definitionPane = el('div', {id: 'definition', role: 'tabpanel', tabindex: '0'});
   const detailsCard = el('section.card.definition-card', {'aria-label': '组件定义'}, [tabbar, definitionPane]);
   const panels = el('div.panels', {}, detailsCard);
+  const viewer = el('iframe.builtin-viewer', {title:'组件详情与预览'});
   const detailSection = el('section.detail', {'aria-label': '组件详情', hidden: true}, [
     detailHeader,
-    panels
+    viewer, panels
   ]);
   const workIn = el('div.builtin-work-in', {}, [statusBox, detailSection]);
   const workArea = el('div.builtin-work', {}, [workIn]);
@@ -3289,12 +3316,12 @@ export async function builtin(container, params = []) {
       const referenceContent = el('div.canvas-reference', {hidden: true});
       const previewActions = el('div.button-panel-head.preview-actions', {}, el('button.btn.s', {
         type: 'button', onclick: () => {
+          canvasPane.scrollTop = 0;
           mountPreview();
           renderTabs();
         }
       }, '重置'));
       const canvasPane = el('div', {id: 'builtin-canvas-pane', role: 'tabpanel', tabindex: '0'}, [
-        previewActions,
         canvasContent,
         referenceContent
       ]);
@@ -3304,7 +3331,7 @@ export async function builtin(container, params = []) {
         canvasTabbar,
         canvasPane
       ]);
-      panels.prepend(styleCanvas);
+      panels.append(styleCanvas);
       const categories = Object.keys(groups);
       const entries = Object.values(groups).flat();
       const byId = new Map(entries.flatMap(entry => [
@@ -3316,7 +3343,7 @@ export async function builtin(container, params = []) {
       let component = byId.get(params[0]) || byId.get(lastSelectedId) || byId.get('Button') || entries[0];
       lastSelectedId = component.metadata.component_id;
       let active = 'overview';
-      let headerPromptBtn = null; // 页头渲染时生成，放到定义页签行右侧
+      let purpose, headerPromptBtn;
       let activeCanvasTab = 'preview';
       let preview = null;
       let selectionSections;
@@ -3363,7 +3390,7 @@ export async function builtin(container, params = []) {
       function openComponent(entry) {
         if (entry === component) return;
         lastSelectedId = entry.metadata.component_id;
-        replaceRoute('builtin/' + encodeURIComponent(entry.metadata.component_id));
+        replaceRoute((browsing ? 'builtin/browse/' : 'builtin/') + encodeURIComponent(entry.metadata.component_id));
         selectComponent(entry, true);
       }
 
@@ -3438,6 +3465,7 @@ export async function builtin(container, params = []) {
           renderCanvasTabs(true);
         }, focus);
         const showPreview = activeCanvasTab === 'preview';
+        canvasTabbar.append(previewActions);
         previewActions.hidden = !showPreview;
         canvasContent.hidden = !showPreview;
         referenceContent.hidden = showPreview;
@@ -3462,16 +3490,15 @@ export async function builtin(container, params = []) {
       }
 
       function renderTabs(focus = false) {
-        if (!headerPromptBtn) renderHeader();
         renderComponentTabs(tabbar, definitionPane, modulesFor(component), active, key => {
           if (active === key) return;
           active = key;
           renderTabs(true);
         }, focus);
-        // 「组件 Prompts」放在组件描述、参数字段这一行的右侧
-        if (headerPromptBtn) tabbar.append(el('div.tabbar-actions', {}, headerPromptBtn));
+        tabbar.append(headerPromptBtn);
+        definitionPane.scrollTop = 0;
         definitionPane.replaceChildren(renderDefinition(component, active, {
-          preview, catalogTypes, selectionSections, tool, byId, parents: parentsOf(component)
+          preview, catalogTypes, selectionSections, tool, byId, purpose, parents: parentsOf(component)
         }));
       }
 
@@ -3496,7 +3523,17 @@ export async function builtin(container, params = []) {
         const selection = aiSelection(component);
         const identity = [metadata.component_id, metadata.version, groupLabel(metadata.sub_category || metadata.category)]
           .filter(Boolean).join(' · ');
-        const singleTplMap = {Button: 'button', Select: 'select', Rate: 'rate', Card: 'card'};
+        const toggle = el('button.btn', {type:'button'}, '控件说明与试用');
+        function showReference(show) {
+          panels.hidden = !show;
+          viewer.hidden = show;
+          toggle.textContent = show ? '返回组件详情' : '控件说明与试用';
+        }
+        toggle.onclick = () => showReference(panels.hidden);
+        showReference(active !== 'overview');
+        viewer.src = (composite
+          ? './composite-component-create-design/?tpl=' + encodeURIComponent(metadata.tpl_key || 'entity_detail_card')
+          : './single-component-create-design/?builtin=' + encodeURIComponent(metadata.component_id)) + '&view=detail';
         const createHref = composite
           ? `./composite-component-create-design/?tpl=${encodeURIComponent(metadata.tpl_key || 'entity_detail_card')}`
           : selection.selectable ? `./single-component-create-design/?builtin=${encodeURIComponent(metadata.component_id)}` : null;
@@ -3518,23 +3555,22 @@ export async function builtin(container, params = []) {
                   ])
                 });
               }}, '查看完整组件 Prompts');
-        // 2026-12-10 用户定：页头只留名称、标签（英文名、版本、能否直接调用）和一句用途；分组在侧栏里已有，不再重复
+        purpose = el('p.detail-description.detail-purpose', {}, [
+            metadata.description,
+            el('span.detail-meta', {}, [el('code', {}, metadata.component_id), tokens ? ' · 进入候选约 ' + tokens + ' tokens' : null, metadata.layout_width ? ` · 组合卡片里占 电脑 ${({12: '1/1', 8: '2/3', 6: '1/2', 4: '1/3'})[metadata.layout_width.pc] || metadata.layout_width.pc + '/12'} · 手机 ${({12: '1/1', 8: '2/3', 6: '1/2', 4: '1/3'})[metadata.layout_width.mobile] || metadata.layout_width.mobile + '/12'}` : null])
+          ]);
         detailHeader.replaceChildren(el('div.detail-header', {}, [
-          el('a.detail-back', {href: '#/builtin'}, [I('left'), '内置组件库']),
+          el('a.detail-back', {href: browsing ? '#/builtin/browse' : '#/builtin'}, [I('left'), browsing ? '浏览基础组件' : '内置组件库']),
           el('div.detail-head-top', {}, [
             el('h1.detail-title', {tabindex: -1}, [
               metadata.display_name,
               el('span.tag', {}, metadata.name),
               el('span.tag', {}, metadata.version),
               el('span.tag.' + (selection.selectable ? 'setting-tag.tag-allow' : 'setting-tag.tag-deny'), {
-                title: selection.selectable ? '模型可以单独调用' : selection.reason
+                title: selection.selectable ? 'AI 可单独选用，也可与其他单组件组合' : selection.reason
               }, selection.selectable ? '可直接调用' : subOnlyComponents[metadata.component_id] === 'context' ? '对话里不适用' : '仅作子组件')
             ]),
-            el('div.detail-actions', {}, [createHref ? el('a.btn.s.p', {href: createHref}, '基于当前组件新建组件') : null])
-          ]),
-          el('p.detail-description.detail-purpose', {}, [
-            metadata.description,
-            el('span.detail-meta', {}, [el('code', {}, metadata.component_id), tokens ? ' · 进入候选约 ' + tokens + ' tokens' : null, metadata.layout_width ? ` · 组合卡片里占 电脑 ${({12: '1/1', 8: '2/3', 6: '1/2', 4: '1/3'})[metadata.layout_width.pc] || metadata.layout_width.pc + '/12'} · 手机 ${({12: '1/1', 8: '2/3', 6: '1/2', 4: '1/3'})[metadata.layout_width.mobile] || metadata.layout_width.mobile + '/12'}` : null])
+            el('div.detail-actions', {}, [toggle, createHref ? el('a.btn.p', {href: createHref}, '基于当前组件新建组件') : null])
           ])
         ]));
       }
@@ -3545,8 +3581,9 @@ export async function builtin(container, params = []) {
         tool = componentToolSchema(component, catalogTypes, selectionSections);
         active = modulesFor(component).some(([key]) => key === tab) ? tab : 'overview';
         expanded.add(component.metadata.sub_category);
-        document.title = component.metadata.display_name + ' · 内置组件库｜配置端';
+        document.title = component.metadata.display_name + ' · 内置组件库 · 配置端';
         renderHeader();
+        canvasPane.scrollTop = 0;
         mountPreview();
         renderDirectory();
         renderCanvasTabs();
@@ -3597,7 +3634,7 @@ export async function builtin(container, params = []) {
 const blOpen = new Map();
 const BL_W = {12: '整行', 8: '三分之二', 6: '半行', 4: '三分之一'};
 async function renderBuiltinList(container) {
-  document.title = '内置组件库｜配置端';
+  document.title = '内置组件库 · 配置端';
   const box = el('div', {}, loading(4));
   const page = el('div.page.bl-page', {}, [
     head('内置组件库', '新增组件时选用的基础组件。可直接调用的能单独出卡，仅作子组件的只能放进组合组件。', [], [el('a', {href: '#/library'}, '组件库')]),
@@ -3627,7 +3664,7 @@ async function renderBuiltinList(container) {
     return el('a.bl-row', {href}, [
       el('span.bl-ic', {'aria-hidden': 'true'}, String(m.name || '').slice(0, 2)),
       el('div.bl-main', {}, [
-        el('div.bl-t', {}, [el('b', {}, m.display_name), el('span.bl-idc', {}, m.name), el('span.tag' + (okOf(c) ? '.bl-tag-ok' : '.bl-tag-sub'), {title: okOf(c) ? '模型可以单独调用' : (isAtom(c) ? '单个控件，只放进组合组件' : subOnlyReasons[subOnlyComponents[m.component_id]] || '只能放在其他组件里')}, okOf(c) ? '可直接调用' : subOnlyComponents[m.component_id] === 'context' ? '对话里不适用' : '仅作子组件')]),
+        el('div.bl-t', {}, [el('b', {}, m.display_name), el('span.bl-idc', {}, m.name), el('span.tag' + (okOf(c) ? '.bl-tag-ok' : '.bl-tag-sub'), {title: okOf(c) ? 'AI 可单独选用，也可与其他单组件组合' : (subOnlyReasons[subOnlyComponents[m.component_id]] || '只能放在其他组件里')}, okOf(c) ? '可直接调用' : subOnlyComponents[m.component_id] === 'context' ? '对话里不适用' : '仅作子组件')]),
         el('div.bl-s', {title: m.description || ''}, [String(m.description || '').replace(/[。.]$/, ''), lw.pc ? ` · 组合卡片里占：电脑 ${BL_W[lw.pc] || lw.pc + '/12'}、手机 ${BL_W[lw.mobile] || lw.mobile + '/12'}` : ''].join(''))
       ]),
       el('span.bl-act', {}, create)

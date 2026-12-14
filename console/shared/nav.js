@@ -6,6 +6,7 @@
     library: S('<path class="d" d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8zM3.5 12.2l8.5 4.5 8.5-4.5M3.5 16.2l8.5 4.3 8.5-4.3"/>'),
     themes: S('<path class="d" d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.8 1.6-1.6 0-1-.8-1.3-.8-2.1 0-.9.7-1.6 1.6-1.6h2.1a4 4 0 0 0 4-4c0-4.4-3.8-7.7-8.5-7.7z"/><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.8 1.6-1.6 0-1-.8-1.3-.8-2.1 0-.9.7-1.6 1.6-1.6h2.1a4 4 0 0 0 4-4c0-4.4-3.8-7.7-8.5-7.7z"/><circle cx="7.8" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="7.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="7.8" r="1.1" fill="currentColor" stroke="none"/>'),
     effect: S('<rect class="d" x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 16v-3M12 16V8M16 16v-5.5"/>'),
+    payloads: S('<path class="d" d="M3.5 13h5l1.3 2.5h4.4l1.3-2.5h5V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18z"/><path d="M3.5 13h5l1.3 2.5h4.4l1.3-2.5h5M3.5 13l2.2-6.6A2 2 0 0 1 7.6 5h8.8a2 2 0 0 1 1.9 1.4l2.2 6.6V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18z"/>'),
     policies: S('<circle class="d" cx="6" cy="18" r="2.5"/><circle class="d" cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>'),
     routing: S('<circle class="d" cx="6" cy="6" r="2.2"/><circle class="d" cx="6" cy="18" r="2.2"/><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><path d="M6 8.2v7.6M11 6h9M11 12h6M11 18h9"/>'),
     models: S('<rect class="d" x="6" y="6" width="12" height="12" rx="3"/><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3M10 10h4v4h-4z"/>'),
@@ -14,7 +15,7 @@
   };
   const NAV = [
     ["智能对话", [["try", "对话体验"]]],
-    ["智能交互", [["library", "组件库"], ["themes", "风格主题"], ["effect", "智能组件分析"]]],
+    ["智能交互", [["library", "组件库"], ["themes", "风格主题"], ["effect", "数据分析"], ["payloads", "回传数据"]]],
     ["智能路由", [["policies", "路由策略"], ["routing", "智能路由分析"]]],
     ["系统设置", [["models", "模型管理"], ["profiles", "模型画像"], ["products", "Agent 管理"]]],
   ];

@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智能组件分析</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#141c34;--line:#e2e7f1;--blue:#245fff;--sub:#64718a}
+body{margin:0;background:#f3f6fb;color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1680px;margin:auto;padding:22px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+header,.bar,.tools,.title,.key,.legend,.group,button,a,.legend span{display:flex;align-items:center;gap:10px}
+header,.bar,.tools{flex-wrap:wrap}
+header{margin:0 2px 2px}
+h1,h2{margin:0;letter-spacing:-.4px}
+h1{font-size:24px;margin-right:5px}h2{font-size:18px;margin-right:6px}
+button,input,select,a,.group{background:white;color:inherit;font:inherit;font-size:13px;border:1px solid #d8dfec;height:35px;padding:0 12px;border-radius:8px;text-decoration:none}
+button,select,a{cursor:pointer;transition:.16s}
+button:hover,a:hover,select:hover{color:var(--blue);border-color:#96b0ff}
+select{appearance:none;padding-right:31px;background:white url("data:image/svg+xml,%3Csvg width='14' height='14' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2 5l5 5 5-5' fill='none' stroke='%23324159' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center}
+.primary,.group button[aria-pressed=true]{background:linear-gradient(115deg,#377aff,#164cff);color:white;border-color:transparent}
+.primary:hover{background:#1548d9;color:white}
+svg.icon{width:18px;height:18px;flex:none;vertical-align:middle}
+.push{margin-left:auto}
+small{font-size:12px;color:var(--sub)}
+section,.metric,.tools{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 4px #21386603;min-width:0;padding:17px}
+.tools{background:#ffffff65;padding:12px 14px;gap:14px}
+.tools select{width:clamp(135px,16vw,250px)}
+label{position:relative;display:flex;align-items:center}
+label svg{position:absolute;left:11px;color:var(--sub);pointer-events:none}
+label input,label select{padding-left:37px;width:100%}
+#cards,.plots{display:grid;gap:13px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.metric{display:grid;height:auto;gap:9px;text-align:left;padding:15px clamp(12px,1.25vw,22px)}
+.title{font-weight:550;font-size:14px}
+i{border-radius:10px;display:grid;place-items:center;width:33px;height:33px;background:color-mix(in srgb,currentColor 9%,white)}
+i svg.icon{width:21px;height:21px}
+strong{font:700 clamp(22px,2.1vw,34px)/1.18 Arial;letter-spacing:-.65px}
+.metric b{margin-left:9px;color:#00875f;font-size:13px}
+.metric b.down{color:#df3143}
+.plots{grid-template-columns:1.72fr minmax(355px,1fr)}
+.group{padding:0;gap:0;height:32px}
+.group button{background:transparent;height:32px;border:0;justify-content:center;flex:1;white-space:nowrap;min-width:50px}
+#dims button{padding:0 17px}
+#plot{position:relative;margin:16px 5px 9px 0;height:195px}
+#plot svg{display:block;width:100%;height:100%;overflow:visible}
+#plot text{fill:var(--sub);font-size:11px}
+#tip{position:absolute;background:#162039ef;color:white;border-radius:8px;padding:10px 14px;top:0;pointer-events:none;font-size:12px;line-height:1.9;white-space:nowrap}
+.legend{justify-content:center;gap:24px;font-size:12px}
+.legend span:before{content:"";width:24px;border-top:3px solid var(--blue)}
+.legend span+span:before{border-top:2px dashed #80acff}
+.scroll{overflow:auto;margin-top:17px}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px;text-align:right}
+td,th{padding:10px 9px;border-bottom:1px solid var(--line)}
+th{background:#f3f6fb;font-weight:550}
+td:nth-child(2),th:nth-child(2){text-align:left}
+td:first-child,th:first-child{text-align:center;color:var(--sub)}
+td svg{margin-right:9px}
+td span{padding:4px 8px;border-radius:5px;font-size:12px;background:color-mix(in srgb,currentColor 9%,white)}
+th button{height:auto;background:none;border:none;padding:0;margin-left:auto;gap:5px}
+th button small{font-size:11px}
+tbody tr:hover{background:#f7faff}
+dialog{max-width:min(92vw,540px);border:none;border-radius:16px;padding:25px;color:inherit}
+dialog::backdrop{background:#101b365c}
+p{color:#495670}
+[hidden]{display:none!important}
+@media(max-width:1120px){main{padding:14px;gap:12px}.plots{grid-template-columns:1.45fr minmax(320px,1fr)}#cards{gap:8px}.metric{padding:12px 9px}.title{gap:6px;font-size:13px}.key{font-size:12px}section{padding:13px}#dims button{padding:0 11px}}
+@media(max-width:940px){#cards{grid-template-columns:repeat(3,1fr)}.plots{grid-template-columns:minmax(0,1fr)}.tools select,.tools label{width:100%}.tools{display:grid;grid-template-columns:1fr 1fr}.tools small{margin:0}.metric{padding:14px}#mix{justify-content:center;height:215px}.ring{max-width:190px}}
+@media(max-width:640px){main{padding:10px}#cards{grid-template-columns:1fr 1fr}h1{font-size:21px}h2{font-size:16px}header .push,.bar label{margin-left:0}header{gap:7px}header select{margin-left:auto;max-width:46%}.tools{gap:8px;padding:9px;grid-template-columns:repeat(2,minmax(0,1fr))}.tools small{grid-column:1/-1}.group button{min-width:31px;padding:0 7px}#dims{width:100%}#dims button{padding:0 5px}.bar{gap:6px}.bar label{width:100%}.bar select{max-width:110px}.key{gap:4px}#mix{height:180px}.ring{width:43%}.legend{gap:14px}.legend span{gap:5px}.legend span:before{width:14px}.hole{font-size:11px}}
+@media(max-width:1100px){.tools{gap:8px}}
+@media(max-width:640px){header .push{flex-basis:100%;height:0}header button,header a{padding:0 8px}.tools select{min-width:0}.tools label{min-width:0}}
+th:nth-child(2) button{margin:0}
+td:nth-child(2),th:nth-child(2){position:sticky;left:0;background:white;z-index:1}
+th:nth-child(2){background:#f3f6fb}
+@media(max-width:640px){.tools small{grid-column:auto;margin-left:auto}}
+body{background:#f5f7fc}
+main{gap:17px;padding:24px}
+nav{display:flex;gap:22px;border-bottom:1px solid #dae1ee}
+nav button{background:none;height:41px;border:none;border-radius:0;padding:0 12px 10px;font-size:15px;font-weight:550}
+nav button[aria-pressed=true]{color:var(--blue);box-shadow:inset 0 -3px var(--blue)}
+.tools{border:0;background:none;padding:0;box-shadow:none}
+.tools select{width:clamp(130px,14vw,210px)}
+#more{display:flex;flex-wrap:wrap;gap:12px;width:100%;padding:14px;border:1px solid var(--line);background:#fff;border-radius:12px}
+#more label{display:grid;gap:5px;color:var(--sub);font-size:12px}
+#more select{padding-left:10px}
+#expand[aria-expanded=true]{background:#eaf0ff;color:#245fff}
+#overview{display:grid;gap:16px;min-width:0}
+#metric{margin-left:auto;max-width:155px}
+#period{margin-left:5px}
+#summary{display:flex;align-items:center;gap:12px;margin-top:7px}
+#summary strong{font-size:24px}
+#plot{height:195px;margin-top:7px}
+#analysis .bar+ .bar,.pages{margin-top:17px}
+#analysis .bar label{font-size:13px;gap:8px}
+#picker{display:grid;grid-template-columns:1fr 1fr;gap:7px 20px;margin:18px 0}
+#picker input{height:17px;accent-color:var(--blue)}
+#records td,#records th{text-align:left}
+#records td:nth-child(2),#records th:nth-child(2){position:static}
+#records td:last-child{color:#425577}
+button:disabled{opacity:.45;cursor:default}
+@media(min-width:1250px){.metric{padding:18px 12px 18px 58px;position:relative}.metric i{position:absolute;top:16px;left:13px;width:36px;height:36px}.metric strong{font-size:clamp(21px,1.75vw,28px)}}
+@media(max-width:1050px){main{padding:14px}.tools{gap:8px}.tools select{width:126px}#rates button{grid-template-columns:95px 1fr 60px}.metric{padding:12px 7px}}
+@media(max-width:940px){.tools{display:flex}.tools label,.tools select{width:auto}.metric{padding:14px}#rates{height:auto}.plots{gap:14px}}
+@media(max-width:640px){main{padding:12px;gap:13px}nav{gap:4px;justify-content:space-around}nav button{font-size:14px;padding:0 8px 8px;height:35px}.tools,#more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tools label,.tools select{width:100%}#more{grid-column:1/-1;padding:8px}#metric{max-width:108px}#period{margin:0}#flow>div{grid-template-columns:40px 1fr 74px;gap:4px;font-size:12px}.stage{font-size:13px}#mix{height:190px}.metric{padding:12px}#analysis label{width:auto}#analysis label:has(input){width:100%}#picker{gap:6px;font-size:12px}#summary strong{font-size:21px}#cards .metric strong{font-size:21px}header small{margin-right:auto}}
+#cards{grid-template-columns:repeat(5,minmax(0,1fr))}
+.metric{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:17px;background:white;color:var(--ink)}
+.metric i{position:static;width:30px;height:30px;border-radius:9px}
+.metric strong{font-size:clamp(22px,2.14vw,33px)}
+.metric .number,.pairs{display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.metric .number b{font-size:12px;margin:0;white-space:nowrap}
+.pairs{margin-top:auto;padding-top:11px;border-top:1px solid var(--line);color:#506079;font-size:12px}
+.pairs span{display:grid;gap:3px}
+.pairs span+span{padding-left:12%;border-left:1px solid var(--line);flex:1}
+.pairs span:first-child{flex:1}
+.pairs em{font:600 18px/1.2 Arial;color:var(--ink)}
+.pairs small{font-size:11px;font-weight:400;margin-left:4px}
+.metric:hover{box-shadow:0 5px 16px #174ec610;border-color:#97b7ff}
+#metric{margin:0}
+#period{margin-left:auto}
+.plots{grid-template-columns:1.36fr minmax(405px,1fr)}
+.plots section,#analysis{padding:19px}
+#plot{margin:20px 8px 10px 0}
+#bars{display:grid;grid-template-columns:repeat(10,1fr);background:repeating-linear-gradient(to top,#e7ecf6 0px,#e7ecf6 1px,transparent 1px,transparent 25%);height:167px;margin:20px 0 38px;position:relative}
+.bin{position:relative;display:flex;justify-content:center;align-items:end;outline-offset:2px}
+.bin div{position:relative;width:72%;max-width:43px;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 85%,#245fff));border-radius:5px 5px 0 0}
+.bin b,.bin small{position:absolute;white-space:nowrap;left:50%;transform:translateX(-50%);font:500 11px Arial}
+.bin b{bottom:calc(100% + 6px)}.bin small{top:calc(100% + 8px)}
+.bin:hover div,.bin:focus div{background:#245fff}
+#frequency{font-size:12px;text-align:center;color:var(--sub);min-height:18px}
+#analysis .bar+.bar{margin-top:13px}
+#analysis input{min-width:210px}
+#analysis label{font-size:13px}
+#analysis th,#analysis td{padding:12px 11px}
+#analysis th:nth-child(3),#analysis td:nth-child(3){text-align:left}
+#analysis .zero{margin-left:7px;color:#9b5804;background:#fff2dc}
+#analysis .bar:first-child small{font-weight:400}
+#analysis #onlyZero{margin-left:auto;color:#825416}
+#onlyZero[aria-pressed=true]{background:#fff4dc;border-color:#e7b44d}
+#frequencySwitch button{min-width:60px}
+#bars:has(p){display:grid;place-items:center;grid-template-columns:1fr;background:none}
+#summary{display:none}
+#reset{background:none;border-color:transparent}
+#summary:not(:empty){display:none}
+#analysis .bar label:has(input){flex:0 1 auto}
+@media(max-width:1160px){.metric{padding:12px;gap:10px}.metric strong{font-size:22px}.metric .number b{font-size:11px}.pairs span+span{padding-left:7%}.plots section,#analysis{padding:14px}.bin b{font-size:10px}.plots{grid-template-columns:1.25fr minmax(390px,1fr)}}
+@media(max-width:980px){.plots{grid-template-columns:minmax(0,1fr)}.metric .number{flex-direction:column}.pairs em{font-size:16px}#cards{gap:8px}.pairs small{display:none}}
+@media(max-width:800px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.metric:first-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}.metric:first-child .pairs{grid-row:1/3;grid-column:2;border:none;margin:0;padding:0 0 0 10px;border-left:1px solid var(--line)}.metric .number{flex-direction:row}.pairs span+span{padding-left:6%}.metric{gap:8px}.pairs{padding-top:8px}.title{font-size:13px}#analysis input{min-width:0}}
+@media(max-width:640px){#analysis .bar label:has(input){width:100%}#analysis select{flex:1;max-width:135px}.bin b{font-size:9px}.bin small{font-size:10px}.plots section,#analysis{padding:12px}#analysis .bar{gap:8px}#frequencySwitch button{min-width:46px}#overview{gap:12px}.metric .number b{font-size:10px}.metric .number{gap:3px}#cards .metric strong{font-size:20px}.pairs{font-size:11px}.metric .number{flex-wrap:wrap}.metric:first-child .pairs{padding-left:6px}.pairs span+span{padding-left:4px}#analysis .bar:first-child small{display:none}#analysis .bar label{font-size:12px}#analysis .bar button{padding:0 7px}}
+@media(max-width:640px){
+#analysis tr>:first-child{display:none}
+#analysis th,#analysis td{padding:10px 7px}
+#analysis .zero{display:block;width:fit-content;margin:4px 0 0 25px}
+#analysis .bar label:has(input){width:auto;flex:1;min-width:136px}
+#analysis #custom{margin-left:auto}
+#analysis .bar:nth-child(2)>select{min-width:40%;max-width:none}
+}
+</style>
+<main>
+<header><h1>智能组件分析</h1><select id="agent" aria-label="Agent"></select><div class="push"></div><small>演示数据</small><button id="help">指标说明</button><button class="primary" id="export">导出报表</button></header>
+<nav aria-label="报告视图" id="tabs"></nav><div class="tools"><label><select id="days" aria-label="时间范围"><option value="7">近 7 天</option><option value="14">近 14 天</option><option selected value="30">近 30 天</option><option value="90">近 90 天</option></select></label><select id="type" aria-label="组件类型"></select><select id="component" aria-label="组件"></select><select id="channel" aria-label="渠道"></select><button id="expand" aria-expanded="false"></button><button id="reset">↻　重置</button><div id="more" hidden></div></div>
+<div id="overview">
+<div id="cards"></div>
+<div class="plots">
+<section><div class="bar"><h2>指标趋势</h2><select id="metric" aria-label="趋势指标"></select><div class="group" id="period"></div></div><div id="summary"></div><div id="plot"></div><div class="legend"></div></section>
+<section><div class="bar"><h2>会话触达频次分布</h2><div class="group push" id="frequencySwitch"></div></div><div id="bars"></div><div id="frequency" aria-live="polite"></div></section>
+</div></div>
+<section id="analysis"><div class="bar"><h2>多维分析明细</h2><small id="rowCount"></small><button id="onlyZero" aria-pressed="false">零曝光</button><button id="compare">版本对比</button></div>
+<div class="bar"><select id="primary" aria-label="主维度"></select><select id="secondary" aria-label="交叉维度"></select><label class="push"><input type="search" id="search" placeholder="搜索组件名称或 ID" aria-label="搜索明细"></label><button id="custom">＋ 自定义指标</button></div><div class="scroll"></div></section>
+<section id="records" hidden><div class="bar"><h2>提交记录</h2><small id="count"></small><label class="push"><input id="find" type="search" placeholder="搜索组件或回传内容"></label></div><div class="scroll" id="history"></div><div class="bar pages"><button id="prev" class="push">上一页</button><small id="page"></small><button id="next">下一页</button></div></section>
+</main>
+<dialog><div class="bar"><h2>指标说明</h2><button class="push" aria-label="关闭" onclick="this.closest('dialog').close()">关闭</button></div>
+<p>演示数据截至昨天，环比与紧邻的等长上期比较。周、月分别从区间起点按 7 天、30 天分段，末段按实际天数汇总。</p>
+<b>可用组件数与使用率</b><p>当前启用的组件按组件 ID 去重。组件使用率为其中本期有曝光的组件数除以可用组件数。渠道、终端、模型、版本和场景仅筛选使用记录，零曝光指当前筛选范围内无曝光。</p>
+<b>曝光数与触达会话数</b><p>每轮最多一个组件。渲染成功且可见面积至少 50% 累计满 1 秒，按业务对话 ID 和轮次 ID 记录首次有效曝光。刷新、回放不重计，同一组件跨轮分别计数。触达会话按稳定的业务对话 ID 去重。</p>
+<b>会话组件密度与频次分布</b><p>密度为曝光数除以触达会话数。每个被触达会话按曝光轮次数归入一个区间。10 次及以上合并展示。多次触达占比为至少触达两次的会话数除以触达会话数。</p>
+<b>互动数、操作次数和操作深度</b><p>每轮有操作记一次互动，复合组件的所有子项合并判断。点击、点选、完成一次输入均计操作，同一事件上报多次只计一次。互动率为互动数除以可交互曝光数，排除纯展示组件。操作深度为操作次数除以互动数。分母为零显示“—”。</p>
+<b>导出范围</b><p>概览导出当前筛选下的汇总、触达频次和明细。回传数据导出匹配的成功提交。所有数据均为模拟数据。</p></dialog>
+<dialog id="choose"><h2>自定义指标</h2><div id="picker"></div><div class="bar"><button id="cancel">取消</button><button id="apply" class="primary push">应用</button></div></dialog>
+<script>
+const $=s=>document.querySelector(s)
+const paths=[
+'M1 12Q12 -5 23 12Q12 29 1 12ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+'M4 3H20Q22 3 22 5V16Q22 18 20 18H11L6 22V18H4Q2 18 2 16V5Q2 3 4 3M7 10h.5M12 10h.5M17 10h.5',
+'M3 2L21 10L14 12L20 19L17 22L11 15L8 21Z',
+'M15 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M6 15L10 8M14 8L18 15',
+'M4 2H20V22H4ZM8 7H16M8 12H16M8 17H13',
+'M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17',
+'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.5',
+'M12 2V16M6 10L12 16L18 10M3 16V21H21V16',
+'M3 5H21V21H3ZM7 2V8M17 2V8M3 11H21',
+'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15L22 22',
+'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12l3 3 7-7']
+const icon=i=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'
+;['#help','#export','.tools label','.bar label'].forEach((s,i)=>$(s).insertAdjacentHTML('afterbegin',icon(i+6)))
+
+const labels=['曝光数','触达会话数','会话组件密度','互动数','互动率','操作次数','操作深度','多次触达占比','有曝光组件数','提交次数']
+const types=['选择','填写','确认','展示'], colors=['#2879ff','#20cdb9','#9973ff','#ffb64d']
+const agents=['智能交互助手','售后助手','营销助手'],channels=['网页端','移动端','小程序']
+const components=[
+['需求澄清卡','ClarifyCard',0],['信息采集卡','InfoCollectCard',1],['快捷追问卡','QuickReplyCard',0],['操作确认卡','ActionConfirmCard',2],['方案比选卡','PlanSelectCard',0],['满意度评价卡','RatingFeedbackCard',1],['退款确认卡','RefundConfirm',2],['订单详情卡','OrderDetail',3],['快捷选项','Prompts',0,true],['时段预约卡','SlotBooking',0],['售后申请卡','AfterSale',1],['核心指标卡','Metrics',3],['文本输入框','TextInput',1,true],['确认按钮','Confirm',2,true],['意向登记卡','Lead',1],['商品对比卡','Compare',0]
+].map(([component,id,t,single],i)=>({component,id,t,type:types[t],kind:single?'单组件':'复合组件',i}))
+function options(key,items,all){
+ $('#'+key).replaceChildren(...(all?[new Option('全部'+all,'')]:[]),...items.map(v=>new Option(v,v)))
+}
+options('agent',agents,' Agent')
+options('type',types,'组件类型')
+
+options('channel',channels,'渠道')
+options('metric',labels)
+const dimensions={component:'组件',type:'组件类型',date:'时间',channel:'渠道',agent:'Agent',kind:'组件形态',origin:'组件来源',version:'版本',ability:'交互能力',model:'回答模型',scene:'业务场景',device:'终端设备'}
+const extra=['kind','origin','version','ability','model','scene','device']
+$('#more').innerHTML=extra.map(k=>`<label>${dimensions[k]}<select id="${k}"></select></label>`).join('')
+let dim='component',step=1,sort=0,descending=true,rows,previous,days,exportRows,view=0,page=1
+let columns=[0,1,2,3,4,5,6],available=[],freqMode=0,zeroOnly=false
+const percent=k=>k===4||k===7
+const fmt=(v,k)=>v==null?'—':[2,6].includes(k)?v.toFixed(2):percent(k)?(100*v).toFixed(2)+'%':v.toLocaleString('en-US')
+const ratio=(a,b)=>b?a/b:null
+const date=d=>{const t=new Date();t.setDate(t.getDate()+d);return [t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-')}
+// A weighted cohort represents n distinct conversations with identical turn patterns.
+// One record per unique conversation group and turn. Replays never add a turn.
+let seed=257
+const random=()=> (seed=seed*16807%2147483647)/2147483647
+const samples=[]
+for(const c of components){
+ c.active=c.t!==3
+ c.submit=c.active&&!['Prompts','QuickReplyCard'].includes(c.id)
+ c.origin=[6,10].includes(c.i)?'基于内置':[7,9,12].includes(c.i)?'自定义':'内置'
+ c.ability=c.submit?'可提交':c.active?'仅互动':'纯展示'
+}
+for(let d=-180;d<0;d++){
+ const day=date(d),volume=(1+d/310)*(.94+.09*Math.sin(d*.57)+.09*Math.cos(d*.29)+random()*.13)
+ agents.forEach((agent,a)=>channels.forEach((channel,h)=>{
+  for(let i=0;i<38;i++){
+   const n=Math.max(1,Math.round(volume*(4-a)*(4-h)*2.7*(.7+random()*.6)))
+   const cohort={n}
+   const turns=Math.min(13,1+Math.floor(-Math.log(1-random())*2.05))
+   const scene=['售前咨询','售后服务','预约办理','信息收集'][Math.floor(random()*4)]
+   const device=h?'移动端':random()<.8?'桌面端':'移动端'
+   let c
+   for(let j=0;j<turns;j++){
+    if(!j||random()>.22)c=components[Math.floor(14*random()**1.55)]
+    const version=random()<.56?'v2.0':'v1.0'
+    const model=['通用模型','推理模型','轻量模型'][Math.floor(random()*3)]
+    const interacted=c.active?Math.round(n*(.13+.035*(c.i%5)+random()*.24)):0
+    const ops=interacted+Math.round(interacted*random()*(c.kind==='单组件'?.7:1.9))
+    const sent=c.submit?Math.floor(interacted*(.26+random()*.53)):0
+    samples.push({...c,uid:samples.length+1,agent,channel,device,d,date:day,cohort,version,model,scene,interacted,ops,sent})
+   }
+  }
+ }))
+}
+extra.forEach(k=>options(k,[...new Set(samples.map(r=>r[k]))],dimensions[k]))
+function stats(data){
+ let exp=0,reach=0,ops=0,interacted=0,sent=0,eligible=0
+ const sessions=new Map(),ids=new Set()
+ for(const r of data){
+  const {cohort:g}=r
+  ids.add(r.id);exp+=g.n;ops+=r.ops;interacted+=r.interacted;sent+=r.sent
+  if(r.active)eligible+=g.n
+  sessions.set(g,(sessions.get(g)||0)+1)
+ }
+ const bins=Array(10).fill(0)
+ for(const [g,count] of sessions){reach+=g.n;bins[Math.min(10,count)-1]+=g.n}
+ const values=[exp,reach,ratio(exp,reach),interacted,ratio(interacted,eligible),ops,ratio(ops,interacted),ratio(reach-bins[0],reach),ids.size,sent]
+ values.bins=bins
+ return values
+}
+function matches(r,keys){return keys.every(k=>!$('#'+k).value||$('#'+k).value===r[k])}
+function refresh(){
+ const selected=$('#component').value
+ const names=components.filter(c=>matches(c,['type','kind','origin','ability'])).map(c=>c.component)
+ options('component',names,'组件')
+ if(names.includes(selected))$('#component').value=selected
+ days=+$('#days').value
+ page=1
+ const n=extra.filter(k=>$('#'+k).value).length
+ $('#expand').innerHTML='<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4H21L14 12V20L10 18V12Z"/></svg>更多筛选'+(n?' ('+n+')':'')+($('#more').hidden?' ﹀':' ︿')
+ const filters=['type','component','agent','channel',...extra].filter(k=>$('#'+k).value).map(k=>[k,$('#'+k).value])
+ available=components.filter(c=>matches(c,['component','type','kind','origin','ability']))
+ const data=samples.filter(r=>r.d>=-2*days&&filters.every(([k,v])=>r[k]===v))
+ rows=data.filter(r=>r.d>=-days);previous=data.filter(r=>r.d< -days)
+ renderView()
+}
+function group(id,items,index,fn){
+ const box=$('#'+id)
+ box.replaceChildren(...items.map((name,i)=>{
+  const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',i===index)
+  b.onclick=()=>{group(id,items,i,fn);fn(i)}
+  return b
+ }))
+}
+group('period',['日','周','月'],0,i=>{step=[1,7,30][i];trend()})
+const tabs=['效果概览','回传数据']
+group('tabs',tabs,0,i=>{view=i;renderView()})
+group('frequencySwitch',['会话数','占比'],0,i=>{freqMode=i;frequency(stats(rows))})
+function frequency(values){
+ const bins=values.bins,total=values[1],max=Math.max(...bins)
+ const caption=$('#frequency')
+ const note=()=>caption.textContent=total?'共 '+fmt(total,1)+' 个触达会话，按曝光轮次数分组':''
+ note()
+ $('#bars').innerHTML=total?bins.map((n,i)=>{
+  const share=n/total,name=i===9?'10次+':(i+1)+'次'
+  const detail=(i===9?'10 次及以上':name)+'　'+fmt(n,1)+' 个会话　占比 '+fmt(share,7)
+  const short=freqMode?(share*100).toFixed(1)+'%':n>=10000?(n/10000).toFixed(1)+'万':n
+  return `<div class="bin" tabindex="0" aria-label="${detail}"><div style="height:${n/max*85}%;--c:color-mix(in srgb,#1247ff ${Math.round(18+82*n/max)}%,#eef2ff)"><b>${short}</b></div><small>${name}</small></div>`
+ }).join(''):'<p>当前筛选下暂无触达会话</p>'
+ for(const b of document.querySelectorAll('.bin')){
+  b.onmouseenter=b.onfocus=()=>caption.textContent=b.getAttribute('aria-label')
+  b.onmouseleave=b.onblur=note
+ }
+}
+function renderView(){
+ $('#overview').hidden=$('#analysis').hidden=!!view
+ $('#records').hidden=!view
+ if(view)return records()
+ const now=stats(rows),old=stats(previous)
+ const spec=[
+  [8,'可用组件数',5,'#237bff',[['有曝光',now[8]],['使用率',fmt(ratio(now[8],available.length),4)]]],
+  [0,labels[0],0,'#8450ef',[['会话组件密度',fmt(now[2],2),'次/会话']]],
+  [1,labels[1],1,'#6858ee',[['多次触达占比',fmt(now[7],7)]]],
+  [3,labels[3],2,'#2184ff',[['互动率',fmt(now[4],4)]]],
+  [5,labels[5],3,'#00a689',[['操作深度',fmt(now[6],6),'次/互动实例']]]
+ ]
+ $('#cards').innerHTML=spec.map(([k,l,ic,color,pairs],i)=>{
+  const delta=old[k]?(now[k]/old[k]-1)*100:null
+  const change=i===0?'当前启用':delta===null?'环比 —':delta===0?'环比持平':(delta>0?'▲ +':'▼ ')+delta.toFixed(1)+'%'
+  return `<button class="metric" data-index="${k}" title="查看${labels[k]}趋势${i?'，上期 '+fmt(old[k],k):''}"><span class="title"><i style="color:${color}">${icon(ic)}</i>${l}</span><span class="number"><strong>${i?fmt(now[k],k):available.length}</strong><b class="${delta<0?'down':''}" style="${!i||!delta?'color:var(--sub);font-weight:400':''}">${change}</b></span><span class="pairs">${pairs.map(([label,v,u])=>`<span>${label}<em>${v}${u?'<small>'+u+'</small>':''}</em></span>`).join('')}</span></button>`
+ }).join('')
+ frequency(now);trend();table()
+}
+function clearZero(){
+ zeroOnly=false;$('#onlyZero').setAttribute('aria-pressed','false')
+}
+$('#onlyZero').onclick=()=>{
+ const target=!zeroOnly
+ $('#primary').value=dim='component';dimensionsMenu();$('#secondary').value=''
+ zeroOnly=target;$('#onlyZero').setAttribute('aria-pressed',target);table()
+}
+$('#expand').onclick=()=>{
+ $('#more').hidden=!$('#more').hidden
+ $('#expand').setAttribute('aria-expanded',!$('#more').hidden)
+ $('#expand').lastChild.textContent=$('#expand').lastChild.textContent.slice(0,-1)+($('#more').hidden?'﹀':'︿')
+}
+$('#reset').onclick=()=>{
+ document.querySelectorAll('.tools select,#agent').forEach(s=>s.selectedIndex=0)
+ $('#days').value='30'
+ clearZero();$('#find').value=$('#search').value=''
+ refresh()
+}
+function dimensionsMenu(){
+ clearZero()
+ const menu=$('#secondary'),old=menu.value
+ menu.replaceChildren(new Option('交叉维度',''),...Object.entries(dimensions).filter(([k])=>k!==dim).map(([k,v])=>new Option(v,k)))
+ if(old!==dim)menu.value=old
+ $('#search').value=''
+ $('#search').placeholder=dim==='component'?'搜索组件名称或 ID':'搜索维度值'
+ sort=dim==='date'?-1:columns[0];descending=true
+}
+$('#primary').replaceChildren(...Object.entries(dimensions).map(([k,v])=>new Option(v,k)))
+dimensionsMenu()
+$('#primary').onchange=e=>{dim=e.target.value;dimensionsMenu();table()}
+$('#secondary').onchange=()=>{clearZero();table()}
+$('#compare').onclick=()=>{
+ $('#primary').value=dim='component';dimensionsMenu();$('#secondary').value='version';sort=-1;descending=false;table()
+}
+$('#custom').onclick=()=>{
+ $('#picker').innerHTML=labels.map((l,i)=>`<label><input type="checkbox" value="${i}" ${columns.includes(i)?'checked':''}>${l}</label>`).join('')
+ $('#apply').disabled=false;$('#choose').showModal()
+}
+$('#picker').onchange=()=>$('#apply').disabled=!$('#picker input:checked')
+$('#cancel').onclick=()=>$('#choose').close()
+$('#apply').onclick=()=>{
+ const chosen=Array.from(document.querySelectorAll('#picker input:checked'),b=>+b.value)
+ columns=labels.map((_,i)=>i).filter(k=>chosen.includes(k))
+ if(sort!==-1&&!columns.includes(sort))sort=columns[0]
+ $('#choose').close();table()
+}
+// Generate deterministic, paged return records from the same submission totals.
+const contents=['需求：价格范围','城市：上海','追问','操作：确认办理','方案：标准版','评价：满意','退款：已确认','订单','快捷回复','时段：下午','原因：商品破损','指标','备注：请稍后联系','结果：同意']
+let recordGroups=[]
+function records(){
+ const q=$('#find').value.trim().toLowerCase()
+ recordGroups=rows.filter(r=>r.sent&&(r.component+r.id+contents[r.i]).toLowerCase().includes(q)).sort((a,b)=>b.d-a.d)
+ const total=recordGroups.reduce((s,r)=>s+r.sent,0),pages=Math.max(1,Math.ceil(total/12))
+ page=Math.min(page,pages)
+ $('#count').textContent=fmt(total,0)+' 条成功提交'
+ $('#page').textContent=page+' / '+pages
+ $('#prev').disabled=page===1;$('#next').disabled=page===pages
+ $('#export').disabled=!total
+ const [head,...body]=recordRows((page-1)*12,12)
+ $('#history').innerHTML='<table><thead><tr>'+head.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(total?'':'<p>暂无匹配的提交记录。</p>')
+}
+function recordRows(skip=0,limit=Infinity){
+ const out=[['记录 ID','提交日期','组件','版本','Agent','渠道','业务场景','回传内容']]
+ for(const r of recordGroups){
+  if(skip>=r.sent){skip-=r.sent;continue}
+  for(let j=skip;j<r.sent;j++){
+   out.push(['R'+r.uid+'-'+(j+1),r.date,r.component,r.version,r.agent,r.channel,r.scene,contents[r.i]])
+   if(out.length>limit)return out
+  }
+  skip=0
+ }
+ return out
+}
+$('#prev').onclick=()=>{page--;records()}
+$('#next').onclick=()=>{page++;records()}
+$('#find').oninput=()=>{page=1;records()}
+function trend(){
+ const plot=$('#plot'),w=plot.clientWidth,k=$('#metric').selectedIndex
+ if(!w||view!==0)return
+ plot.onpointermove=plot.onpointerleave=null
+ const buckets=data=>{
+  const bins=Array.from({length:Math.ceil(days/step)},()=>[])
+  for(const r of data)bins[Math.floor((r.d+days*2)%days/step)].push(r)
+  return bins.map(b=>stats(b)[k])
+ }
+ const a=buckets(rows),b=buckets(previous)
+ $('.legend').innerHTML='<span>本期（近 '+days+' 天）</span><span>上期（前 '+days+' 天）</span>'
+ if(a.every(v=>v==null)||!rows.length){plot.innerHTML='<center style="padding-top:80px;color:#65738a">当前筛选下无适用数据</center>';return}
+ const max=Math.max(...a,...b,.001),unit=10**Math.floor(Math.log10(max/4))
+ const tick=Math.max(!percent(k)&&![2,6].includes(k)?1:0,Math.ceil(max/4/unit)*unit)
+ const x=i=>56+(w-66)*(a.length===1?.5:i/(a.length-1)),y=v=>167-155*v/(4*tick)
+ const line=values=>values.map((v,i)=>{
+  if(v==null)return ''
+  if(!i||values[i-1]==null)return 'M'+x(i)+' '+y(v)
+  const mid=(x(i-1)+x(i))/2
+  return 'C'+mid+' '+y(values[i-1])+' '+mid+' '+y(v)+' '+x(i)+' '+y(v)
+ }).join(' ')
+ let svg='<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#3984ff" stop-opacity=".44"/><stop offset="1" stop-color="#3984ff" stop-opacity=".035"/></linearGradient></defs>'
+ for(let i=0;i<=4;i++){
+  const v=tick*i
+  svg+=`<text x="48" text-anchor="end" y="${y(v)+4}">${percent(k)?+(v*100).toFixed(2)+'%':v.toLocaleString('en-US')}</text><path d="M56 ${y(v)}H${w-10}" stroke="#dbe3f1" stroke-dasharray="4 3"/>`
+ }
+ const count=Math.min(a.length,Math.max(2,Math.floor((w-50)/67)))
+ for(let j=0;j<count;j++){
+  const i=count===1?0:Math.round(j*(a.length-1)/(count-1))
+  svg+=`<text x="${x(i)}" text-anchor="${count>1&&j===count-1?'end':'middle'}" y="189">${date(i*step-days).slice(5)}</text>`
+ }
+ const end=a.length-1
+ const dots=(values,color)=>values.map((v,i)=>v!=null&&(i===end||(values[i-1]==null&&values[i+1]==null))?`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="white" stroke="${color}" stroke-width="2"/>`:'').join('')
+ plot.innerHTML=`<svg role="img" aria-label="${labels[k]}趋势">${svg}<path d="${line(a)}L${x(end)} 167H${x(0)}Z" fill="${a.includes(null)?'none':'url(#fill)'}"/><path d="${line(b)}" stroke="#83afff" stroke-width="2" stroke-dasharray="6 5" fill="none"/><path d="${line(a)}" fill="none" stroke="#185aff" stroke-width="2.6"/>${dots(b,'#8bb5ff')}${dots(a,'#185aff')}</svg><div hidden id="tip"></div>`
+ const tip=$('#tip')
+ plot.onpointermove=e=>{
+  const i=Math.max(0,Math.min(end,Math.round((e.clientX-plot.getBoundingClientRect().left-56)/(w-66)*end)))
+  const range=start=>date(start+i*step).slice(5)+(step>1?' 至 '+date(start+Math.min(days,(i+1)*step)-1).slice(5):'')
+  tip.innerHTML=labels[k]+'<br>本期 '+range(-days)+'　'+fmt(a[i],k)+'<br>上期 '+range(-2*days)+'　'+fmt(b[i],k)
+  tip.hidden=false;tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,x(i)+10))+'px'
+ }
+ plot.onpointerleave=()=>tip.hidden=true
+}
+function table(){
+ const cross=$('#secondary').value
+ const byComponent=dim==='component',query=$('#search').value.trim().toLowerCase()
+ const groups=new Map()
+ if(byComponent&&!cross){
+  for(const c of available)if((c.component+c.id).toLowerCase().includes(query))groups.set(c.component,[])
+ }
+ for(const r of rows){
+  const key=r[dim]+(cross?' / '+r[cross]:'')
+  if(!(key+(byComponent?r.id:'')).toLowerCase().includes(query))continue
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(r)
+ }
+ const list=Array.from(groups,([name,data])=>({name,c:data[0]||available.find(c=>c.component===name),values:stats(data)})).filter(r=>!zeroOnly||!r.values[0])
+ $('#rowCount').textContent='共 '+list.length+' 项'
+ const exposed=new Set(rows.map(r=>r.id))
+ $('#onlyZero').textContent='零曝光 ('+available.filter(c=>!exposed.has(c.id)).length+')' 
+ list.sort((a,b)=>{
+  const x=sort===-1?a.name:a.values[sort],y=sort===-1?b.name:b.values[sort]
+  if(x==null||y==null)return (x==null)-(y==null)
+  return (descending?-1:1)*(x>y?1:x<y?-1:0)
+ })
+ const cols=columns
+ const leading=byComponent?['组件名称','组件 ID','组件类型','形态']:[dimensions[dim]]
+ if(cross)leading[0]+=' / '+dimensions[cross]
+ exportRows=[[...leading,...cols.map(k=>labels[k])]]
+ const heading=(k,name)=>`<th><button data-sort="${k}">${name}<small style="${sort===k?'color:var(--blue)':''}">${sort!==k?'↕':descending?'↓':'↑'}</small></button></th>`
+ const body=list.map(({name,c,values},i)=>{
+  const cells=cols.map(k=>fmt(values[k],k))
+  exportRows.push([name,...(byComponent?[c.id,c.type,c.kind]:[]),...cells])
+  const color=['#1969e9','#008c7f','#7949d4','#bb6600'][c.t]
+  return `<tr><td>${i+1}</td><td title="${byComponent?c.id+' · '+c.kind:name}">${byComponent?'<b style="color:'+color+'">'+icon([1,4,10,5][c.t])+'</b>':''}${name}${!values[0]?'<span class="zero">零曝光</span>':''}</td>${byComponent?'<td><span style="color:'+color+'">'+c.type+'类</span></td>':''}${cells.map(v=>'<td>'+v+'</td>').join('')}</tr>`
+ }).join('')
+ $('.scroll').innerHTML=`<table><thead><tr><th>#</th>${heading(-1,leading[0])}${byComponent?'<th>组件类型</th>':''}${cols.map(k=>heading(k,labels[k])).join('')}</tr></thead><tbody>${body}</tbody></table>${body?'':'<p>暂无匹配数据，请调整筛选或搜索条件。</p>'}`
+ $('#export').disabled=!available.length
+}
+$('.scroll').onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ descending=sort===+b.dataset.sort?!descending:true;sort=+b.dataset.sort;table()
+}
+$('#export').onclick=()=>{
+ const values=stats(rows)
+ const summary=[['指标','本期'],['可用组件数',String(available.length)],['组件使用率',fmt(ratio(values[8],available.length),4)],...labels.map((name,k)=>[name,fmt(values[k],k)]),[],['触达频次','会话数','占比'],...values.bins.map((n,i)=>[i===9?'10次及以上':(i+1)+'次',fmt(n,1),fmt(ratio(n,values[1]),7)]),[]]
+ const csv=(view?recordRows():[...summary,...exportRows]).map(row=>row.map(v=>'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n')
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}))
+ a.download='组件分析-'+tabs[view]+'-'+date(-days)+'至'+date(-1)+'.csv'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('#cards').onclick=e=>{
+ const b=e.target.closest('button')
+ if(b){$('#metric').selectedIndex=+b.dataset.index;trend()}
+}
+$('#help').onclick=()=>$('dialog').showModal()
+$('#search').oninput=table
+$('#agent').onchange=$('.tools').onchange=refresh
+$('#metric').onchange=trend
+refresh()
+new ResizeObserver(trend).observe($('#plot'))
+</script></html>

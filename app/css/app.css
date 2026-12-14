@@ -147,10 +147,30 @@ body.chatbot.pg-on #nav.tree{--fs-14:13px;--fs-15:14px;--fs-16:15px}
 /* 2026-12-11 用户定：内置组件在列表里带明显标签 */
 .lib-gt .tag.lib-bi{background:#EEF2FD!important;color:#2E4CB0!important;border:1px solid #CDD8F6!important;padding:0 6px!important;border-radius:5px!important;font-size:11.5px!important;line-height:18px}
 .lib-gt .tag.lib-bi::before{content:none!important;display:none!important}
-/* 2026-12-11 用户定：只读（禁用）的勾选框也要看清选中状态：选中为浅一档的主色底 + 白勾，未选为灰底描边 */
-.ck input:disabled{cursor:default}
-.ck input:checked:disabled{background-color:color-mix(in srgb,var(--blue) 62%,#fff);border-color:color-mix(in srgb,var(--blue) 62%,#fff)}
-.ck input:not(:checked):disabled{background-color:var(--sunken,#F2F4F7);border-color:var(--line2,#D9DEE7)}
-/* 2026-12-11 用户定：组件库不再分组后，行首不留分组缩进 */
-.lib-flat .lib-grows{padding:6px 8px 8px}
-.lib-flat .lib-grow{padding-left:12px!important}
+
+.lib-pages{display:flex;align-items:center;gap:6px}
+.lib-pages button{min-width:30px;height:30px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--t2);cursor:pointer;font:inherit}
+.lib-pages button:enabled:hover,.lib-pages button[aria-current=page]{border-color:var(--blue);color:var(--blue);background:var(--blue-w)}
+.lib-pages button:disabled{cursor:not-allowed;color:var(--t4,#a1a9b8)}
+
+/* 基础组件目录 */
+.basic-browser .bl-tools .search{margin-left:auto;width:240px}
+.basic-browser .bl-tools .search .in{width:100%}
+.basic-browser .bl-tools select{width:130px}
+.basic-grid{overflow-x:auto}
+.basic-grid>table.t{table-layout:fixed;width:100%;min-width:850px}
+.basic-grid>table.t>thead>tr>th,.basic-grid>table.t>tbody>tr>td{padding:8px 9px;vertical-align:middle}
+.basic-grid>table.t>tbody>tr>td:first-child,.basic-grid>table.t>thead>tr>th:first-child{padding-left:18px}
+.basic-grid>table.t>tbody>tr>td:last-child,.basic-grid>table.t>thead>tr>th:last-child{padding-right:18px}
+.basic-thumb{width:76px;height:48px;border:1px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f6f8fb;pointer-events:none;contain:strict}
+.basic-sample{flex:none;width:max-content;max-width:240px;min-width:36px;pointer-events:none}
+.basic-name,.basic-actions,.basic-empty{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.basic-name b,.basic-name button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.basic-name b{font-weight:600}
+.basic-name button{border:0;background:none;padding:0;font-size:12px;cursor:pointer;color:var(--t3);max-width:55%}
+.basic-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:18px;color:var(--t2);margin-top:3px}
+.basic-direct{color:var(--green)}
+.basic-actions{justify-content:flex-end;gap:16px}
+.basic-actions a,.basic-name button:hover{color:var(--blue)}
+.basic-actions a:hover,.basic-name button:hover{text-decoration:underline}
+.basic-empty{padding:40px;justify-content:center;color:var(--t3)}
