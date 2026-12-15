@@ -1,4 +1,4 @@
-import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-309";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-309";const Le=`
+import{setCurProduct as W,curProductId as Se,settingsTabs as Ie,api as I,siteUrl as Z,el as e,clear as w,I as $,head as X,crumbs as ee,seg as ue,table as me,empty as Ae,loading as ge,loadingTable as Ke,failed as te,toast as P,dialog as oe,confirm as M,busy as D,copyText as G,fullTime as V,go as Y,n0 as Ce,st as ne,tag as Pe,state as N,guardLeave as Oe,tabs as fe}from"../core.js?v=mx8rdqrp-312";import{renderInstance as ae}from"../cards.js?v=mx8rdqrp-312";const Le=`
 .shell:has(>.view>.agent-detail){min-width:0}
 .agent-detail{container-type:inline-size}
 .agent-detail-crumb{margin-bottom:var(--s3)}
@@ -319,7 +319,8 @@ function agentLastCall(product) {
 }
 
 function agentStatus(product) {
-  const connected = product.product_id === "assistant" || agentLastCall(product) !== null;
+  // 2026-12-15 用户定：「已接入」以接入检测通过为准，不再看有没有调用过
+  const connected = product.product_id === "assistant" || !!product.access_ok_at;
   return ne(connected ? "ok" : "off", connected ? "已接入" : "未接入");
 }
 

@@ -1,10 +1,10 @@
 // 智能对话（2026-12-04 用户定）：把用户端的对话助手放进配置端，开发可以像 playground 一样边配边试。
 // 三栏：配置端导航｜对话历史｜对话流（复用用户端的对话页）；对话流标题栏右上角列出这段对话里的文件（上传的、生成的）。
-import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText, curProductId } from '../core.js?v=mx8rdqrp-309';
-import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-309';
-import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-309-mx8rdqrp-6';
-import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-309';
-import { mockAnswer } from '../mock/script.js?v=mx8rdqrp-309-mx8rdqrp-6b';
+import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText, curProductId } from '../core.js?v=mx8rdqrp-312';
+import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-312';
+import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-312-mx8rdqrp-6';
+import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-312';
+import { mockAnswer } from '../mock/script.js?v=mx8rdqrp-312-mx8rdqrp-6b';
 
 let q = '', convs = [];
 
@@ -102,7 +102,7 @@ export async function trial(view, params) {
   const MODE_KEY = 'sia-try-mode';
   // 2026-12-14 用户定：未登录、或当前 Agent 还没配好路由策略和交互组件时，只能点示例问题（示例数据，最多 3 轮）；配好后可以自由提问
   const guest = document.documentElement.classList.contains('guest');
-  const scopeId = (() => { const v = curProductId(); return v && v !== 'common' && v !== 'all' ? v : 'assistant'; })();
+  const scopeId = 'assistant'; // 2026-12-15 用户定：对话体验固定用智能交互助手的配置，不跟随当前选中的 Agent
   let ready = { route: false, comps: 0, name: '' };
   if (!guest) try { ready = await api('/api/v2/trial/readiness?scope=' + encodeURIComponent(scopeId)); } catch {}
   const locked = guest || !(ready.route && ready.comps > 0), LIMIT = 3;

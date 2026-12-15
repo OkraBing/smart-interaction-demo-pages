@@ -1,5 +1,5 @@
-import { el, clear, head, I, productBar } from '../core.js?v=mx8rdqrp-309';
-import { createExampleTurns } from '../mock/component-turns.js?v=mx8rdqrp-309-exposure4';
+import { el, clear, head, I, productBar } from '../core.js?v=mx8rdqrp-312';
+import { createExampleTurns } from '../mock/component-turns.js?v=mx8rdqrp-312-exposure4';
 
 export function mountComponentDashboard(root, { safeCell, downloadBlob }) {
   if (!document.getElementById('component-dashboard-css')) {
@@ -324,10 +324,9 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
     trend = $('trend'),
     freq = $('freq');
   $('download').prepend(I('export'));
+  // 2026-12-15 用户定：去掉「调用模型」「终端设备」的筛选和维度
   const dims = {
     cat: '组件类型',
-    model: '调用模型',
-    device: '终端设备',
     form: '组件形态',
     source: '组件来源',
   };
@@ -367,8 +366,6 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
     cat: dims.cat,
     form: dims.form,
     source: dims.source,
-    model: dims.model,
-    device: dims.device,
   };
   for (const [k, v] of Object.entries(groups))
     $('groupBy').insertAdjacentHTML(
@@ -456,9 +453,7 @@ ${full ? '<small>较前 30 天</small><span class="up">↑ ' + delta + '</span>'
         ids.has(r.id) &&
         r.day >= start &&
         r.day <= end &&
-        ['model', 'device'].every(
-          (k) => !$('f' + k).value || $('f' + k).value === r[k],
-        ),
+        true,
     );
     refresh();
     const component = dimension === 'name';

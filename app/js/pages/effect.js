@@ -1,5 +1,5 @@
-import { mountComponentDashboard } from './component-dashboard.js?v=mx8rdqrp-309-exposure4';
-import { el, clear, toast, go, head, I, productBar, curProductId, api } from '../core.js?v=mx8rdqrp-309';
+import { mountComponentDashboard } from './component-dashboard.js?v=mx8rdqrp-312-exposure4';
+import { el, clear, toast, go, head, I, productBar, curProductId, api } from '../core.js?v=mx8rdqrp-312';
 
 const STYLE_ID = 'sia-analytics-v3-style';
 
@@ -1827,11 +1827,6 @@ export async function effect(root, params = []) {
           <option value="组合组件">组合组件</option>
           <option value="单组件">单组件</option>
         </select>
-        <select class="ra-select" id="ra-f-device" aria-label="终端设备筛选">
-          <option value="all">全部终端</option>
-          <option value="desktop">桌面端</option>
-          <option value="mobile">移动端</option>
-        </select>
       </div>
       <div class="ra-global-filters">
         <div class="ra-seg" id="ra-f-days" role="group" aria-label="时间周期">
@@ -2043,7 +2038,6 @@ export async function effect(root, params = []) {
                 <div class="ra-mini-tabs" id="ra-struct-tabs">
                   <button type="button" class="active" data-st="cat">组件类型</button>
                   <button type="button" data-st="structure">组件形态</button>
-                  <button type="button" data-st="device">终端设备</button>
                 </div>
               </div>
               <div class="ra-dist-list" id="ra-struct-list"></div>
@@ -2087,7 +2081,6 @@ export async function effect(root, params = []) {
             <button type="button" class="ra-dim-btn" data-dim="cat">按组件类型</button>
             <button type="button" class="ra-dim-btn" data-dim="structure">按形态与来源</button>
             <button type="button" class="ra-dim-btn" data-dim="capability">按交互能力</button>
-            <button type="button" class="ra-dim-btn" data-dim="device">按终端设备</button>
           </div>
           <span style="font-size:12px;color:var(--t3)" id="ra-sort-hint">点击表头或顶部指标卡可切换排序</span>
         </div>
@@ -2265,7 +2258,6 @@ export async function effect(root, params = []) {
               <div>• <b>组件类型</b>：选择、填写、确认、展示</div>
               <div>• <b>组件形态与来源</b>：组合组件 vs 单组件；内置、基于内置、自定义</div>
               <div>• <b>交互能力层级</b>：可交互组件（计入互动率分母）vs 纯展示组件（排除出互动率分母）</div>
-              <div>• <b>终端设备</b>：桌面端 vs 移动端</div>
             </div>
           </div>
         </div>
@@ -3002,7 +2994,7 @@ export async function effect(root, params = []) {
   });
 
   byId('ra-f-structure').addEventListener('change', e => { filterStructure = e.target.value; recomputeAll(); });
-  byId('ra-f-device').addEventListener('change', e => { filterDevice = e.target.value; recomputeAll(); });
+  byId('ra-f-device')?.addEventListener('change', e => { filterDevice = e.target.value; recomputeAll(); }); // 2026-12-15 用户定：终端设备筛选已去掉
 
   qsa('#ra-granularity button').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3159,6 +3151,6 @@ export async function effect(root, params = []) {
 }
 
 export async function payloads(root, params = []) {
-  const { mountPayloads } = await import('./payloads.js?v=mx8rdqrp-309-drawer3');
+  const { mountPayloads } = await import('./payloads.js?v=mx8rdqrp-312-drawer3');
   return mountPayloads(root, params, { safeCell, downloadBlob, fetchLiveAnalyticsBundle });
 }
