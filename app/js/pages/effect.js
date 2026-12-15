@@ -1,5 +1,5 @@
-import { mountComponentDashboard } from './component-dashboard.js?v=mx8rdqrp-304-exposure4';
-import { el, clear, toast, go, head, I, productBar, curProductId, api } from '../core.js?v=mx8rdqrp-304';
+import { mountComponentDashboard } from './component-dashboard.js?v=mx8rdqrp-309-exposure4';
+import { el, clear, toast, go, head, I, productBar, curProductId, api } from '../core.js?v=mx8rdqrp-309';
 
 const STYLE_ID = 'sia-analytics-v3-style';
 
@@ -3159,6 +3159,6 @@ export async function effect(root, params = []) {
 }
 
 export async function payloads(root, params = []) {
-  const { mountPayloads } = await import('./payloads.js?v=mx8rdqrp-304-drawer3');
+  const { mountPayloads } = await import('./payloads.js?v=mx8rdqrp-309-drawer3');
   return mountPayloads(root, params, { safeCell, downloadBlob, fetchLiveAnalyticsBundle });
 }

@@ -1,10 +1,10 @@
 // 智能对话（2026-12-04 用户定）：把用户端的对话助手放进配置端，开发可以像 playground 一样边配边试。
 // 三栏：配置端导航｜对话历史｜对话流（复用用户端的对话页）；对话流标题栏右上角列出这段对话里的文件（上传的、生成的）。
-import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText, curProductId } from '../core.js?v=mx8rdqrp-304';
-import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-304';
-import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-304-mx8rdqrp-6';
-import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-304';
-import { mockAnswer } from '../mock/script.js?v=mx8rdqrp-304-mx8rdqrp-6b';
+import { api, el, clear, I, toast, prompt, confirm, menu, go, when, dialog, seg, siteUrl, copyText, curProductId } from '../core.js?v=mx8rdqrp-309';
+import { renderInstance, applyStyle } from '../cards.js?v=mx8rdqrp-309';
+import { echoOK, echoNorm, echoBaseline } from '../echo.js?v=mx8rdqrp-309-mx8rdqrp-6';
+import { newChat, conversation, changed, exportConv, chatHooks, darkShell } from './chat.js?v=mx8rdqrp-309';
+import { mockAnswer } from '../mock/script.js?v=mx8rdqrp-309-mx8rdqrp-6b';
 
 let q = '', convs = [];
 
@@ -120,7 +120,7 @@ export async function trial(view, params) {
     if (v !== mode) { mode = v; localStorage.setItem(MODE_KEY, v); }
     drawMode();
     if (fresh || location.hash === '#/try') { if (location.hash === '#/try') await reset(); else go('try'); }
-    else { pane = null; if (typeof stop === 'function') stop(); clear(main); stop = await conversation(main, [id]); } // 对话进行中切模式：同一段对话按新模式重新展示
+    else { pane = null; clear(foot); if (typeof stop === 'function') stop(); clear(main); stop = await conversation(main, [id]); } // 对话进行中切模式：同一段对话按新模式重新展示
   }
   // 2026-12-14 用户定：对话里补一个返回，回到对话体验首页
   const bar = el('div.try-bar', {}, [el('div.try-t', {}, [id ? el('button.ib.try-back', { type: 'button', 'aria-label': '返回对话体验首页', 'data-tip': '返回', onclick: () => go('try') }, I('left')) : null, el('b', {}, '对话体验')]), el('button.btn.s', { type: 'button', onclick: () => setMode(mode, true) }, [I('plus'), '新建对话'])]);
@@ -131,24 +131,52 @@ export async function trial(view, params) {
   wrap.append(bar, body); drawMode();
   // 2026-12-14 用户定：右边每问一句，左边同步流式给出普通对话的回答（只回文字 / 固定模型），样式不同、形成对比
   let pane = null;
-  function syncPane(d) {
-    const cid = d.conversation?.id; if (!cid) return;
-    const typed = (d.messages || []).filter(m => m.role === 'user' && m.kind !== 'card_submit' && m.text);
-    if (!typed.length) return;
-    if (!pane || pane.cid !== cid || !pane.box.isConnected) {
-      const q = typed[0].text.trim(), fresh = Date.now() - Date.parse(d.conversation?.created_at || 0) < 20000;
-      const p = plainCol(mode, q, fresh && hasPlain(mode, q));
-      pane = { cid, box: p.box, add: p.add, n: hasPlain(mode, q) ? 1 : 0 };
-      clear(plainBox, [el('div.try-colh', {}, el('b', {}, '普通对话')), p.box]);
-      clear(smartHead, [el('b', {}, '智能对话'), el('span.try-tag', {}, mode === 'route' ? '智能路由' : '智能交互')]);
-      body.classList.add('split');
-      while (pane.n < typed.length) { pane.add(typed[pane.n].text, plainReply(mode, typed[pane.n].text, pane.n), fresh); pane.n++; }
-      return;
-    }
-    while (pane.n < typed.length) { pane.add(typed[pane.n].text, plainReply(mode, typed[pane.n].text, pane.n), true); pane.n++; }
+  const foot = el('div.try-foot'); wrap.append(foot);
+  // 2026-12-15 用户定：输入框放在正中间、横跨两栏，一次发给两边
+  const dock = () => { const cw = main.querySelector('.composer-wrap'); if (cw && body.classList.contains('split') && cw.parentElement !== foot) foot.replaceChildren(cw); };
+  // 2026-12-15 用户定：每次出新 query，两栏都把这句话顶到最上面，回答在下面往下长
+  const ro = new ResizeObserver(es => es.forEach(e => { const t = e.target, ms = t.classList.contains('msgs') ? t : t.querySelector(':scope > .msgs'); if (!ms) return; pinFix(ms); if (t !== ms) { const p = pinTarget(t, ms); if (p != null) t.scrollTop = p; } }));
+  const watched = new WeakSet();
+  function pinFix(ms) {
+    const sc = ms?.parentElement; if (!sc) return;
+    const us = ms.querySelectorAll(':scope > .uwrap'), last = us[us.length - 1];
+    if (!last || us.length < 2) { ms.style.paddingBottom = ''; return; }
+    const cur = parseFloat(ms.style.paddingBottom) || 0, below = ms.getBoundingClientRect().bottom - cur - last.getBoundingClientRect().top;
+    const padB = parseFloat(getComputedStyle(sc).paddingBottom) || 0, sp = Math.max(0, Math.round(sc.clientHeight - below - padB - 16));
+    if (Math.abs(sp - cur) > 1) ms.style.paddingBottom = sp + 'px';
   }
-  Object.assign(chatHooks, { newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: () => setMode(mode, true), topActs: null, hero: () => ({ ...MODES[mode], ...(locked ? {} : { sub: MODES[mode].sub + '，也可以直接输入自己的问题' }), switcher: () => segBox, note: lockNote }) /* 2026-12-14 用户定：模式切换放在输入框上方 */, noCards: () => mode === 'route', composerLead: null, pickOnly: big => (!locked ? null : big ? '从下方选一个问题开始体验' : '这轮体验只能用示例问题，新建对话可以换一个'),
-    onData: (d, box) => { syncPane(d); if (!locked) return; const rounds = (d.messages || []).filter(m => m.role === 'user').length, busy = (d.messages || []).some(m => m.status === 'running'), wrapEl = box.querySelector('.composer-wrap'), done = rounds >= LIMIT && !busy;
+  const watch = ms => { if (ms && !watched.has(ms)) { watched.add(ms); ro.observe(ms); if (ms.parentElement) ro.observe(ms.parentElement); } };
+  const toEnd = ms => { const sc = ms?.parentElement; if (sc) { pinFix(ms); sc.scrollTop = pinTarget(sc, ms) ?? sc.scrollHeight; } };
+  function syncPane(d) {
+    const cid = d.conversation?.id; if (!cid) return [];
+    const typed = (d.messages || []).filter(m => m.role === 'user' && m.kind !== 'card_submit' && m.text);
+    if (!typed.length) return typed;
+    const fresh = Date.now() - Date.parse(d.conversation?.created_at || 0) < 20000;
+    if (!pane || pane.cid !== cid || !pane.box.isConnected) {
+      const p = plainCol(mode, typed[0].text.trim(), () => tryPrefill());
+      pane = { cid, box: p.box, msgs: p.msgs, add: p.add, busy: p.busy, n: 0 };
+      clear(plainBox, [el('div.try-colh', {}, [el('b', {}, '普通对话'), mode === 'route' ? el('span.try-tag.plain', {}, '单一模型') : el('span.try-tag.plain', {}, '纯文字')]), p.box]);
+      clear(smartHead, [el('b', {}, '智能对话'), el('span.try-tag', {}, mode === 'route' ? '智能路由' : '智能交互')]);
+      body.classList.add('split'); watch(p.msgs);
+      while (pane.n < typed.length) { pane.add(typed[pane.n].text, plainReply(mode, typed[pane.n].text, pane.n), fresh); pane.n++; }
+    } else {
+      let grew = false;
+      while (pane.n < typed.length) { pane.add(typed[pane.n].text, plainReply(mode, typed[pane.n].text, pane.n), true); pane.n++; grew = true; }
+      if (grew) requestAnimationFrame(() => { toEnd(pane.msgs); toEnd(main.querySelector('.msgs')); });
+    }
+    dock(); watch(main.querySelector('.msgs'));
+    return typed;
+  }
+  // 2026-12-15 用户定：示例对话里，上一轮回答完，输入框里自动填好下一句
+  let lastTyped = [], smartBusy = false;
+  const tryPrefill = () => prefill(lastTyped, smartBusy || !!pane?.busy());
+  function prefill(typed, busy) {
+    const sc = SCRIPTS[mode][typed[0]?.text?.trim()], next = sc?.[typed.length]?.[0], ta = foot.querySelector('textarea');
+    if (!ta || busy || !next || ta.value.trim()) return;
+    ta.value = next; ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  Object.assign(chatHooks, { pinTop: (sc, ms) => (body.classList.contains('split') ? pinTarget(sc, ms) : null), newBody: { trial: true }, openConv: cid => go('try/' + cid), goNew: () => setMode(mode, true), topActs: null, hero: () => ({ ...MODES[mode], ...(locked ? {} : { sub: MODES[mode].sub + '，也可以直接输入自己的问题' }), switcher: () => segBox, note: lockNote }) /* 2026-12-14 用户定：模式切换放在输入框上方 */, noCards: () => mode === 'route', composerLead: null, pickOnly: big => (!locked ? null : big ? '从下方选一个问题开始体验' : '这轮体验只能用示例问题，新建对话可以换一个'),
+    onData: (d, box) => { const typed = syncPane(d), busy = (d.messages || []).some(m => m.status === 'running'); lastTyped = typed; smartBusy = busy; setTimeout(tryPrefill, 0); if (!locked) return; const rounds = typed.length, wrapEl = foot.querySelector('.composer-wrap') || box.querySelector('.composer-wrap'), done = rounds >= LIMIT && !busy;
       box.classList.toggle('try-done', done); if (!wrapEl) return;
       wrapEl.querySelector('.try-end')?.remove(); wrapEl.classList.toggle('ended', done);
       if (done) wrapEl.append(el('div.try-end', { role: 'status' }, [el('span', {}, '已完成案例体验，是否新建对话？'), el('button.btn.s.p', { type: 'button', onclick: () => setMode(mode, true) }, [I('plus'), '新建对话'])])); },
@@ -157,8 +185,8 @@ export async function trial(view, params) {
   if (id) { const ok = await api('/api/v2/conversations/' + encodeURIComponent(id)).then(d => !!d.conversation?.trial, e => (e.status === 404 ? false : true)); if (!ok) { history.replaceState(null, '', '#/try'); toast('上一轮体验已结束，已为你新开一轮'); return trial(view, []); } }
   if (!id) await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); // 回到空白页 = 新开一轮，上一轮体验对话删掉
   let stop = id ? await conversation(main, [id]) : await newChat(main);
-  async function reset() { pane = null; body.classList.remove('split'); clear(plainBox); clear(smartHead); if (typeof stop === 'function') stop(); await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); clear(main); stop = await newChat(main); }
-  return () => { Object.assign(chatHooks, { newBody: null, openConv: null, goNew: null, topActs: null, cardExtra: null, hero: null, noCards: null, composerLead: null, pickOnly: null, onData: null }); if (typeof stop === 'function') stop(); darkShell(null); document.body.style.backgroundColor = ''; document.body.style.colorScheme = '';
+  async function reset() { pane = null; body.classList.remove('split'); clear(plainBox); clear(smartHead); clear(foot); if (typeof stop === 'function') stop(); await api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); clear(main); stop = await newChat(main); }
+  return () => { Object.assign(chatHooks, { newBody: null, openConv: null, goNew: null, topActs: null, cardExtra: null, hero: null, noCards: null, composerLead: null, pickOnly: null, onData: null, pinTop: null }); if (typeof stop === 'function') stop(); darkShell(null); document.body.style.backgroundColor = ''; document.body.style.colorScheme = '';
     if (!/^#\/try(\/|$)/.test(location.hash)) api('/api/v2/conversations/trial-clear', { body: {} }).catch(() => {}); }; // 离开对话体验就不留这轮对话
 }
 
@@ -253,45 +281,70 @@ async function pickAgents(c, agents, stOf) {
 
 // ---------- 对话体验：左右对比（2026-12-14 用户定） ----------
 // 左边是「普通对话产品」的示例对话（只能回文字 / 固定一个模型），右边是本产品的真实回答。左边全部是示例数据。
-const PLAIN_IX = {
-  '预算 3 万以内，有什么客服系统套餐推荐': { msgs: [
-    ['bot', '好的，为了推荐合适的套餐，想先了解几件事：\n1. 团队大概多少人？\n2. 需要工单功能吗？\n3. 按年付还是按月付？'],
-    ['user', '20 人左右，要工单，按年付'],
-    ['bot', '根据你的情况，可以看这三个套餐：\n· 基础版 ¥9,800/年，10 个坐席，不含工单\n· 标准版 ¥19,800/年，30 个坐席，含工单（推荐）\n· 专业版 ¥36,000/年，超出预算\n需要开通哪一个？'],
-    ['user', '标准版'],
-    ['bot', '好的，请提供联系人姓名和电话，我帮你登记开通。']] },
-  '比较几家快递公司的报价和时效': { msgs: [
-    ['bot', '常见快递的报价和时效如下：\n顺丰：首重 23 元，续重 13 元/kg，一般次日达；\n中通：首重 12 元，续重 6 元/kg，2–3 天；\n圆通：首重 11 元，续重 6 元/kg，2–3 天；\n韵达：首重 10 元，续重 5 元/kg，3–4 天。\n如果要算具体费用，请告诉我包裹重量和寄件城市。']] },
-  '帮我预约下周上门安装': { msgs: [
-    ['bot', '好的，请问下周哪天方便？'],
-    ['user', '周三'],
-    ['bot', '周三可以约 9:00–11:00 或 14:00–16:00，选哪个时段？'],
-    ['user', '下午'],
-    ['bot', '请提供安装地址和联系电话。'],
-    ['user', '浦东新区张江路 88 号，138 0000 0000'],
-    ['bot', '已为你预约下周三 14:00–16:00 上门安装。']] },
-  '把各地区订单量做成柱状图': { msgs: [
-    ['bot', '各地区订单量如下：\n华东 12,480 单；华南 9,860 单；华北 8,120 单；西南 5,430 单；华中 4,970 单；西北 2,110 单。\n我没法直接画图，可以把数据复制到 Excel 里做柱状图。']] },
-  '下季度团建去哪，帮我发起个投票': { msgs: [
-    ['bot', '可以考虑这几个地方：\n1. 城郊露营\n2. 温泉度假\n3. 城市徒步\n4. 剧本杀\n把选项复制到群里，让大家回复编号投票，最后再统计结果。']] },
-  '把近 8 周的营收做成趋势图': { msgs: [
-    ['bot', '近 8 周营收：第 1 周 128 万、第 2 周 131 万、第 3 周 137 万、第 4 周 142 万、第 5 周 150 万、第 6 周 158 万、第 7 周 167 万、第 8 周 176 万。\n整体在上升，8 周累计增长约 37.5%。我没法直接画趋势图。']] },
+// 2026-12-15 用户定：示例对话每个 3 轮，左右同一句话。智能交互：两边内容一样，左边只回文字；模型路由：两边回答不同，左边固定一个模型
+const SCRIPT_IX = {
+  '预算 3 万以内，有什么客服系统套餐推荐': [
+    ['预算 3 万以内，有什么客服系统套餐推荐', '好的，为了推荐合适的套餐，想先了解几件事：\n1. 团队大概多少人？\n2. 需要工单功能吗？\n3. 按年付还是按月付？'],
+    ['20 人左右，要工单，按年付', '根据你的情况，可以看这三个套餐：\n· 基础版 ¥9,800/年，10 个坐席，不含工单\n· 标准版 ¥19,800/年，30 个坐席，含工单（推荐）\n· 专业版 ¥36,000/年，超出预算\n需要开通哪一个？'],
+    ['标准版', '好的，请提供联系人姓名、手机号和公司名称，我帮你登记开通。']],
+  '比较几家快递公司的报价和时效': [
+    ['比较几家快递公司的报价和时效', '常见快递的报价和时效如下：\n顺丰：首重 23 元，续重 13 元/kg，一般次日达；\n中通：首重 12 元，续重 6 元/kg，2–3 天；\n圆通：首重 11 元，续重 6 元/kg，2–3 天；\n韵达：首重 10 元，续重 5 元/kg，3–4 天。\n如果要算具体费用，请告诉我包裹重量和寄件城市。'],
+    ['寄 5 公斤，从上海到北京', '5 公斤从上海到北京，参考价：\n顺丰约 75 元，次日达；\n中通约 36 元，2–3 天；\n圆通约 35 元，2–3 天；\n韵达约 30 元，3–4 天。\n要寄哪一家？'],
+    ['选顺丰，帮我下单', '好的，请提供寄件人和收件人的姓名、电话和详细地址，我来帮你下单。']],
+  '帮我预约下周上门安装': [
+    ['帮我预约下周上门安装', '好的，请问下周哪天、什么时段方便？'],
+    ['周三下午', '周三下午可以约 14:00–16:00。请提供安装地址和联系电话。'],
+    ['浦东新区张江路 88 号，138 0000 0000', '已为你预约下周三 14:00–16:00 上门安装，师傅出发前会电话联系你。']],
+  '把各地区订单量做成柱状图': [
+    ['把各地区订单量做成柱状图', '各地区订单量如下：\n华东 12,480 单；华南 9,860 单；华北 8,120 单；西南 5,430 单；华中 4,970 单；西北 2,110 单。\n我没法直接画图，可以把数据复制到 Excel 里做柱状图。'],
+    ['再按月份看华东的趋势', '华东近 6 个月订单量：7 月 1,680 单、8 月 1,820 单、9 月 1,950 单、10 月 2,060 单、11 月 2,310 单、12 月 2,660 单。\n整体持续增长，12 月最高。我没法直接画趋势图。'],
+    ['把这些数据导出成表格', '地区,订单量,占比\n华东,12480,29.4%\n华南,9860,23.2%\n华北,8120,19.1%\n西南,5430,12.8%\n华中,4970,11.7%\n西北,2110,5.0%\n可以把上面的内容复制到 Excel 里。']],
+  '下季度团建去哪，帮我发起个投票': [
+    ['下季度团建去哪，帮我发起个投票', '可以考虑这几个地方：\n1. 城郊露营\n2. 温泉度假\n3. 城市徒步\n4. 剧本杀\n把选项复制到群里，让大家回复编号投票，最后再统计结果。'],
+    ['再加一个海边', '好的，选项更新为：\n1. 城郊露营\n2. 温泉度假\n3. 城市徒步\n4. 剧本杀\n5. 海边\n把选项复制到群里，让大家回复编号。'],
+    ['投票截止到周五', '好的，记得在群里提醒大家周五前回复编号，截止后把回复发给我，我帮你统计。']],
+  '把近 8 周的营收做成趋势图': [
+    ['把近 8 周的营收做成趋势图', '近 8 周营收：第 1 周 128 万、第 2 周 131 万、第 3 周 137 万、第 4 周 142 万、第 5 周 150 万、第 6 周 158 万、第 7 周 167 万、第 8 周 176 万。\n整体在上升，8 周累计增长约 37.5%。我没法直接画趋势图。'],
+    ['哪一周增长最快', '第 8 周增长最快，比第 7 周多 9 万，环比增长约 5.4%。'],
+    ['预测一下下周营收', '按近 8 周的平均增速估算，下周营收大约在 183–185 万之间，仅供参考。']],
 };
-const PLAIN_ROUTE = {
-  '用 Python 写一个去重并保持顺序的函数': '可以用集合记录见过的元素：\n\ndef dedupe(items):\n    seen = set()\n    result = []\n    for x in items:\n        if x not in seen:\n            seen.add(x)\n            result.append(x)\n    return result\n\n也可以写成 list(dict.fromkeys(items))，同样保持原顺序。',
-  '帮我把这封催款邮件改得客气一点': '王经理您好：\n\n感谢贵司一直以来的支持。我们核对账目时发现，10 月的服务费 ¥36,000 目前还未到账，想跟您确认一下付款安排。如已安排支付，请忽略本邮件；如有任何问题，也欢迎随时联系我。\n\n祝工作顺利！',
-  '解释一下什么是向量数据库': '向量数据库是专门存储和检索「向量」的数据库。文字、图片等内容先被模型转换成一串数字（向量），意思相近的内容，向量之间的距离也相近。查询时，数据库找出与问题向量最接近的若干条内容，常用于语义搜索、推荐和大模型的知识库检索。',
-  '给我一份新人入职第一周的安排': '周一：办理入职、领取设备、认识团队\n周二：了解公司业务和产品\n周三：熟悉工作流程和常用工具\n周四：跟随导师参与一个实际任务\n周五：第一周复盘，和导师确认下周目标',
+const SCRIPT_ROUTE = {
+  '用 Python 写一个去重并保持顺序的函数': [
+    ['用 Python 写一个去重并保持顺序的函数', '可以用集合记录见过的元素：\n\ndef dedupe(items):\n    seen = set()\n    result = []\n    for x in items:\n        if x not in seen:\n            seen.add(x)\n            result.append(x)\n    return result\n\n也可以写成 list(dict.fromkeys(items))，同样保持原顺序。'],
+    ['如果元素是字典，不能放进集合怎么办', '可以改用列表来判断：\n\ndef dedupe(items):\n    result = []\n    for x in items:\n        if x not in result:\n            result.append(x)\n    return result\n\n这样字典也能去重，但数据量大时会比较慢。'],
+    ['帮我写几个单元测试', '可以这样写：\n\nassert dedupe([1, 2, 2, 3]) == [1, 2, 3]\nassert dedupe([]) == []\n\n运行脚本没有报错就说明通过了。']],
+  '帮我把这封催款邮件改得客气一点': [
+    ['帮我把这封催款邮件改得客气一点', '王经理您好：\n\n感谢贵司一直以来的支持。我们核对账目时发现，10 月的服务费 ¥36,000 目前还未到账，想跟您确认一下付款安排。如已安排支付，请忽略本邮件；如有任何问题，也欢迎随时联系我。\n\n祝工作顺利！'],
+    ['再加一句：月底前未付会暂停服务', '王经理您好：\n\n10 月的服务费 ¥36,000 还未到账。请于月底前付款，否则我们将暂停服务。\n\n谢谢！'],
+    ['翻译成英文', 'Dear Mr. Wang,\n\nThe October service fee of ¥36,000 has not been paid. Please pay before the end of the month, otherwise we will stop the service.\n\nThanks.']],
+  '解释一下什么是向量数据库': [
+    ['解释一下什么是向量数据库', '向量数据库是专门存储和检索「向量」的数据库。文字、图片等内容先被模型转换成一串数字（向量），意思相近的内容，向量之间的距离也相近。查询时，数据库找出与问题向量最接近的若干条内容，常用于语义搜索、推荐和大模型的知识库检索。'],
+    ['和传统数据库有什么区别', '传统数据库存的是表格数据，向量数据库存的是向量。传统数据库用 SQL 查询，向量数据库用相似度查询。'],
+    ['推荐几个开源的', '可以看看 Milvus、Faiss、Elasticsearch。']],
+  '给我一份新人入职第一周的安排': [
+    ['给我一份新人入职第一周的安排', '周一：办理入职、领取设备、认识团队\n周二：了解公司业务和产品\n周三：熟悉工作流程和常用工具\n周四：跟随导师参与一个实际任务\n周五：第一周复盘，和导师确认下周目标'],
+    ['他是前端工程师，按岗位调整一下', '周一：办理入职、认识团队\n周二：学习前端知识\n周三：熟悉工作流程\n周四：参与实际任务\n周五：复盘'],
+    ['做成每天一行的表格', '周一 | 办理入职、认识团队\n周二 | 学习前端知识\n周三 | 熟悉工作流程\n周四 | 参与实际任务\n周五 | 复盘']],
 };
+const SCRIPTS = { ix: SCRIPT_IX, route: SCRIPT_ROUTE };
+const PLAIN_ANS = Object.fromEntries(['ix', 'route'].map(m => [m, Object.fromEntries(Object.values(SCRIPTS[m]).flat())]));
+const FIXED_MODEL = 'Llama 3.1 8B'; // 普通对话：所有问题都交给这一个模型
+
 // 2026-12-14 用户定：普通对话栏和智能对话栏等宽、样式相同；回答逐字流式输出，不一次性出全
-function plainCol(mode, q, stream = false) {
+// 2026-12-15 用户定：新问题顶到最上面——滚动目标是让最后一句用户的话停在顶部 16px 处
+function pinTarget(sc, ms) {
+  const us = ms.querySelectorAll(':scope > .uwrap'), l = us[us.length - 1]; if (!l) return null;
+  return Math.max(0, Math.min(sc.scrollHeight, sc.scrollTop + l.getBoundingClientRect().top - sc.getBoundingClientRect().top - 16));
+}
+function plainCol(mode, q, onIdle = () => {}) {
   const msgs = el('div.msgs', { role: 'log', 'aria-label': '普通对话' }), box = el('div.scroll.tp-scroll', {}, msgs);
   const userEl = t => el('div.uwrap', {}, el('div.u', {}, t));
-  const botEl = () => { const txt = el('div.txt.tp-txt'); return [el('div.a', {}, [el('span.mark.tp-mark', {}, I('chat')), el('div.body', {}, txt)]), txt]; };
-  const toEnd = () => { box.scrollTop = box.scrollHeight; };
+  const botEl = () => { const txt = el('div.txt.tp-txt'); return [el('div.a', {}, [el('span.mark.tp-mark', {}, I('chat')), el('div.body', {}, [mode === 'route' ? el('div.tp-model', {}, '固定模型 · ' + FIXED_MODEL) : null, txt])]), txt]; };
+  const toEnd = () => { box.scrollTop = pinTarget(box, msgs) ?? box.scrollHeight; };
+  let pending = 0;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   let chain = Promise.resolve();
-  const play = (turns, live) => { chain = chain.then(async () => {
+  const play = (turns, live) => { pending++; chain = chain.then(async () => {
     for (const [w, t] of turns) {
       if (!box.isConnected && msgs.childElementCount) return;
       if (w === 'user') { msgs.append(userEl(t)); toEnd(); if (live) await wait(400); continue; }
@@ -301,14 +354,12 @@ function plainCol(mode, q, stream = false) {
       for (let k = 0; k < t.length; k += 2) { if (!box.isConnected) return; txt.textContent = t.slice(0, k + 2); toEnd(); await wait(28); }
       txt.classList.remove('streaming'); await wait(500);
     }
-    toEnd(); }); };
-  const script = mode === 'route' ? (PLAIN_ROUTE[q] ? [['user', q], ['bot', PLAIN_ROUTE[q]]] : []) : PLAIN_IX[q] ? [['user', q], ...PLAIN_IX[q].msgs] : [];
-  if (script.length) play(script, stream);
-  return { box, add: (u, a, live) => play([['user', u], ['bot', a]], live) };
+    toEnd(); }).finally(() => { if (!--pending) onIdle(); }); };
+  return { box, msgs, busy: () => pending > 0, add: (u, a, live) => play([['user', u], ['bot', a]], live) };
 }
 // 普通对话的回答：同一个问题只回文字（智能交互）/ 固定交给一个模型（模型路由）
 function plainReply(mode, q, turn = 0) {
-  if (mode === 'route' && PLAIN_ROUTE[q]) return PLAIN_ROUTE[q];
+  if (PLAIN_ANS[mode]?.[q.trim()]) return PLAIN_ANS[mode][q.trim()];
   let t = '';
   try { const r = mockAnswer({ text: q, tools: [], route: { ui: { need: 'none' } } }); t = (r?.content || (r?.blocks || []).map(b => b.text || '').join('\n')).trim(); } catch {}
   t = t.replace(/[（(]示例回答[)）]\s*$/, '').trim();
@@ -320,4 +371,4 @@ function plainReply(mode, q, turn = 0) {
        `好的，根据你说的情况，可以考虑这几种方向：\n· 先选一两个候选，小范围试用一周；\n· 对比价格、上手难度和后续维护成本；\n· 定下来后再统一推广。\n需要的话，我可以把每个方向展开说明。`][Math.min(turn, 2)];
   return t;
 }
-const hasPlain = (mode, q) => (mode === 'route' ? !!PLAIN_ROUTE[q] : !!PLAIN_IX[q]);
+

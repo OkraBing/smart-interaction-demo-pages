@@ -1,9 +1,9 @@
 // 对话：新建对话（落地页）、对话页、对话历史。所有内容来自后端，思考过程来自真实调用记录（trace）。
-import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-304';
-import { renderInstance } from '../cards.js?v=mx8rdqrp-304';
-import { utter } from '../utter.js?v=mx8rdqrp-304-mx8rdqrp-6c';
-import { markdown, plainText } from '../md.js?v=mx8rdqrp-304';
-import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-304-mx8rdqrp-6';
+import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-309';
+import { renderInstance } from '../cards.js?v=mx8rdqrp-309';
+import { utter } from '../utter.js?v=mx8rdqrp-309-mx8rdqrp-6c';
+import { markdown, plainText } from '../md.js?v=mx8rdqrp-309';
+import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-309-mx8rdqrp-6';
 
 const TASK = { coding: '代码', creative: '写作', judgment: '学术写作', chat: '对话聊天', knowledge: '知识问答', data: '数据分析', planning: '多步规划' };
 const ROLE = { router: '路由器', answer: '回答', aggregator: '聚合', aggregate: '聚合', fallback: '兜底', test: '测试', generator: '组件生成', title: '生成标题' };
@@ -34,7 +34,7 @@ const bc = typeof BroadcastChannel === 'function' ? new BroadcastChannel('smart-
 if (bc) bc.onmessage = e => { dispatchEvent(new Event('conv:changed')); for (const id of [].concat(e.data?.deleted || [])) dispatchEvent(new CustomEvent('conv:deleted', { detail: id })); if (e.data?.id) dispatchEvent(new CustomEvent('conv:remote', { detail: e.data.id })); }; // v2.5 R-A514：带对话 id 的变化，正在看这个对话的其他标签页重新取
 // 2026-12-04：配置端「智能对话」复用这个对话页，用这里的钩子在标题栏右侧加按钮（用户端不设置）
 const goNew = () => (chatHooks.goNew ? chatHooks.goNew() : go('new'));
-export const chatHooks = { onData: null, pickOnly: null, cardExtra: null, topActs: null, newBody: null, openConv: null, goNew: null, hero: null, noCards: null, composerLead: null }; // hero：对话体验按模式换落地页（标题、说明、示例问题、要不要路由选项）；noCards：模型路由模式不出卡片 // newBody：新建对话时多带的字段；openConv / goNew：配置端「对话体验」用自己的地址
+export const chatHooks = { pinTop: null, onData: null, pickOnly: null, cardExtra: null, topActs: null, newBody: null, openConv: null, goNew: null, hero: null, noCards: null, composerLead: null }; // hero：对话体验按模式换落地页（标题、说明、示例问题、要不要路由选项）；noCards：模型路由模式不出卡片 // newBody：新建对话时多带的字段；openConv / goNew：配置端「对话体验」用自己的地址
 export const changed = (info = {}) => { dispatchEvent(new Event('conv:changed')); try { bc?.postMessage(info); } catch {} };
 // 使用者看到的报错：配置类问题（Key、余额、模型接入、策略）统一说成服务暂时不可用，原始原因在思考过程里
 const friendly = e => (/Key|余额|模型接入|策略|Base URL|HTTPS|未配置|不可用|可用的模型|模型名称/.test(e || '') ? '模型服务暂时不可用' : e || '');
@@ -705,7 +705,7 @@ export async function conversation(view, [id]) {
   // 内容变高、输入框变高时，跟随中就贴底。「回到最新消息」按距底距离统一更新，不只在滚动事件里
   let stick = true, dragging = false, toBottom = null;
   const distBottom = () => scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight;
-  const toEnd = () => { scroll.scrollTop = scroll.scrollHeight; };
+  const toEnd = () => { const pin = chatHooks.pinTop?.(scroll, msgs); scroll.scrollTop = pin ?? scroll.scrollHeight; }; // 对话体验：新问题停在顶部，回答往下长
   const syncBtn = () => { if (toBottom) toBottom.hidden = stick || distBottom() < 80; };
   scroll.addEventListener('wheel', e => { if (e.deltaY < 0) stick = false; else if (distBottom() - e.deltaY <= 24) stick = true; syncBtn(); }, { passive: true });
   scroll.addEventListener('touchmove', () => { stick = false; }, { passive: true });

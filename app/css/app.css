@@ -282,4 +282,12 @@ body.route-busy::before{content:"";position:fixed;left:0;top:0;z-index:214748300
 /* 2026-12-14 用户定：普通对话栏底色和智能对话栏微微拉开 */
 .try-body.split .try-plain{background:#F7F8FA}
 .try-plain .u{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
-.try-plain .try-colh{background:#F7F8FA}
+.try-plain .try-colh{background:var(--panel)}
+/* 2026-12-15 用户定：两栏顶栏同一种配色；输入框放在两栏正中间，一次发给两边 */
+.try-body.split .try-colh{background:var(--panel)}
+.try-colh .try-tag.plain{background:var(--sunken);color:var(--t2)}
+.try-foot{flex:none;display:flex;justify-content:center;padding:10px 24px 12px;background:var(--panel);border-top:1px solid var(--line)}
+.try-foot:empty{display:none}
+.try-foot .composer-wrap{width:min(820px,100%);margin:0;position:relative}
+.try-foot .composer-wrap .to-bottom{display:none}
+.tp-model{margin-bottom:4px;font-size:var(--fs-12);color:var(--t3)}
