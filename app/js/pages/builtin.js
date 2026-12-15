@@ -1,7 +1,7 @@
-import {customBasics, editBasic, codePreview} from './basic-code.js?v=mx8rdqrp-302';
+import {customBasics, editBasic, codePreview} from './basic-code.js?v=mx8rdqrp-304';
 import {additions,sortableList} from '../../../console/builtin-components/additions.mjs?v=extra1';
-import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-302';
-import {applyStyle} from '../cards.js?v=mx8rdqrp-302';
+import {api, clear, copyText, dialog, el, failed, head, I, loading, replaceRoute, siteUrl, table, tabs} from '../core.js?v=mx8rdqrp-304';
+import {applyStyle} from '../cards.js?v=mx8rdqrp-304';
 import {createButton, validButtonHref} from '../../../console/builtin-components/button.mjs';
 
 const styleGroups = ['appearance', 'layout'];
@@ -3249,7 +3249,7 @@ async function loadBuildCatalog(includeDrafts=false) {
 export async function builtin(container, params = []) {
   if (params[0] === 'code') return editBasic(container, params[1]);
   if (params[0] === 'pick') {
-    const {pickComponent} = await import('./component-picker.js?v=mx8rdqrp-302-basic4');
+    const {pickComponent} = await import('./component-picker.js?v=mx8rdqrp-304-basic4');
     return pickComponent(container, loadBuildCatalog, aiSelection, (c, emit) =>
       c.files ? codePreview(c.files) : renderCardSample(c, demoConfiguration(c), emit, true), params[1] === 'new');
   }
@@ -3257,7 +3257,7 @@ export async function builtin(container, params = []) {
   if (browsing) {
     params = params.slice(1);
     if (!params.length) {
-      const {browseComponents} = await import('./browse-components.js?v=mx8rdqrp-302-version3');
+      const {browseComponents} = await import('./browse-components.js?v=mx8rdqrp-304-version3');
       return browseComponents(container, () => loadBuildCatalog(true), aiSelection, c => renderCardSample(c, demoConfiguration(c), undefined, true));
     }
   }

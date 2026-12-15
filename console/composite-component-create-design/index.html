@@ -584,7 +584,23 @@
     .spec-tbl td.cell-empty { padding: 9px 14px; font-size: 12px; color: var(--t3); }
     .spec-tbl .add-row td { padding: 6px 10px 10px; }
     /* 2026-12-14 用户定：组件列表做成从左侧滑出的面板 */
-    #cb .cb-lib, .cb-lib { position: fixed !important; left: 0; top: 0; bottom: 0; z-index: 60; width: 320px; max-height: none !important; margin: 0 !important; border-radius: 0 14px 14px 0; border-left: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; box-shadow: 8px 0 32px rgba(16, 24, 40, .14); }
+    /* 2026-12-15 用户定：面板做成磨玻璃质感的浅蓝色，更通透 */
+    #cb .cb-lib, .cb-lib { position: fixed !important; left: 0; top: 0; bottom: 0; z-index: 60; width: 320px; max-height: none !important; margin: 0 !important; border-radius: 0 16px 16px 0; border: 1px solid rgba(62, 99, 221, .16) !important; border-left: 0 !important; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+      background: linear-gradient(160deg, rgba(236, 242, 255, .78), rgba(244, 248, 255, .66)) !important; -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); box-shadow: 10px 0 40px rgba(62, 99, 221, .12), inset -1px 0 0 rgba(255, 255, 255, .6); }
+    #cb .cb-lib #cb-q { background: rgba(255, 255, 255, .7); border-color: rgba(62, 99, 221, .18); }
+    #cb .cb-lib .cb-lib-item { background: transparent; }
+    #cb .cb-lib .cb-lib-item:hover { background: rgba(255, 255, 255, .7); }
+    #cb .cb-lib .cb-g { background: transparent; }
+    #cb .cb-lib-x:hover { background: rgba(255, 255, 255, .7); }
+    /* 关闭后左边缘留一个拉手，点它重新拉起 */
+    .cb-lib-tab { position: fixed; left: 0; top: 50%; z-index: 59; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: 30px; padding: 12px 0; border: 1px solid rgba(62, 99, 221, .2); border-left: 0; border-radius: 0 10px 10px 0; background: rgba(236, 242, 255, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--blue-a, #3E63DD); font: inherit; font-size: 12px; font-weight: 500; line-height: 1.2; writing-mode: vertical-rl; letter-spacing: 2px; cursor: pointer; box-shadow: 4px 0 16px rgba(62, 99, 221, .1); transition: width .15s, background .15s; }
+    .cb-lib-tab:hover { width: 34px; background: rgba(226, 235, 255, .95); }
+    .cb-lib-tab b { writing-mode: horizontal-tb; font-size: 14px; line-height: 1; }
+    .cb-lib-tab[hidden] { display: none; }
+    .cb-tools .cb-tool-al { display: grid; place-items: center; }
+    .cb-tools .cb-tool-al.on { background: var(--blue-w); color: var(--blue-a, #3E63DD); }
+    .cb-align-row { margin-bottom: 14px; }
+    .al-stretch button, .al-stretch .btn { width: 100%; justify-content: center; }
     #cb .cb-lib[hidden] { display: none; }
     #cb .cb-lib:not([hidden]) { animation: cbLibIn .2s ease-out; }
     @keyframes cbLibIn { from { transform: translateX(-100%); } to { transform: none; } }
@@ -1393,8 +1409,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-302"></script>
-<script src="../shared/style-parts.js?v=mx8rdqrp-302"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-304"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-304"></script>
 <script src="../../app/js/param-range.js"></script>
 <script src="../shared/range-input.js"></script>
 <script src="../shared/component-edit.js?v=range-extra1"></script>
@@ -3232,7 +3248,7 @@
     // 2026-12-10：按画布编排的顺序和占位宽度排（12 栅格），不再分页头 / 内容 / 底栏
     const gridItems = visible.map(c => [c, renderChildInstances(c, ro)]).filter(([, h]) => h);
     const headHtml = '', footHtml = '';
-    const bodyHtml = gridItems.length ? `<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:start;">${gridItems.map(([c, h]) => `<div data-pvcuid="${c.uid}" class="pv-cell${cb.hl === c.uid ? ' pv-hl' : ''}" style="grid-column:${c.br ? '1 / ' : ''}span ${cb.device === 'phone' ? cbSpanM(c) : cbSpan(c)};min-width:0;display:flex;flex-direction:column;gap:8px;">${h}</div>`).join('')}</div>` : '';
+    const bodyHtml = gridItems.length ? `<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:start;">${gridItems.map(([c, h]) => `<div data-pvcuid="${c.uid}" class="pv-cell${cb.hl === c.uid ? ' pv-hl' : ''}${c.align ? ' al-' + c.align : ''}" style="grid-column:${c.br ? '1 / ' : ''}span ${cb.device === 'phone' ? cbSpanM(c) : cbSpan(c)};min-width:0;display:flex;flex-direction:column;gap:8px;${cbAlignCss(c)}">${h}</div>`).join('')}</div>` : '';
 
     const echoHtml = $('d-echo-on').checked && state.echoField
       ? `<div style="padding:7px 10px;border-radius:8px;background:var(--blue-w);color:var(--blue-a);font-size:11.5px;display:flex;justify-content:space-between;gap:8px;">
@@ -3897,6 +3913,23 @@
       b.onclick = () => { cb.drag = { type: 'new', comp: b.dataset.lib }; const si = state.children.findIndex(c => c.uid === cb.sel); cbDropAt(si >= 0 ? si + 1 : state.children.length); };
     });
   }
+  // 2026-12-15 用户定：子组件在自己所占的宽度里左对齐 / 居中 / 右对齐，按钮还可以撑满
+  const CB_ALIGN = [['start', '左对齐'], ['center', '居中'], ['end', '右对齐'], ['stretch', '撑满']];
+  const CB_ALIGN_ICON = { start: '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2v10M4.5 4.5h6M4.5 9.5h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>', center: '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M3.5 4.5h7M4.5 9.5h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>', end: '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M12 2v10M3.5 4.5h6M5.5 9.5h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>' };
+  const cbAlignOpts = c => CB_ALIGN.filter(([k]) => k !== 'stretch' || c.comp === 'Button');
+  const cbAlignCss = c => c.align ? `display:flex;flex-direction:column;align-items:${{ start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' }[c.align]};` : '';
+  function cbSetAlign(uid, a) {
+    const c = state.children.find(x => x.uid === uid); if (!c || isLocked() || window.SiaEdit?.viewOnly) return;
+    c.align = a; cbDrawCanvas(); renderPreview();
+    document.querySelectorAll('#cb-align-row [data-al]').forEach(x => x.classList.toggle('on', x.dataset.al === a));
+  }
+  function cbAlignRow(c) {
+    const d = document.createElement('div'), lk = isLocked() || !!window.SiaEdit?.viewOnly;
+    d.id = 'cb-align-row'; d.className = 'field cb-align-row';
+    d.innerHTML = `<label>对齐</label><div class="ai-mode-seg cb-align-seg" role="group" aria-label="对齐">${cbAlignOpts(c).map(([k, t]) => `<button type="button" data-al="${k}" class="${(c.align || 'start') === k ? 'on' : ''}" ${lk ? 'disabled' : ''}>${t}</button>`).join('')}</div><div class="help">在所占的宽度里怎么摆放</div>`;
+    d.querySelectorAll('[data-al]').forEach(b => { b.onclick = () => cbSetAlign(c.uid, b.dataset.al); });
+    return d;
+  }
   function cbDrawCanvas() {
     const cv = $('cb-canvas'), locked = isLocked() || !!window.SiaEdit?.viewOnly;
     cv.className = `cb-canvas comp-surface cv-${state.containerVariant} ${cb.device === 'phone' ? 'm' : ''}`;
@@ -3923,8 +3956,9 @@
           <span class="cb-tag">${esc(c.alias)}</span>
           ${sel && !locked ? `<span class="cb-tools">
             ${cbTextProp(c) || cbOptProp(c) ? '<button type="button" data-act="edit" class="cb-tool-txt" title="编辑文案">编辑</button>' : ''}
+            ${['start', 'center', 'end'].map(k => `<button type="button" data-act="al-${k}" class="cb-tool-al${(c.align || 'start') === k ? ' on' : ''}" title="${CB_ALIGN.find(a => a[0] === k)[1]}" aria-label="${CB_ALIGN.find(a => a[0] === k)[1]}" aria-pressed="${(c.align || 'start') === k}">${CB_ALIGN_ICON[k]}</button>`).join('')}
             <button type="button" data-act="del" class="cb-tool-txt" title="删除">删除</button></span>` : ''}
-          <div class="cb-body">${html || `<div class="cb-ph">${esc(cbCn(c.comp))} · 待填内容</div>`}</div>
+          <div class="cb-body${c.align ? ' al-' + c.align : ''}" style="${cbAlignCss(c)}">${html || `<div class="cb-ph">${esc(cbCn(c.comp))} · 待填内容</div>`}</div>
         </div>` + (slotAfter[c.uid] && !locked ? `<div class="cb-slot" data-slot-after="${c.uid}" data-slot-span="${slotAfter[c.uid]}" style="grid-column: span ${slotAfter[c.uid]}">${SPAN_TXT[slotAfter[c.uid]] || slotAfter[c.uid] + '/12'}</div>` : '');
       }).join('');
     }
@@ -3939,6 +3973,7 @@
       n.onclick = e => {
         const act = e.target.closest('[data-act]')?.dataset.act, i = state.children.findIndex(c => c.uid === uid);
         if (act === 'edit') { cbEditText(n, state.children[i]); return; }
+        if (act && act.startsWith('al-')) { cbSetAlign(uid, act.slice(3)); return; }
         // 2026-12-11 Tricky：第一下点击会重画画布，真实双击的第二下落在新节点上，dblclick 触发不了；第二下直接进编辑
         if (!act && e.detail >= 2 && !locked && !e.target.closest('.cb-edit')) { const c0 = state.children[i]; if (cbTextProp(c0) || cbOptProp(c0)) { cb.sel = uid; cbEditText(n, c0); return; } }
         // 已选中的组件再点一下不重画，避免闪动
@@ -4036,6 +4071,8 @@
         row.querySelector('.field-panel').append(stylePane);
         stylePane.hidden = false;
         stylePane.classList.toggle('child-style', selected !== 'card');
+        stylePane.querySelector('#cb-align-row')?.remove();
+        { const ch = selected !== 'card' && state.children.find(x => x.uid === selected); if (ch) stylePane.prepend(cbAlignRow(ch)); }
         const child = selected !== 'card';
         $('st-controls').hidden = !child && state.styleMode !== 'custom';
         if (child || state.styleMode === 'custom') renderSxc();
@@ -4130,20 +4167,22 @@
       root.innerHTML = `<div class="cb-h"><h3>组件编排</h3><span id="cb-foot" class="cb-foot"></span><span class="sp"></span>
         <button class="btn s" type="button" id="cb-add" aria-expanded="false" aria-controls="cb-lib">＋ 添加组件</button>
         <button class="btn g s" type="button" id="cb-clear">清空</button></div>
-        <aside class="cb-lib" id="cb-lib" aria-label="添加组件" hidden><div class="cb-lib-h"><b>添加组件</b><span class="xs muted">点选或拖到画布</span><button type="button" class="cb-lib-x" id="cb-lib-x" aria-label="收起组件列表">×</button></div><input id="cb-q" class="in" type="search" placeholder="搜索组件" aria-label="搜索组件"><div id="cb-lib-list"></div></aside>
+        <button type="button" class="cb-lib-tab" id="cb-lib-tab" aria-label="展开组件列表" aria-controls="cb-lib" hidden><b>＋</b>组件</button><aside class="cb-lib" id="cb-lib" aria-label="添加组件" hidden><div class="cb-lib-h"><b>添加组件</b><span class="xs muted">点选或拖到画布</span><button type="button" class="cb-lib-x" id="cb-lib-x" aria-label="收起组件列表">×</button></div><input id="cb-q" class="in" type="search" placeholder="搜索组件" aria-label="搜索组件"><div id="cb-lib-list"></div></aside>
         <div id="cb-park" hidden><div class="cb-stage" id="cb-stage"><div id="cb-canvas"></div></div></div>`;
       // 2026-12-14 用户定：组件列表从左侧滑出；没有子组件时默认打开，加完一个不收起，× 或 Esc 收起
       const setLib = (open, focus = true) => {
         const lib = $('cb-lib');
         if (open && (isLocked() || window.SiaEdit?.viewOnly)) return;
         lib.hidden = !open;
+        $('cb-lib-tab').hidden = open || isLocked() || !!window.SiaEdit?.viewOnly;
         $('cb-add').setAttribute('aria-expanded', String(open));
         document.body.classList.toggle('cb-lib-open', open);
         if (open) { document.querySelector('[data-cbmode=edit]')?.click(); if (focus) $('cb-q').focus({ preventScroll: true }); }
       };
       window.__cbSetLib = setLib;
       $('cb-add').onclick = () => setLib($('cb-lib').hidden);
-      $('cb-lib-x').onclick = () => { setLib(false); $('cb-add').focus(); };
+      $('cb-lib-x').onclick = () => { setLib(false); $('cb-lib-tab').focus(); };
+      $('cb-lib-tab').onclick = () => setLib(true);
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cb-lib').hidden) { setLib(false); $('cb-add').focus(); } });
       $('cb-modes').querySelectorAll('button').forEach(b => {
         b.onclick = () => {
@@ -4170,13 +4209,13 @@
       stage.ondragleave = e => { if (!stage.contains(e.relatedTarget)) cbClearMarks(); };
       stage.ondrop = e => { e.preventDefault(); const at = cb.ghostIdx, nr = !!cb.ghostNewRow; cbClearMarks(); cbDropAt(at ?? state.children.length, nr); };
       stage.onclick = e => { if (e.target.closest('[data-openlib]')) { setLib(true); return; } if (!e.target.closest('.cb-item, button')) selectField(null); };
-      if (!state.children.length) setLib(true, false);
+      if (!state.children.length) setLib(true, false); else setLib(false, false);
     }
     cbDrawLib(); cbDrawCanvas(); cbDrawInsp(); cbDrawFields();
   }
   // 拖进来的组件直接画成真实组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard）
   let cbBt = null;
-  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-302-extra1').catch(() => null));
+  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-304-extra1').catch(() => null));
   const cbParams = c => {
     const out = {};
     const props = childProps(c.comp);
@@ -5200,7 +5239,7 @@
 })();
 </script>
 <script src="../shared/component-view.js"></script>
-<script src="../shared/nav.js?v=mx8rdqrp-302-nav3"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-302"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-304-nav3"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-304"></script>
 </body>
 </html>
