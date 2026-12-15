@@ -1,6 +1,6 @@
-import {creationUrl} from './component-picker.js?v=mx8rdqrp-312-basic4';
-import {el, tabs, table, head, I, copyText, loading, failed} from '../core.js?v=mx8rdqrp-312';
-import {libraryPager} from './library-pager.js?v=mx8rdqrp-312';
+import {creationUrl} from './component-picker.js?v=mx8rdqrp-314-basic4';
+import {el, tabs, table, head, I, copyText, loading, failed} from '../core.js?v=mx8rdqrp-314';
+import {libraryPager} from './library-pager.js?v=mx8rdqrp-314';
 
 const state = {query: '', category: '', mode: 'all', pager: {page: 1}};
 const detail = item => item.files ? '#/builtin/code/'+encodeURIComponent(item.metadata.component_id) : '#/builtin/browse/' + encodeURIComponent(item.metadata.component_id);
