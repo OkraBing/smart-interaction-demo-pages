@@ -896,7 +896,7 @@
                 </div>
                 <div class="f-grid2">
                   <div class="field"><label class="req" for="f-name">组件名称</label><input id="f-name" class="in" maxlength="24"></div>
-                  <div class="field"><label class="req" for="f-id">组件标识</label><input id="f-id" class="in mono" maxlength="40"></div>
+                  <div class="field"><label class="req" for="f-id">组件标识</label><input id="f-id" class="in mono" maxlength="40" placeholder="例如：ServicePicker"></div>
                   <div class="field" hidden style="display:none">
                     <label class="req">创建方式</label>
                     <div class="seg" role="group" aria-label="创建方式" style="width:100%;display:grid;grid-template-columns:1fr 1fr;">
@@ -1203,8 +1203,8 @@
                     <div class="ix-choice-b" data-box="chat"><div class="field"><label for="cx-utter">用户发出的话</label><input id="cx-utter" class="in" value="帮我查询XXXXX订单"><span class="help">{选项} 或 XXXXX 会换成用户选的内容</span></div></div></div>
                   <div class="ix-choice" data-link="jump" role="radio" tabindex="0"><div class="ix-choice-h"><span class="ix-dot"></span><div><b>跳转</b><small>新窗口打开一个链接</small></div></div>
                     <div class="ix-choice-b" data-box="jump"><div class="field"><label class="req" for="cx-url">跳转地址</label><input id="cx-url" class="in mono" placeholder="https://"><span class="help" id="cx-url-err"></span></div></div></div>
-                  <div class="ix-choice" data-link="fn" role="radio" tabindex="0"><div class="ix-choice-h"><span class="ix-dot"></span><div><b>触发自定义函数</b><small>调用接入方页面里注册的函数，带上用户提交的内容</small></div></div>
-                    <div class="ix-choice-b" data-box="fn"><div class="field"><label class="req" for="cx-fn">函数名</label><input id="cx-fn" class="in mono" placeholder="例如：onOrderConfirm"></div></div></div>
+                  <div class="ix-choice" data-link="fn" role="radio" tabindex="0"><div class="ix-choice-h"><span class="ix-dot"></span><div><b>触发自定义动作</b><small>由接入方在 onAction 里处理，带上用户提交的内容</small></div></div>
+                    <div class="ix-choice-b" data-box="fn"><div class="field"><label class="req" for="cx-fn">动作名</label><input id="cx-fn" class="in mono" placeholder="例如：ConfirmOrder"></div></div></div>
                 </div>
               </section>
 
@@ -1409,8 +1409,8 @@
   </main>
 </div>
 
-<script src="../shared/actions.js?v=mx8rdqrp-314"></script>
-<script src="../shared/style-parts.js?v=mx8rdqrp-314"></script>
+<script src="../shared/actions.js?v=mx8rdqrp-317"></script>
+<script src="../shared/style-parts.js?v=mx8rdqrp-317"></script>
 <script src="../../app/js/param-range.js"></script>
 <script src="../shared/range-input.js"></script>
 <script src="../shared/component-edit.js?v=range-extra1"></script>
@@ -1961,7 +1961,7 @@
     if (!keepBasic) {
       state.aiMode = p.aiMode || 'ai_fill';
       $('f-name').value = p.name;
-      $('f-id').value = p.id;
+      $('f-id').value = toPascal(p.id);
       $('f-cat').value = p.cat;
       $('f-tags').value = p.tags;
       $('f-desc').value = p.desc;
@@ -3288,7 +3288,7 @@
         const head = `事件回传：<code>${esc(child?.alias)}.onClick</code>`;
         // 2026-12-14 走查：关键动作按「绑定动作」里的配置回传（之前读旧的事件表，选了关键动作仍显示未绑定）
         if (btn.dataset.fireuid === cx.trigger) {
-          const utter = ($('cx-utter')?.value || '').trim(), after = cx.link === 'jump' ? `跳转 ${esc($('cx-url').value.trim() || '（未填地址）')}` : cx.link === 'fn' ? `调用函数 ${esc($('cx-fn')?.value.trim() || '（未填函数名）')}` : `以用户身份发出「${esc(utter || '（未填）')}」`;
+          const utter = ($('cx-utter')?.value || '').trim(), after = cx.link === 'jump' ? `跳转 ${esc($('cx-url').value.trim() || '（未填地址）')}` : cx.link === 'fn' ? `触发自定义动作 ${esc($('cx-fn')?.value.trim() || '（未填动作名）')}` : `以用户身份发出「${esc(utter || '（未填）')}」`;
           document.querySelector('[data-state="selected"]')?.click();
           $('pv-log').innerHTML = `${head} → 提交（关键动作）${cx.ret ? ' · 回传数据' : ''} · ${after}`;
           return;
@@ -3579,7 +3579,7 @@
       for (const p of open) L.push(`- \`${c.uid}.${p.name}\`: ${p.type}（${(cfg[p.name]?.perm || p.dflt) === 'restrict' ? '受限生成' + (p.range.rk ? '，' + SiaRange.describe(childRange(p,cfg[p.name])) : '') : '自由生成'}）${p.label || ''}`);
       for (const p of fixed) L.push(`- \`${c.uid}.${p.name}\` = ${String(cfg[p.name].def).trim()}（固定赋值）`);
     }
-    L.push('', '## 交互', `- 关键动作：${state.children.find(c => c.uid === cx.trigger)?.alias || '未选'}`, `- 点击后：${cx.link === 'jump' ? '跳转 ' + ($('cx-url').value.trim() || '（未填地址）') : cx.link === 'fn' ? '调用函数 ' + ($('cx-fn').value.trim() || '（未填）') : '以用户身份发出「' + ($('cx-utter').value.trim() || '') + '」，回答模型重新判断意图'}`);
+    L.push('', '## 交互', `- 关键动作：${state.children.find(c => c.uid === cx.trigger)?.alias || '未选'}`, `- 点击后：${cx.link === 'jump' ? '跳转 ' + ($('cx-url').value.trim() || '（未填地址）') : cx.link === 'fn' ? '触发自定义动作 ' + ($('cx-fn').value.trim() || '（未填动作名）') : '以用户身份发出「' + ($('cx-utter').value.trim() || '') + '」，回答模型重新判断意图'}`);
     return L.join('\n');
   }
   function renderAll() {
@@ -3646,8 +3646,8 @@
   // 组件库 = 当前产品能用的内置组件 + 这个产品的专属单组件（2026-12-10 用户定）。目录和组件列表加载到之前，先用页面自带的这几个
   let CB_PALETTE = [['展示', ['Typography', 'Tag', 'Descriptions', 'Steps', 'Alert', 'Table', 'Statistic']], ['选择', ['Select', 'Rate']], ['填写', ['Input']], ['确认', ['Button']]];
   const CB_REG = {}; // key → { cn, en, ref }；ref = 产品专属单组件
-  // 2026-12-10 Tricky：依附页面的组件（悬浮按钮、弹窗、抽屉、全局提示等）放不进对话卡片，组件库里不列
-  const CB_NOT_IN_CARD = new Set(['basic.floatbutton', 'basic.modal', 'basic.drawer', 'basic.affix', 'basic.watermark', 'basic.tour', 'basic.layout', 'basic.splitter', 'basic.anchor', 'basic.message', 'basic.notification', 'basic.breadcrumb', 'basic.menu', 'basic.pagination']);
+  // 2026-12-10 Tricky：依附页面的组件（弹窗、抽屉、全局提示等）放不进对话卡片，组件库里不列
+  const CB_NOT_IN_CARD = new Set(['basic.modal', 'basic.drawer', 'basic.affix', 'basic.watermark', 'basic.tour', 'basic.layout', 'basic.splitter', 'basic.anchor', 'basic.message', 'basic.notification', 'basic.breadcrumb', 'basic.menu', 'basic.pagination']);
   const CB_HIDDEN_GROUPS = ['内置组合组件', '布局', '导航', '装饰与辅助', '复合业务组件'];
   let cbLibLoaded = false;
   async function cbLoadLib() {
@@ -4215,7 +4215,7 @@
   }
   // 拖进来的组件直接画成真实组件：和内置组件库、对话卡片同一套渲染（app/js/pages/builtin.js 的 renderBuiltinCard）
   let cbBt = null;
-  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-314-extra1').catch(() => null));
+  const cbBtLoad = () => (cbBt ||= import('../../app/js/pages/builtin.js?v=mx8rdqrp-317-extra1').catch(() => null));
   const cbParams = c => {
     const out = {};
     const props = childProps(c.comp);
@@ -4728,6 +4728,8 @@
 
   // ===== 组件标识：格式 + 去重（2026-12-10 用户定） =====
   // 发布后正式 ID 是 cmp-<标识>；和已有组件重复、格式不对时，标在输入框下面，基本信息这一步不算完成
+  const OPENUI_RESERVED = new Set(['Query', 'Mutation', 'Action', 'ToAssistant', 'OpenUrl', 'Set', 'Reset', 'Run', 'Count', 'Sum']); // 2026-12-15：组件标识就是 OpenUI 组件名，不能和内置名重复
+  function toPascal(s) { return String(s || '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(''); }
   window.slugState = { msg: '' };
   (() => {
     const inp = $('f-id'); if (!inp || window.SiaEdit?.active || window.SiaEdit?.viewOnly) return;
@@ -4737,10 +4739,11 @@
     const check = async () => {
       const v = inp.value.trim(), my = ++seq;
       let msg = '';
-      if (v && !/^[a-z][a-z0-9_]{1,39}$/.test(v)) msg = '用小写字母、数字或下划线，字母开头，2–40 个字符';
+      if (v && !/^[A-Z][A-Za-z0-9]{1,39}$/.test(v)) msg = '用英文字母和数字，首字母大写，2–40 个字符，如 ServicePicker';
+      else if (v && OPENUI_RESERVED.has(v)) msg = `「${v}」是 OpenUI 内置名称，换一个`;
       else if (v) { const hit = await window.SiaEdit?.slugTaken?.(v); if (my !== seq) return; if (hit) msg = `已被「${hit.name}」使用，换一个标识`; }
       window.slugState.msg = msg;
-      help.textContent = msg || (v ? `发布后组件 ID 为 cmp-${v}` : '');
+      help.textContent = msg || (v ? `模型在 OpenUI Lang 里用「${v}」调用；发布后组件 ID 为 cmp-${v.toLowerCase()}` : '');
       help.classList.toggle('err', !!msg); inp.classList.toggle('err', !!msg);
       try { renderChecks(); } catch {}
     };
@@ -5239,7 +5242,7 @@
 })();
 </script>
 <script src="../shared/component-view.js"></script>
-<script src="../shared/nav.js?v=mx8rdqrp-314-nav3"></script>
-<script src="../shared/pv-state.js?v=mx8rdqrp-314"></script>
+<script src="../shared/nav.js?v=mx8rdqrp-317-nav3"></script>
+<script src="../shared/pv-state.js?v=mx8rdqrp-317"></script>
 </body>
 </html>

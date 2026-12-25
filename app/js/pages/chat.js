@@ -1,9 +1,9 @@
 // 对话：新建对话（落地页）、对话页、对话历史。所有内容来自后端，思考过程来自真实调用记录（trace）。
-import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-314';
-import { renderInstance } from '../cards.js?v=mx8rdqrp-314';
-import { utter } from '../utter.js?v=mx8rdqrp-314-mx8rdqrp-6c';
-import { markdown, plainText } from '../md.js?v=mx8rdqrp-314';
-import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-314-mx8rdqrp-6';
+import { api, stream, siteUrl, el, I, logo, clear, toast, confirm, prompt, dialog, menu, busy, copyText, when, fullTime, n0, money, head, empty, loading, loadingTable, failed, seg, table, go, state, alert as alertBar, st, tag } from '../core.js?v=mx8rdqrp-317';
+import { renderInstance } from '../cards.js?v=mx8rdqrp-317';
+import { utter } from '../utter.js?v=mx8rdqrp-317-mx8rdqrp-6c';
+import { markdown, plainText } from '../md.js?v=mx8rdqrp-317';
+import { readDoc, DOC_EXT, OLD_OFFICE } from '../docread.js?v=mx8rdqrp-317-mx8rdqrp-6';
 
 const TASK = { coding: '代码', creative: '写作', judgment: '学术写作', chat: '对话聊天', knowledge: '知识问答', data: '数据分析', planning: '多步规划' };
 const ROLE = { router: '路由器', answer: '回答', aggregator: '聚合', aggregate: '聚合', fallback: '兜底', test: '测试', generator: '组件生成', title: '生成标题' };
@@ -419,8 +419,8 @@ function routeStep(t) {
       [t.probing ? el('div', {}, [el('b', {}, `追问策略「${t.probing.level_label}」`), `：${t.probing.reason}`]) : null,
         Object.keys(u.known_slots || {}).length ? el('div', {}, '已知信息：' + Object.entries(u.known_slots).map(([k, v]) => `${k} ${v}`).join(' · ')) : null]) : null,
     fm || t.ranking ? rdRow('模型选择', `${fm || '—'}${t.ranking && t.final_model ? ' · 综合分 ' + f3(t.ranking.find(r => r.model_id === t.final_model)?.score) : ''}${how ? ' · ' + how : ''}`, t.ranking ? '' : t.degraded ? '路由器失败，用兜底模型' : manual ? '手动指定' : '', [
-      t.ranking ? tbl(['模型', '任务', '领域', '组件能力', '质量', '便宜', '综合'], t.ranking.map(r => [nm(r.model_id), f3(r.task_quality), r.domain_quality == null ? '—' : f3(r.domain_quality), r.supports === false ? '不支持' : r.ui != null ? el('span', { title: UISRC[r.ui_src] || '' }, `${f3(r.ui)} · ${r.ui_src || '—'}`) : '—', f3(r.quality), f3(r.cheap), f3(r.score)]), t.ranking.findIndex(r => r.model_id === t.final_model), [1, 2, 3, 4, 5, 6]) : null,
-      t.ranking ? el('div.note', {}, [`综合分 = α × 质量 + (1 − α) × 便宜${t.effective_alpha != null ? `，α（成本—效果偏好）= ${t.effective_alpha}` : ''}。`, t.domain_weight ? `质量 = (1 − β) × 任务分 + β × 领域匹配，β（专业领域权重）= ${t.domain_weight}；识别到领域「${t.domain}」，擅长记 1，否则 0.5。` : t.domain ? `识别到领域「${t.domain}」，专业领域权重为 0，不影响排序。` : '', t.ui_weight ? `需要组件时，组件能力占质量分的 ${Math.round(t.ui_weight * 100)}%。` : '']) : null,
+      t.ranking ? tbl(['模型', '任务', '领域', '质量', '便宜', '综合'], t.ranking.map(r => [nm(r.model_id), f3(r.task_quality), r.domain_quality == null ? '—' : f3(r.domain_quality), f3(r.quality), f3(r.cheap), f3(r.score)]), t.ranking.findIndex(r => r.model_id === t.final_model), [1, 2, 3, 4, 5, 6]) : null,
+      t.ranking ? el('div.note', {}, [`综合分 = α × 质量 + (1 − α) × 便宜${t.effective_alpha != null ? `，α（成本—效果偏好）= ${t.effective_alpha}` : ''}。`, t.domain_weight ? `质量 = (1 − β) × 任务分 + β × 领域匹配，β（专业领域权重）= ${t.domain_weight}；识别到领域「${t.domain}」，擅长记 1，否则 0.5。` : t.domain ? `识别到领域「${t.domain}」，专业领域权重为 0，不影响排序。` : '']) : null,
       rp && (rp.aggregate !== 'auto' || rp.alpha != null || rp.second_model || rp.ui_intent === false) ? el('div.note', {}, `本对话路由参数：${[rp.aggregate !== 'auto' ? `聚合${rp.aggregate === 'on' ? '开' : '关'}` : '', rp.alpha != null ? (ALPHA_OPTS.find(([v]) => v === rp.alpha)?.[1] || `成本—效果 ${rp.alpha}`) : '', rp.second_model ? `第二回答模型 ${nm(rp.second_model)}` : '', rp.ui_intent === false ? '组件识别关' : ''].filter(Boolean).join('、')}${rp.ignored?.length ? `（${rp.ignored.map(k => ({ aggregate: '聚合开关', alpha: '成本—效果偏好' }[k] || k)).join('、')}策略不允许调整，按策略执行）` : ''}`) : null,
       aggBlock(t),
       t.candidate_answers?.length ? el('details.cands', {}, [el('summary', {}, `查看 ${t.candidate_answers.length} 份候选回答`), ...t.candidate_answers.map(a => el('div.cand', {}, [el('div.cand-h', {}, [el('b', {}, nm(a.model_id)), preferBtn(t, a.model_id)]), el('div.cand-t', {}, a.content)]))]) : null]) : null,
@@ -572,20 +572,17 @@ function ignoredNote(t, manual) {
   if (manual && rp.alpha != null) out.push('本对话的成本—效果偏好没有生效：手动路由不按成本排序');
   return out.map(s0 => el('div.note.rc-ignored', {}, s0));
 }
-// v2.16 L-1693 / L-1694：需要组件的一轮，打分表加「组件能力」列（分值 · 来源；不支持写「不支持」）
-function rankTbl(t, nm) {
-  const ui = t.ranking.some(r => r.ui != null), win = t.ranking.findIndex(r => r.model_id === t.final_model);
-  const cell = r => (r.supports === false ? '不支持' : r.ui != null ? el('span', { title: UISRC[r.ui_src] || '' }, `${f3(r.ui)} · ${r.ui_src || '—'}`) : '—');
-  return ui ? tbl(['模型', '任务', '领域', '组件能力', '质量', '便宜', '综合'], t.ranking.map(r => [nm(r.model_id), f3(r.task_quality), r.domain_quality == null ? '—' : f3(r.domain_quality), cell(r), f3(r.quality), f3(r.cheap), f3(r.score)]), win, [1, 2, 4, 5, 6])
-    : tbl(['模型', '任务', '领域', '质量', '便宜', '综合'], t.ranking.map(r => [nm(r.model_id), f3(r.task_quality), r.domain_quality == null ? '—' : f3(r.domain_quality), f3(r.quality), f3(r.cheap), f3(r.score)]), win, [1, 2, 3, 4, 5]);
+function rankTbl(t, nm) { // 2026-12-15 用户定：去掉组件能力维度
+  const win = t.ranking.findIndex(r => r.model_id === t.final_model);
+  return tbl(['模型', '任务', '领域', '质量', '便宜', '综合'], t.ranking.map(r => [nm(r.model_id), f3(r.task_quality), r.domain_quality == null ? '—' : f3(r.domain_quality), f3(r.quality), f3(r.cheap), f3(r.score)]), win, [1, 2, 3, 4, 5]);
 }
 // 2026-12-14 敏鸣：选模型要讲清理由——和第二名比，赢在哪几项、输在哪几项
 function whyPick(t, nm) {
-  const needUi = (t.ranking || []).some(x => x.ui != null), r = [...(t.ranking || [])].filter(x => !needUi || x.supports !== false).sort((a, b) => b.score - a.score); // 只有需要组件的一轮才排除不支持组件的模型
+  const needUi = (t.ranking || []).some(x => x.score === -1), r = [...(t.ranking || [])].filter(x => !needUi || x.supports !== false).sort((a, b) => b.score - a.score); // 只有需要组件的一轮才排除不支持组件的模型
   const w = r.find(x => x.model_id === t.final_model), s2 = r.find(x => x !== w);
   if (!w || !s2) return null;
   // 2026-12-14 用户定：说成一句话——为什么选它、和第二名比强在哪、弱在哪
-  const DIM = [['task_quality', '任务质量更高', '任务质量稍低'], ['domain_quality', '领域更匹配', '领域匹配度稍低'], ['ui', '组件能力更强', '组件能力稍弱'], ['cheap', '成本更低', '成本更高']];
+  const DIM = [['task_quality', '任务质量更高', '任务质量稍低'], ['domain_quality', '领域更匹配', '领域匹配度稍低'], ['cheap', '成本更低', '成本更高']];
   const dims = DIM.filter(([k]) => w[k] != null && s2[k] != null).map(([k, good, bad]) => { const d = w[k] - s2[k]; return d > 0.005 ? ['up', good] : d < -0.005 ? ['down', bad] : null; }).filter(Boolean);
   const up = dims.filter(([x]) => x === 'up').map(([, t]) => t), down = dims.filter(([x]) => x === 'down').map(([, t]) => t);
   const why = up.length && down.length ? `它${up.join('、')}，但${down.join('、')}。` : up.length ? `它${up.join('、')}。` : down.length ? `它${down.join('、')}，但综合分仍更高。` : '';
@@ -614,7 +611,7 @@ function routeCot(t0, open, x, live, failed, insts) {
     const win = t.ranking && t.final_model ? t.ranking.find(r => r.model_id === t.final_model) : null;
     steps.push({ k: 'pick', mode: 'ok', value: [fm || '—', win ? `综合分 ${f3(win.score)}` : manual ? '手动指定' : '', how].filter(Boolean).join(' · '), meta: t.policy_name || '',
       body: t.ranking ? [whyPick(t, nm), peek(`查看 ${t.ranking.length} 个候选模型的打分`, [rankTbl(t, nm),
-        el('div.note', {}, [`综合分 = α × 质量 + (1 − α) × 便宜${t.effective_alpha != null ? `，α（成本—效果偏好）= ${t.effective_alpha}` : ''}。`, t.domain_weight && t.domain ? `质量 = (1 − β) × 任务分 + β × 领域匹配，β = ${t.domain_weight}。` : '', t.ranking.some(r => r.ui != null) ? `需要组件：综合分 = 0.8 × 上式 + 0.2 × 组件能力；不支持组件调用的模型不参与。` : ''])]), ...ignoredNote(t, manual)] : ignoredNote(t, manual) });
+        el('div.note', {}, [`综合分 = α × 质量 + (1 − α) × 便宜${t.effective_alpha != null ? `，α（成本—效果偏好）= ${t.effective_alpha}` : ''}。`, t.domain_weight && t.domain ? `质量 = (1 − β) × 任务分 + β × 领域匹配，β = ${t.domain_weight}。` : '', t.ranking.some(r => r.score === -1) ? '需要组件：不支持组件调用的模型不参与。' : ''])]), ...ignoredNote(t, manual)] : ignoredNote(t, manual) });
   }
   // 3 模型聚合（有才出现）
   const g = t.aggregation;

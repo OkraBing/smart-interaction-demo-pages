@@ -1,5 +1,5 @@
 // 2026-12-10 性能：组件目录（约 1.9MB）整页只下载、解析一次；地址按内容取版本号，发版不改目录就一直走缓存
-(() => { const url = new URL('../builtin-components/catalog.json?c=bc1c99ce', document.currentScript?.src || location.href).href;
+(() => { const url = new URL('../builtin-components/catalog.json?c=34b9073a', document.currentScript?.src || location.href).href;
   window.__siaCatalog = () => (window.__siaCatP ||= fetch(url).then(r => { if (!r.ok) { window.__siaCatP = null; throw new Error('组件目录加载失败（HTTP ' + r.status + '）'); } return r.json(); })); })();
 // 组件编辑：新增单组件、新增组合组件两个页面带 ?edit=<组件 ID> 打开时进入编辑模式，这里放两个页面共用的部分。
 // 读写走配置端的 api()（app/js/core.js → 模拟数据层），保存规则和组件库原来的编辑一致：
@@ -9,8 +9,8 @@
 (function () {
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const CONSOLE = new URL('../', here).href;
-  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-314', here).href;
-  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-314', here).href;
+  const CORE = new URL('../../app/js/core.js?v=mx8rdqrp-317', here).href;
+  const CARDS = new URL('../../app/js/cards.js?v=mx8rdqrp-317', here).href;
   const viewOnly = new URLSearchParams(location.search).get('view') === 'detail';
   // 复制模式只读取原件，直到用户保存才创建新组件。
   const query = new URLSearchParams(location.search);

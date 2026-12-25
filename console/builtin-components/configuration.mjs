@@ -29,7 +29,6 @@ const demos = {
     label: '保存设置', icon: '', variant: 'primary', actionType: 'action',
     actionId: buttonDemoAction.actionId, href: '', target: '_self', loading: false
   },
-  FloatButton: {label: '回到顶部', icon: 'up', actionId: 'back-to-top'},
   Icon: {icon: 'check', label: '已完成', decorative: false},
   Typography: {text: '请核对预约日期与联系方式。', maxLines: 2},
   Divider: {label: '预约信息'},

@@ -6,8 +6,8 @@ import {
   I,
   api,
   curProductId,
-} from '../core.js?v=mx8rdqrp-314';
-import { hasExampleRecords, exampleRecords, exampleImpressions } from '../mock/payload-records.js?v=mx8rdqrp-314-drawer1';
+} from '../core.js?v=mx8rdqrp-317';
+import { hasExampleRecords, exampleRecords, exampleImpressions } from '../mock/payload-records.js?v=mx8rdqrp-317-drawer1';
 
 const stamp = (time = Date.now()) =>
   new Date(time + 8 * 3600000).toISOString().slice(0, 19).replace('T', ' ');

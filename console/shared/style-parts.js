@@ -45,8 +45,6 @@
     // ---------- 通用 ----------
     'basic.button': [P('btn', '按钮', 'root', '.button-demo', [...CTRL, 'fw'], { states: ST_BTN,
       sub: [P('icon', '图标', 'icon', '.button-demo-icon', ICON), P('text', '文字', 'content', '.button-demo > span:last-child', ['fs', 'fw', 'color'])] })],
-    'basic.floatbutton': [P('btn', '悬浮按钮', 'root', '.demo-float', ['bg', 'bw', 'bc', 'radius', 'shadow', 'h'], { states: ST_HOVER,
-      sub: [P('icon', '图标', 'icon', '.demo-float svg', ICON), P('badge', '角标', 'badge', '.demo-float .tag', ['bg', 'color', 'fs'], TODO)] })],
     'basic.icon': [P('icon', '图标', 'root', '.demo-icon', ['color', 'isz', 'bg', 'radius', 'pad'])],
     'basic.typography': [
       P('title', '标题', 'Title', ':is(h1,h2,h3,h4,.demo-title)', TXT),

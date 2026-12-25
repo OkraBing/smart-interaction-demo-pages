@@ -188,7 +188,7 @@
 </div>
 
 <script type="module">
-import {el, I, copyText, toast, tabs, seg} from '../../app/js/core.js?v=mx8rdqrp-314';
+import {el, I, copyText, toast, tabs, seg} from '../../app/js/core.js?v=mx8rdqrp-317';
 import {demoConfiguration} from '../builtin-components/configuration.mjs';
 import {applyFreeStyles, renderDemo} from '../builtin-components/component-demo.mjs';
 import {buttonIsDisabled, renderButtonAppearance, validButtonHref} from '../builtin-components/button.mjs';
@@ -213,7 +213,7 @@ const MODE = {
   runtime: ['运行时驱动', 'mode-runtime', '由加载 / 任务状态驱动，模型不填参'],
   hidden: ['不暴露', 'mode-hidden', '仅供开发者或产品外壳使用']
 };
-const HOST = new Set(['Modal', 'Drawer', 'Message', 'Notification', 'Tour', 'Upload', 'Affix', 'Watermark', 'FloatButton']);
+const HOST = new Set(['Modal', 'Drawer', 'Message', 'Notification', 'Tour', 'Upload', 'Affix', 'Watermark']);
 const RUNTIME = new Set(['Skeleton', 'Spin', 'Progress', 'BorderBeam']);
 const HIDDEN = new Set(['Layout', 'Splitter', 'Masonry']);
 const usageMode = c => {

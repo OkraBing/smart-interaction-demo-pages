@@ -1,5 +1,5 @@
 import {additions,sortableList} from './additions.mjs';
-import {el, I, table} from '../../app/js/core.js?v=mx8rdqrp-314';
+import {el, I, table} from '../../app/js/core.js?v=mx8rdqrp-317';
 import {projectRows} from './configuration.mjs';
 
 const logo = new URL('../../app/img/logo.svg', import.meta.url).href;
@@ -226,7 +226,6 @@ function qrCodeDemo(p, emit) {
 
 const renderers = {
   ...additions,
-  FloatButton: (p, emit) => actionButton((p.icon ? '↑ ' : '') + p.label, () => emit('press', {actionId: p.actionId}), p.disabled),
   Icon: p => el('span.demo-icon', {role: p.decorative ? null : 'img', 'aria-label': p.decorative ? null : p.label}, I(p.icon || p.iconId || 'check')),
   Typography: (p, emit) => stack(
     el('p.demo-text', {
